@@ -7,7 +7,7 @@ import { Button } from "../../shared/ui/Button";
 import { formatDistanceToNow } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { displayHtml, displayText } from "../../lib/zhConvert";
-import { stripHtml, truncate } from "../../lib/utils";
+import { formatArticleHtml, stripHtml, truncate } from "../../lib/utils";
 import { isPodcastEpisode, type Article } from "../../types";
 import { EpisodeAudio } from "../podcast/EpisodeAudio";
 import { formatClock, parseChapterTime } from "../podcast/format";
@@ -306,15 +306,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         <div
           className="digest-body"
           onClick={handleBodyClick}
-          dangerouslySetInnerHTML={{ __html: displayHtml(article.contentHtml, convert) }}
+          dangerouslySetInnerHTML={{ __html: formatArticleHtml(displayHtml(article.contentHtml, convert)) }}
         />
       );
     }
     if (excerpt) {
-      return <p className="whitespace-pre-wrap text-[14px] leading-[1.9] text-[var(--muted)]">{displayText(excerpt, convert)}</p>;
+      return <p className="article-body whitespace-pre-wrap">{displayText(excerpt, convert)}</p>;
     }
     return (
-      <p className="text-[var(--muted)]">
+      <p className="article-body text-[var(--muted)]">
         {isEpisode ? "这一期没有提供文字介绍，直接播放即可。" : "该订阅源未提供正文，点击「查看全文」抓取原文阅读。"}
       </p>
     );
@@ -323,26 +323,27 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   return (
     <article
       ref={readerRef}
-      className="h-full overflow-y-auto px-4 py-5 md:px-6 md:py-7 xl:px-8"
+      className="h-full overflow-y-auto px-5 py-4 md:px-8 md:py-5"
       onScroll={() => {
         setSelectionNote(null);
         setTranslationPopup(null);
       }}
     >
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="mb-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)] md:hidden"
-        >
-          <ArrowLeft size={15} /> 返回列表
-        </button>
-      )}
-      <div className="fixed right-4 top-[calc(3.75rem+env(safe-area-inset-top))] z-40 md:right-8 md:top-[4.75rem]">
+      <div className="mx-auto w-full max-w-[46rem]">
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-3">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-[var(--muted)] hover:bg-[var(--accent-soft)] md:hidden"
+          >
+            <ArrowLeft size={15} /> 返回列表
+          </button>
+        )}
         <Button
           size="sm"
           variant={isFavorite ? "primary" : "outline"}
-          className="shadow-md"
+          className="ml-auto shadow-sm"
           onClick={() => void toggleStarred(article.id)}
         >
           <Star size={14} className={isFavorite ? "fill-amber-300 text-amber-300" : ""} />
@@ -420,10 +421,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           )}
         </div>
       )}
-      <h1 className="text-xl font-semibold leading-tight md:text-2xl">
+      <h1 className="text-[24px] font-semibold leading-[1.35] tracking-tight md:text-[30px] md:leading-[1.3]">
         {translationView?.title ?? displayText(article.title, convert)}
       </h1>
-      <div className="mb-5 mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+      <div className="mb-3 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-[var(--muted)]">
         <span>{formatDistanceToNow(article.publishedAt, { addSuffix: true, locale: zhCN })}</span>
         <span>·</span>
         <span>{displayText(article.feedTitle, convert)}</span>
@@ -449,10 +450,11 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           </>
         )}
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-y border-[var(--border)] py-2">
         {settings.translationEnabled && (
           <Button
             size="sm"
+            className="min-h-9 text-[13px]"
             variant={translationView ? "primary" : "ghost"}
             disabled={translating || (!translationView && settings.translationEngine === "dictionary")}
             onClick={() => void toggleFullTranslation()}
@@ -462,24 +464,25 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             {translating ? `翻译中 ${translationProgress}` : translationView ? "显示原文" : "全文翻译"}
           </Button>
         )}
-        <Button size="sm" variant="ghost" onClick={() => void toggleRead(article.id)}>
+        <Button size="sm" className="min-h-9 text-[13px]" variant="ghost" onClick={() => void toggleRead(article.id)}>
           {article.isRead ? "标为未读" : "标为已读"}
         </Button>
         {article.link && (
-          <Button size="sm" disabled={sharing} onClick={() => void handleShare()} title="分享文章标题和链接">
+          <Button size="sm" className="min-h-9 text-[13px]" disabled={sharing} onClick={() => void handleShare()} title="分享文章标题和链接">
             <Share2 size={14} />
             {sharing ? "分享中…" : "分享"}
           </Button>
         )}
         {(article.link || !isEpisode) && <span className="mx-1 hidden h-5 w-px bg-[var(--border)] sm:block" />}
         {article.link && (
-          <Button size="sm" onClick={() => void openExternalUrl(article.link!)}>
+          <Button size="sm" className="min-h-9 text-[13px]" onClick={() => void openExternalUrl(article.link!)}>
             <ExternalLink size={14} /> 查看原文
           </Button>
         )}
         {article.link && !isEpisode && (
           <Button
             size="sm"
+            className="min-h-9 text-[13px]"
             variant="primary"
             disabled={loadingFull}
             onClick={() => void openFullText()}
@@ -491,13 +494,13 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         )}
       </div>
       {isEpisode && <EpisodeAudio article={article} />}
-      <div className="mt-7 border-t border-[var(--border)] pt-6">
-        {translationError && <p className="mb-4 text-xs text-red-600">{translationError}</p>}
+      <div className="mt-5 border-t border-[var(--border)] pt-5">
+        {translationError && <p className="mb-4 text-[13px] text-red-600">{translationError}</p>}
         <div ref={bodyRef} onMouseUp={handleBodySelection} onKeyUp={handleBodySelection}>
           {renderBody()}
         </div>
         {isExcerpt && !isEpisode && (
-          <p className="mt-6 border-t border-[var(--border)] pt-4 text-xs text-[var(--muted)]">
+          <p className="mt-7 border-t border-[var(--border)] pt-5 text-[13px] leading-6 text-[var(--muted)]">
             当前为订阅源摘要。点「查看全文」抓取原文正文阅读完整内容。
           </p>
         )}
@@ -522,9 +525,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           </div>
         )}
       </div>
+      </div>
       {fullTextOpen && article.link && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 md:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 md:p-6"
           role="dialog"
           aria-modal="true"
           aria-label="查看全文"
@@ -532,11 +536,11 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             if (event.target === event.currentTarget) setFullTextOpen(false);
           }}
         >
-          <div className="flex h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
+          <div className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4 md:px-7 md:py-5">
               <div className="min-w-0">
-                <p className="mb-1 text-[11px] font-medium text-[var(--accent)]">全文</p>
-                <h2 className="line-clamp-2 text-base font-semibold leading-snug">
+                <p className="mb-1 text-[12px] font-medium text-[var(--accent)]">全文</p>
+                <h2 className="line-clamp-2 text-[17px] font-semibold leading-snug md:text-xl">
                   {displayText(article.title, convert)}
                 </h2>
               </div>
@@ -551,20 +555,22 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               </button>
             </div>
             {loadingFull && (
-              <p className="border-b border-[var(--border)] px-5 py-2 text-xs text-[var(--muted)]">正在抓取原文正文…</p>
+              <p className="border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--muted)] md:px-7">正在抓取原文正文…</p>
             )}
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8">
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-8">
+              <div className="mx-auto w-full max-w-[44rem]">
               {hasFullHtml ? (
                 <div
                   className="article-body"
                   onClick={handleBodyClick}
-                  dangerouslySetInnerHTML={{ __html: displayHtml(article.fullContentHtml, convert) }}
+                  dangerouslySetInnerHTML={{ __html: formatArticleHtml(displayHtml(article.fullContentHtml, convert)) }}
                 />
               ) : (
-                <p className="whitespace-pre-wrap text-[14px] leading-[1.9]">
+                <p className="whitespace-pre-wrap text-[16px] leading-[1.9] md:text-[17px]">
                   {displayText(article.fullContent, convert)}
                 </p>
               )}
+              </div>
             </div>
           </div>
         </div>

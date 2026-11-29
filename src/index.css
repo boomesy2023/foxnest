@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-reading: "Iowan Old Style", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", Georgia, serif;
+  font-family: var(--font-ui);
   color-scheme: light;
   --bg: #f7f7f5;
   --surface: #ffffff;
@@ -77,62 +79,92 @@ select {
 
 /* Sanitized full-text article rendering. Colors follow the active theme. */
 .article-body {
-  font-size: 15px;
-  line-height: 1.85;
+  font-family: var(--font-reading);
+  font-size: 17px;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
   color: var(--text);
   overflow-wrap: break-word;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+.article-body > :first-child {
+  margin-top: 0;
+}
+.article-body > :last-child {
+  margin-bottom: 0;
 }
 .article-body p {
-  margin: 0 0 1.1em;
+  margin: 0 0 1.3em;
+  text-wrap: pretty;
 }
 .article-body h1,
 .article-body h2,
 .article-body h3,
-.article-body h4 {
-  line-height: 1.4;
-  margin: 1.5em 0 0.6em;
+.article-body h4,
+.article-body h5,
+.article-body h6 {
+  font-family: var(--font-ui);
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  margin: 1.8em 0 0.7em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.article-body h5 { font-size: 1em; }
+.article-body h6 { font-size: 0.95em; }
+.article-body strong,
+.article-body b {
   font-weight: 600;
 }
-.article-body h1 { font-size: 1.4em; }
-.article-body h2 { font-size: 1.25em; }
-.article-body h3 { font-size: 1.1em; }
+.article-body h1 { font-size: 1.5em; }
+.article-body h2 { font-size: 1.3em; }
+.article-body h3 { font-size: 1.15em; }
 .article-body a {
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 .article-body img {
   display: block;
   max-width: 100%;
   height: auto;
-  margin: 1.2em auto;
-  border-radius: 6px;
+  margin: 1.5em auto;
+  border-radius: 8px;
 }
 .article-body figure {
-  margin: 1.4em 0;
+  margin: 1.6em 0;
 }
 .article-body figcaption {
+  font-family: var(--font-ui);
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.7;
   color: var(--muted);
-  margin-top: 0.5em;
+  margin-top: 0.7em;
 }
 .article-body blockquote {
-  margin: 1.2em 0;
-  padding: 0.4em 0 0.4em 1em;
+  margin: 1.6em 0;
+  padding: 0.9em 1.1em;
   border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
   background: var(--accent-soft);
-  color: var(--muted);
+  color: var(--text);
+  font-size: 0.97em;
+}
+.article-body blockquote > :last-child {
+  margin-bottom: 0;
 }
 .article-body pre {
   overflow-x: auto;
-  padding: 0.9em 1em;
-  border-radius: 6px;
+  padding: 1em 1.1em;
+  border-radius: 8px;
   background: var(--bg);
   border: 1px solid var(--border);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
 }
 .article-body code {
   font-family: "SF Mono", Menlo, Consolas, monospace;
@@ -146,24 +178,27 @@ select {
 }
 .article-body ul,
 .article-body ol {
-  margin: 0 0 1.1em;
-  padding-left: 1.6em;
+  margin: 0 0 1.2em;
+  padding-left: 1.5em;
 }
 .article-body li {
-  margin: 0.3em 0;
+  margin: 0.4em 0;
+  padding-left: 0.15em;
 }
 .article-body hr {
+  width: 2.5em;
   border: none;
-  border-top: 1px solid var(--border);
-  margin: 1.8em 0;
+  border-top: 2px solid var(--border);
+  margin: 2.4em auto;
 }
 .article-body table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
-  margin: 1.2em 0;
-  font-size: 13px;
+  margin: 1.5em 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
 }
 .article-body th,
 .article-body td {
@@ -176,19 +211,73 @@ select {
    Render each story as its own card with a numbered badge. */
 .digest-body {
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 16px;
+  line-height: 1.85;
   overflow-wrap: break-word;
 }
 .digest-body > p:first-child {
   display: inline-block;
-  margin: 0 0 1.3em;
-  padding: 4px 12px;
+  margin: 0 0 1.4em;
+  padding: 5px 13px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+}
+.digest-body > p:not(:first-child) {
+  margin: 0 0 1.15em;
+}
+.article-body .article-byline,
+.digest-body .article-byline,
+.digest-body li > p.article-byline {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.875em;
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  margin: 0 0 1.4em;
+}
+.digest-body > p.article-byline {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875em;
+  font-weight: 400;
+}
+.digest-body h1,
+.digest-body h2,
+.digest-body h3,
+.digest-body h4 {
+  margin: 1.6em 0 0.65em;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.digest-body h1 { font-size: 1.45em; }
+.digest-body h2 { font-size: 1.3em; }
+.digest-body h3 { font-size: 1.15em; }
+.digest-body blockquote {
+  margin: 1.4em 0;
+  padding: 0.85em 1em;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-soft);
+}
+.digest-body > ul {
+  margin: 0 0 1.2em;
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.digest-body > ul > li {
+  margin: 0.4em 0;
+  padding-left: 0.1em;
+}
+.digest-body a {
+  color: var(--accent);
+  text-underline-offset: 3px;
 }
 .digest-body ol {
   list-style: none;
@@ -199,23 +288,23 @@ select {
 .digest-body ol > li {
   counter-increment: digest;
   position: relative;
-  margin: 0 0 14px;
-  padding: 17px 18px 16px 52px;
+  margin: 0 0 16px;
+  padding: 18px 16px 17px 48px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface);
 }
 .digest-body ol > li::before {
   content: counter(digest);
   position: absolute;
-  top: 17px;
-  left: 16px;
+  top: 19px;
+  left: 14px;
   width: 24px;
   height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 12px;
@@ -226,14 +315,14 @@ select {
   margin: 0;
 }
 .digest-body li > p:first-child {
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 .digest-body li > p:first-child > a {
   display: block;
   color: var(--text);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.55;
   text-decoration: none;
   cursor: pointer;
 }
@@ -242,7 +331,8 @@ select {
 }
 .digest-body li > p:not(:first-child) {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 1.8;
 }
 .digest-body img {
   display: block;
@@ -290,4 +380,27 @@ select {
 }
 .digest-body li > a[href*="#t="]:hover {
   filter: brightness(0.95);
+}
+
+@media (min-width: 768px) {
+  .article-body {
+    font-size: 18px;
+  }
+  .digest-body {
+    font-size: 17px;
+  }
+  .digest-body ol > li {
+    margin-bottom: 18px;
+    padding: 22px 24px 21px 60px;
+  }
+  .digest-body ol > li::before {
+    top: 23px;
+    left: 18px;
+  }
+  .digest-body li > p:first-child > a {
+    font-size: 18px;
+  }
+  .digest-body li > p:not(:first-child) {
+    font-size: 15.5px;
+  }
 }

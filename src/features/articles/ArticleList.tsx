@@ -51,7 +51,7 @@ export function ArticleList({ articles, emptyText }: ArticleListProps) {
                 key={article.id}
                 onClick={() => selectArticle(article.id)}
                 className={cn(
-                  "group relative cursor-pointer border-b border-[var(--border)] py-3 pl-4 pr-3 transition-colors",
+                  "group relative cursor-pointer border-b border-[var(--border)] py-4 pl-4 pr-3 transition-colors",
                   active ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--accent-soft)]/50",
                 )}
               >
@@ -59,19 +59,24 @@ export function ArticleList({ articles, emptyText }: ArticleListProps) {
                 {!article.isRead && (
                   <span className="absolute bottom-0 left-0 top-0 w-[3px] bg-[var(--accent)]" />
                 )}
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h3 className={cn(
-                      "line-clamp-2 text-[13px] leading-snug",
-                      article.isRead
-                        ? "font-normal text-[var(--muted)]"
-                        : "font-semibold text-[var(--text)]",
-                    )}>
-                      {article.isRead === 1 && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--muted)] align-middle opacity-50" />}
-                      {displayText(article.title, convert)}
-                    </h3>
+                <div className="min-w-0">
+                  <h3 className={cn(
+                    "line-clamp-2 text-[17px] leading-relaxed md:text-[18px]",
+                    article.isRead
+                      ? "font-normal text-[var(--muted)]"
+                      : "font-semibold text-[var(--text)]",
+                  )}>
+                    {article.isRead === 1 && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--muted)] align-middle opacity-50" />}
+                    {displayText(article.title, convert)}
+                  </h3>
+                  {article.summary && (
+                    <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[var(--muted)] md:text-[14px]">
+                      {displayText(article.summary.replace(/\s+/g, " ").trim(), convert)}
+                    </p>
+                  )}
+                  <div className="mt-3 flex items-center justify-between gap-3">
                     <div className={cn(
-                      "mt-1.5 flex items-center gap-2 text-[11px]",
+                      "flex min-w-0 items-center gap-2 text-xs md:text-[13px]",
                       article.isRead ? "text-[var(--muted)] opacity-70" : "text-[var(--muted)]",
                     )}>
                       <span className="truncate">{displayText(article.feedTitle, convert)}</span>
@@ -81,48 +86,48 @@ export function ArticleList({ articles, emptyText }: ArticleListProps) {
                         <>
                           <span>·</span>
                           <span className="inline-flex shrink-0 items-center gap-1 text-[var(--accent)]">
-                            <Headphones size={11} />
+                            <Headphones size={12} />
                             {article.audioDurationSecs > 0 ? formatClock(article.audioDurationSecs) : "播客"}
                           </span>
                         </>
                       )}
                     </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-                    {article.audioUrl && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      {article.audioUrl && (
+                        <button
+                          title={playingId === article.id ? (paused ? "继续播放" : "暂停") : "播放这一期"}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            const player = usePlayerStore.getState();
+                            if (player.episode?.id === article.id) player.toggle();
+                            else player.playEpisode(episodeFromArticle(article));
+                          }}
+                          className="flex h-8 w-8 items-center justify-center rounded text-[var(--accent)] hover:bg-[var(--border)]"
+                        >
+                          {playingId === article.id && !paused ? <Pause size={15} /> : <Play size={15} />}
+                        </button>
+                      )}
                       <button
-                        title={playingId === article.id ? (paused ? "继续播放" : "暂停") : "播放这一期"}
+                        title={article.isRead ? "标为未读" : "标为已读"}
                         onClick={(event) => {
                           event.stopPropagation();
-                          const player = usePlayerStore.getState();
-                          if (player.episode?.id === article.id) player.toggle();
-                          else player.playEpisode(episodeFromArticle(article));
+                          void toggleRead(article.id);
                         }}
-                        className="rounded p-1 text-[var(--accent)] hover:bg-[var(--border)]"
+                        className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--border)]"
                       >
-                        {playingId === article.id && !paused ? <Pause size={13} /> : <Play size={13} />}
+                        <Check size={15} className={article.isRead ? "text-[var(--accent)]" : ""} />
                       </button>
-                    )}
-                    <button
-                      title={article.isRead ? "标为未读" : "标为已读"}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void toggleRead(article.id);
-                      }}
-                      className="rounded p-1 hover:bg-[var(--border)]"
-                    >
-                      <Check size={13} className={article.isRead ? "text-[var(--accent)]" : ""} />
-                    </button>
-                    <button
-                      title={article.isStarred ? "取消收藏" : "收藏"}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void toggleStarred(article.id);
-                      }}
-                      className="rounded p-1 hover:bg-[var(--border)]"
-                    >
-                      <Star size={13} className={article.isStarred ? "fill-amber-400 text-amber-500" : ""} />
-                    </button>
+                      <button
+                        title={article.isStarred ? "取消收藏" : "收藏"}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void toggleStarred(article.id);
+                        }}
+                        className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--border)]"
+                      >
+                        <Star size={15} className={article.isStarred ? "fill-amber-400 text-amber-500" : ""} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

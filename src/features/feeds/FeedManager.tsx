@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { RefreshCw, Trash2, Rss, Globe, Folder, ShieldCheck, Plus, X, Cpu, Code2, Palette, FlaskConical, Newspaper, CircleAlert, Check } from "lucide-react";
+import { RefreshCw, Trash2, Rss, Globe, Folder, ShieldCheck, Plus, X, Cpu, Code2, Palette, FlaskConical, Newspaper, Headphones, CircleAlert, Check } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -7,7 +7,7 @@ import { isTauri } from "../../lib/db";
 import { cn } from "../../lib/cn";
 import type { Feed } from "../../types";
 
-type FeedCategory = "科技" | "开发" | "设计" | "科学" | "新闻";
+type FeedCategory = "科技" | "开发" | "设计" | "科学" | "新闻" | "播客";
 
 interface RecommendedFeed {
   title: string;
@@ -33,6 +33,13 @@ const RECOMMENDED_FEEDS: RecommendedFeed[] = [
   { title: "Nature", url: "https://www.nature.com/nature.rss", category: "科学", description: "《自然》期刊文章与全球科研动态。" },
   { title: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", category: "新闻", description: "BBC 国际新闻与全球热点报道。" },
   { title: "The Guardian World", url: "https://www.theguardian.com/world/rss", category: "新闻", description: "《卫报》国际新闻、分析与现场报道。" },
+  { title: "故事FM", url: "https://feeds.storyfm.cn/storyfm.xml", category: "播客", description: "用真实声音讲述中国人故事的纪实播客，周更。" },
+  { title: "随机波动", url: "https://feeds.fireside.fm/stovol/rss", category: "播客", description: "三位女性媒体人主持的泛文化对话播客，周更。" },
+  { title: "声东击西", url: "https://feeds.fireside.fm/shengdongjixi/rss", category: "播客", description: "以记者视角观察社会变迁的深度访谈播客。" },
+  { title: "没理想编辑部", url: "https://api.vistopia.com.cn/rss/program/116.xml", category: "播客", description: "从流行文化切入讨论当代生活的中文播客。" },
+  { title: "今日无事发生", url: "https://feeds.fireside.fm/goodnews/rss", category: "播客", description: "中文精品播客的资讯简报，不定期更新。" },
+  { title: "Hard Fork", url: "https://feeds.simplecast.com/l2i9YnTd", category: "播客", description: "《纽约时报》科技播客，解读科技与商业热点。" },
+  { title: "Planet Money", url: "https://feeds.npr.org/510289/podcast.xml", category: "播客", description: "NPR 经济播客，用故事讲清世界经济。" },
 ];
 
 const CATEGORY_ICONS: Record<FeedCategory, typeof Cpu> = {
@@ -41,6 +48,7 @@ const CATEGORY_ICONS: Record<FeedCategory, typeof Cpu> = {
   设计: Palette,
   科学: FlaskConical,
   新闻: Newspaper,
+  播客: Headphones,
 };
 
 function normalizeFeedUrl(url: string): string {
@@ -297,7 +305,7 @@ export function FeedManager() {
             <p className="border-b border-red-500/20 bg-red-500/5 px-4 py-2 text-xs text-red-600">{addError}</p>
           )}
           <div className="divide-y divide-[var(--border)]">
-            {(["科技", "开发", "设计", "科学", "新闻"] as const).map((category) => {
+            {(["科技", "开发", "设计", "科学", "新闻", "播客"] as const).map((category) => {
               const Icon = CATEGORY_ICONS[category];
               const categoryFeeds = RECOMMENDED_FEEDS.filter((feed) => feed.category === category);
               return (

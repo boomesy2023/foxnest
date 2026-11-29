@@ -152,7 +152,7 @@ export function SettingsPanel() {
                   download
                   className="mt-3 inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
                 >
-                  下载 Android APK（约 32MB）
+                  下载 Android APK（arm64 版）
                 </a>
                 <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
                   仅支持 Android 8.0+、arm64。首次安装时需在系统设置中允许浏览器或文件管理器“安装未知应用”。
