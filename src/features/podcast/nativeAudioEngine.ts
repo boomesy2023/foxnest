@@ -24,7 +24,7 @@ function toAudioState(native: NativePlaybackState): AudioState {
     duration: native.duration,
     paused: native.paused,
     rate: native.rate,
-    buffering: native.buffering,
+    buffering: native.buffering && native.paused && !native.ended,
     ended: native.ended,
     error: native.error ?? null,
   };
@@ -36,24 +36,26 @@ export class NativeAudioEngine implements AudioEngine {
   private state: AudioState = INITIAL_AUDIO_STATE;
   private activeId: string | null = null;
   private listener: PluginListener | null = null;
+  private statePoll: ReturnType<typeof setInterval> | null = null;
+  private stateVersion = 0;
 
   async attach(): Promise<void> {
     if (this.listener) return;
-    // Kotlin's Plugin.trigger("state", ...) is delivered through this channel.
-    this.listener = await addPluginListener<NativePlaybackState>(
-      "foxnest-audio",
-      "state",
-      (payload) => {
-        // Ignore late events from the previously stopped episode.
-        if (this.activeId === null && payload.id) return;
-        this.emit(toAudioState(payload));
-      },
-    );
+    try {
+      this.listener = await addPluginListener<NativePlaybackState>(
+        "foxnest-audio",
+        "state",
+        (payload) => this.applyNativeState(payload),
+      );
+    } catch {
+      this.listener = null;
+    }
   }
 
   detach(): void {
     this.listener?.unregister();
     this.listener = null;
+    this.clearStatePoll();
   }
 
   subscribe(listener: AudioListener): () => void {
@@ -72,14 +74,48 @@ export class NativeAudioEngine implements AudioEngine {
     for (const listener of this.listeners) listener(this.state);
   }
 
+  private applyNativeState(native: NativePlaybackState): void {
+    if (!this.activeId || !native.id || native.id !== this.activeId) return;
+    const state = toAudioState(native);
+    this.emit(state);
+    if (!state.buffering) this.clearStatePoll();
+  }
+
+  private clearStatePoll(): void {
+    if (this.statePoll !== null) {
+      clearInterval(this.statePoll);
+      this.statePoll = null;
+    }
+  }
+
+  private startStatePoll(): void {
+    this.clearStatePoll();
+    void this.refreshState();
+    this.statePoll = setInterval(() => void this.refreshState(), 500);
+  }
+
+  private async refreshState(): Promise<void> {
+    const version = this.stateVersion;
+    try {
+      const state = await invoke<NativePlaybackState>("plugin:foxnest-audio|get_state", {
+        payload: {},
+      });
+      if (version === this.stateVersion) this.applyNativeState(state);
+    } catch {
+      return;
+    }
+  }
+
   private call(command: string, payload: Record<string, unknown> = {}): void {
     void invoke(`plugin:foxnest-audio|${command}`, { payload }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
+      this.clearStatePoll();
       this.emit({ paused: true, buffering: false, error: `后台播放失败：${message}` });
     });
   }
 
   begin(source: EpisodeSource, rate: number): void {
+    this.stateVersion += 1;
     this.activeId = source.id;
     this.emit({
       currentTime: 0,
@@ -98,15 +134,20 @@ export class NativeAudioEngine implements AudioEngine {
       durationSecs: source.durationSecs,
       rate,
     });
+    this.startStatePoll();
   }
 
   resume(): void {
-    this.emit({ paused: false, error: null, ended: false });
+    this.stateVersion += 1;
+    this.emit({ paused: false, buffering: true, error: null, ended: false });
     this.call("resume");
+    this.startStatePoll();
   }
 
   pause(): void {
-    this.emit({ paused: true });
+    this.stateVersion += 1;
+    this.clearStatePoll();
+    this.emit({ paused: true, buffering: false });
     this.call("pause");
   }
 
@@ -128,7 +169,9 @@ export class NativeAudioEngine implements AudioEngine {
   }
 
   stop(): void {
+    this.stateVersion += 1;
     this.activeId = null;
+    this.clearStatePoll();
     this.emit({ ...INITIAL_AUDIO_STATE, rate: this.state.rate });
     this.call("stop");
   }
