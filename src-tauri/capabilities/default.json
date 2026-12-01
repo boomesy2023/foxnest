@@ -13,6 +13,7 @@
     "sql:allow-execute",
     "dialog:default",
     "fs:default",
+    "fs:allow-write-text-file",
     "foxnest-audio:default"
   ]
 }

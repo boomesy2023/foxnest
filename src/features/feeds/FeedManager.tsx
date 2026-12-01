@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { RefreshCw, Trash2, Rss, Globe, Folder, ShieldCheck, Plus, X, Cpu, Code2, Palette, FlaskConical, Newspaper, Headphones, CircleAlert, Check } from "lucide-react";
+import { RefreshCw, Trash2, Rss, Globe, Folder, ShieldCheck, Plus, X, Cpu, Code2, Palette, FlaskConical, Newspaper, Headphones, CircleAlert, Check, Upload, Download } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { isTauri } from "../../lib/db";
 import { cn } from "../../lib/cn";
 import type { Feed } from "../../types";
+import { pickOpmlFile, saveOpmlFile } from "./opmlFile";
 
 type FeedCategory = "科技" | "开发" | "设计" | "科学" | "新闻" | "播客";
 
@@ -68,6 +69,10 @@ export function FeedManager() {
   const refreshOne = useAppStore((s) => s.refreshOne);
   const verifyFeed = useAppStore((s) => s.verifyFeed);
   const addFeed = useAppStore((s) => s.addFeed);
+  const importFeedsFromOpml = useAppStore((s) => s.importFeedsFromOpml);
+  const exportFeedsToOpml = useAppStore((s) => s.exportFeedsToOpml);
+  const showToast = useAppStore((s) => s.showToast);
+  const [opmlBusy, setOpmlBusy] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
@@ -111,6 +116,33 @@ export function FeedManager() {
     }
   };
 
+  const handleImportOpml = async () => {
+    setOpmlBusy(true);
+    setAddError("");
+    try {
+      const file = await pickOpmlFile();
+      if (!file) return;
+      await importFeedsFromOpml(file.text);
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : "OPML 导入失败");
+    } finally {
+      setOpmlBusy(false);
+    }
+  };
+
+  const handleExportOpml = async () => {
+    setOpmlBusy(true);
+    try {
+      const xml = await exportFeedsToOpml();
+      const saved = await saveOpmlFile("foxnest-subscriptions.opml", xml);
+      if (saved) showToast("订阅源已导出");
+    } catch (error) {
+      showToast(`OPML 导出失败：${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setOpmlBusy(false);
+    }
+  };
+
   const addPreset = async (preset: RecommendedFeed) => {
     const presetUrl = normalizeFeedUrl(preset.url);
     if (feeds.some((feed) => normalizeFeedUrl(feed.url) === presetUrl)) return;
@@ -132,12 +164,20 @@ export function FeedManager() {
       </datalist>
       <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[minmax(340px,0.82fr)_minmax(0,1.18fr)] lg:items-start">
         <section className="min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-          <div className="flex min-h-16 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
-            <h2 className="text-sm font-medium">已订阅</h2>
-            <Button size="sm" variant={showAdd ? "ghost" : "primary"} onClick={() => setShowAdd((value) => !value)}>
-              {showAdd ? <X size={14} /> : <Plus size={14} />}
-              {showAdd ? "取消" : "添加订阅源"}
-            </Button>
+          <div className="flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
+            <h2 className="shrink-0 text-sm font-medium">已订阅</h2>
+            <div className="flex items-center gap-1">
+              <Button size="sm" variant="ghost" disabled={opmlBusy} title="从 OPML 文件导入订阅源" onClick={() => void handleImportOpml()}>
+                <Upload size={14} /> 导入
+              </Button>
+              <Button size="sm" variant="ghost" disabled={opmlBusy} title="把所有订阅源导出为 OPML 文件" onClick={() => void handleExportOpml()}>
+                <Download size={14} /> 导出
+              </Button>
+              <Button size="sm" variant={showAdd ? "ghost" : "primary"} onClick={() => setShowAdd((value) => !value)}>
+                {showAdd ? <X size={14} /> : <Plus size={14} />}
+                {showAdd ? "取消" : "添加订阅源"}
+              </Button>
+            </div>
           </div>
           {showAdd && (
             <form onSubmit={(event) => void submitFeed(event)} className="space-y-3 border-b border-[var(--border)] bg-[var(--accent-soft)]/20 p-4">
