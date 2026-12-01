@@ -39,6 +39,12 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,json,png,svg,wasm,txt}"],
+        // The update manifest must always be fetched fresh; precaching it would
+        // serve stale version info until the service worker itself updates.
+        globIgnores: ["updates/android-arm64.json"],
+        // Without a denylist the SPA navigation fallback answers download link
+        // clicks with index.html, corrupting browser APK downloads.
+        navigateFallbackDenylist: [/^\/downloads\//, /^\/updates\//],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {

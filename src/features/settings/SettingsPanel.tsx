@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { Smartphone } from "lucide-react";
+import { Download, RefreshCw, Smartphone } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { AggregationStrength, TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { getTranslationApiKey, isTauri } from "../../lib/db";
+import {
+  checkAndroidUpdate,
+  getUpdatePlatformInfo,
+  installAndroidUpdate,
+  type AndroidUpdateInfo,
+  type UpdatePlatformInfo,
+} from "../../lib/updater";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -51,7 +58,45 @@ export function SettingsPanel() {
   const [savingTranslation, setSavingTranslation] = useState(false);
   const [translationError, setTranslationError] = useState("");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [updatePlatform, setUpdatePlatform] = useState<UpdatePlatformInfo | null>(null);
+  const [update, setUpdate] = useState<AndroidUpdateInfo | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateMessage, setUpdateMessage] = useState("");
+  const [updateError, setUpdateError] = useState("");
+  const [updateNeedsPermission, setUpdateNeedsPermission] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<{ downloaded: number; total: number } | null>(null);
   const browserMode = !isTauri();
+  const [apkRelease, setApkRelease] = useState<{ version: string; url: string; size: number } | null>(null);
+
+  useEffect(() => {
+    if (!browserMode) return;
+    let cancelled = false;
+    void fetch("/updates/android-arm64.json", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ version?: string; url?: string; size?: number }>) : null))
+      .then((data) => {
+        if (!cancelled && data?.version && data.url) {
+          setApkRelease({ version: data.version, url: data.url, size: data.size ?? 0 });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [browserMode]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    void getUpdatePlatformInfo()
+      .then((info) => {
+        if (!cancelled) setUpdatePlatform(info);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const handleInstallPrompt = (event: Event) => {
@@ -98,17 +143,56 @@ export function SettingsPanel() {
     }
   };
 
+  const checkForUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateError("");
+    setUpdateMessage("");
+    setUpdateNeedsPermission(false);
+    try {
+      const nextUpdate = await checkAndroidUpdate();
+      setUpdate(nextUpdate);
+      if (!nextUpdate) setUpdateMessage("当前已是最新版本");
+    } catch (error) {
+      setUpdateError(error instanceof Error ? error.message : "检查更新失败");
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
+  const downloadAndInstall = async () => {
+    setInstallingUpdate(true);
+    setUpdateError("");
+    setUpdateMessage("");
+    setUpdateNeedsPermission(false);
+    setDownloadProgress(null);
+    try {
+      const result = await installAndroidUpdate((event) => {
+        if (event.event === "progress") {
+          setDownloadProgress({ downloaded: event.data.downloaded, total: event.data.contentLength });
+        }
+        if (event.event === "finished") {
+          setDownloadProgress(null);
+          setUpdateMessage("下载与校验完成，正在打开安装器…");
+        }
+      });
+      if (result.status === "permission_requested") {
+        setUpdateNeedsPermission(true);
+        setUpdateMessage("请允许 Foxnest 安装未知应用，返回后再次点击“继续安装”。");
+      } else {
+        setUpdateMessage("安装器已打开，请确认安装。");
+      }
+    } catch (error) {
+      setUpdateError(error instanceof Error ? error.message : "下载或安装失败");
+    } finally {
+      setInstallingUpdate(false);
+    }
+  };
+
+  const formatUpdateSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
   return (
     <div className="h-full overflow-y-auto px-4 py-5 md:px-8 md:py-7">
       <div className="mx-auto max-w-2xl">
-        {browserMode && (
-          <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-            <p className="font-medium">当前为浏览器 / PWA 模式</p>
-            <p className="mt-1">文章、笔记和设置保存在本机 IndexedDB，不会与桌面版自动同步。订阅源和翻译密钥仅保存在当前浏览器，安全性低于桌面系统钥匙串。</p>
-            <p className="mt-1">部分订阅源或翻译服务可能因跨域（CORS）限制无法访问；已缓存文章、全文和离线词典仍可阅读。</p>
-          </div>
-        )}
-
         {browserMode && (
           <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="flex items-start gap-3">
@@ -147,16 +231,78 @@ export function SettingsPanel() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-medium">Android 客户端</h2>
                 <p className="mt-1 text-xs text-[var(--muted)]">直接下载安装包，无需通过电脑连接手机。</p>
-                <a
-                  href="/downloads/foxnest-android-arm64-release.apk"
-                  download
-                  className="mt-3 inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
-                >
-                  下载 Android APK（arm64 版）
-                </a>
+                {apkRelease ? (
+                  <a
+                    href={apkRelease.url}
+                    download={apkRelease.url.split("/").pop()}
+                    className="mt-3 inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                  >
+                    下载 Android APK v{apkRelease.version}（arm64，{(apkRelease.size / 1048576).toFixed(1)} MB）
+                  </a>
+                ) : (
+                  <p className="mt-3 text-xs text-[var(--muted)]">正在获取最新版本信息…</p>
+                )}
                 <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
                   仅支持 Android 8.0+、arm64。首次安装时需在系统设置中允许浏览器或文件管理器“安装未知应用”。
                 </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {updatePlatform?.supported && (
+          <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 text-[var(--accent)]"><Download size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-medium">应用更新</h2>
+                  <span className="text-[11px] text-[var(--muted)]">当前 {updatePlatform.currentVersion}</span>
+                </div>
+                <Button
+                  size="sm"
+                  className="mt-3"
+                  disabled={checkingUpdate || installingUpdate}
+                  onClick={() => void checkForUpdate()}
+                >
+                  <RefreshCw size={13} className={checkingUpdate ? "animate-spin" : ""} />
+                  {checkingUpdate ? "检查中…" : "检查更新"}
+                </Button>
+                {update && (
+                  <div className="mt-3 rounded-md border border-[var(--border)] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[13px] font-medium">Foxnest {update.version}</p>
+                      <span className="text-[11px] text-[var(--muted)]">{formatUpdateSize(update.size)}</span>
+                    </div>
+                    {update.notes && <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[var(--muted)]">{update.notes}</p>}
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      className="mt-3"
+                      disabled={installingUpdate}
+                      onClick={() => void downloadAndInstall()}
+                    >
+                      <Download size={13} className={installingUpdate ? "animate-pulse" : ""} />
+                      {installingUpdate ? "下载中…" : updateNeedsPermission ? "继续安装" : "下载并安装"}
+                    </Button>
+                  </div>
+                )}
+                {downloadProgress && (
+                  <div className="mt-3">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--accent)] transition-[width]"
+                        style={{ width: `${downloadProgress.total > 0 ? Math.min(100, downloadProgress.downloaded / downloadProgress.total * 100) : 0}%` }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
+                      已下载 {(downloadProgress.downloaded / 1024 / 1024).toFixed(1)} MB
+                      {downloadProgress.total > 0 ? ` / ${formatUpdateSize(downloadProgress.total)}` : ""}
+                    </p>
+                  </div>
+                )}
+                {updateMessage && <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">{updateMessage}</p>}
+                {updateError && <p className="mt-2 text-xs leading-relaxed text-red-600">{updateError}</p>}
               </div>
             </div>
           </section>
@@ -369,14 +515,6 @@ export function SettingsPanel() {
               />
             </span>
           </button>
-        </section>
-
-        <section className="mt-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-          <h2 className="text-sm font-medium">关于归集算法</h2>
-          <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-            当前版本使用规则版归集：精确 URL 去重 + 标题分词相似度 + 命名实体重合 + 时间窗约束。
-            所有计算在本地完成，不上传任何数据。后续可接入 Embedding 模型提升语义理解能力。
-          </p>
         </section>
       </div>
     </div>

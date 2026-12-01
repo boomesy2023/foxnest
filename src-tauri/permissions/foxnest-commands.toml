@@ -19,6 +19,9 @@ commands.allow = [
   "get_translation_api_key",
   "delete_translation_api_key",
   "share_text",
+  "get_update_platform_info",
+  "check_android_update",
+  "install_android_update",
 ]
 
 [[permission]]

@@ -30,14 +30,22 @@ export async function shareArticle({ title, text, url }: ArticleShareData): Prom
   }
 
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(shareText);
-      return "copied";
-    }
-    return copyWithSelection(shareText) ? "copied" : "failed";
+    return (await copyText(shareText)) ? "copied" : "failed";
   } catch {
-    return copyWithSelection(shareText) ? "copied" : "failed";
+    return "failed";
   }
+}
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Clipboard API can be unavailable; fall back to the selection command.
+  }
+  return copyWithSelection(text);
 }
 
 function copyWithSelection(text: string): boolean {

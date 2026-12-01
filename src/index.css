@@ -88,6 +88,12 @@ select {
   text-rendering: optimizeLegibility;
   font-kerning: normal;
 }
+.feed-full-content > :first-child {
+  margin-top: 0;
+}
+.feed-full-content > :last-child {
+  margin-bottom: 0;
+}
 .article-body > :first-child {
   margin-top: 0;
 }
@@ -205,6 +211,133 @@ select {
   border: 1px solid var(--border);
   padding: 0.5em 0.7em;
   text-align: left;
+}
+
+/* Source-marked morning briefs keep their cover, overview and section hierarchy. */
+.morning-body .morning-cover {
+  margin: 0 0 1.2rem;
+}
+.morning-body .morning-cover img {
+  width: 100%;
+  aspect-ratio: 2.35 / 1;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.morning-overview {
+  margin: 0 0 2rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.morning-overview::before {
+  content: "今日速览";
+  display: block;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.morning-body .morning-toc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.morning-body .morning-toc-item:last-child {
+  border-bottom: 0;
+}
+.morning-body .morning-toc-item img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  border-radius: 0;
+}
+.morning-body .morning-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2.3rem 0 1.1rem;
+}
+.morning-body .morning-section-title {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.morning-body .morning-section::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.collection-body .collection-overview {
+  margin: 0 0 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.collection-body .collection-overview-title {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.collection-body .collection-overview ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: collection-item;
+}
+.collection-body .collection-overview li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.65;
+  counter-increment: collection-item;
+}
+.collection-body .collection-overview li::before {
+  content: counter(collection-item);
+  flex: none;
+  min-width: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.9;
+  text-align: center;
+}
+.collection-body .collection-overview li:last-child {
+  border-bottom: 0;
+}
+.collection-body .collection-overview .collection-subheading {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
 }
 
 /* Feed-provided daily digests: a date line plus an ordered list of stories.

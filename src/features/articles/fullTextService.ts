@@ -48,7 +48,11 @@ export async function fetchFullText(article: Article): Promise<FullTextResult> {
     }
 
     const doc = new DOMParser().parseFromString(response.body, "text/html");
-    const parsed = new Readability(doc).parse();
+    // Readability flattens repeated collection items and drops most of their media.
+    const collectionRoot = doc.querySelector("article .article-body");
+    const parsed = collectionRoot && collectionRoot.querySelectorAll("[class*='PostBodyExtendItem']").length >= 2
+      ? { content: collectionRoot.innerHTML, textContent: collectionRoot.textContent }
+      : new Readability(doc).parse();
     if (!parsed || !parsed.textContent || parsed.textContent.trim().length < 80) {
       return { text: "", html: "", status: "empty", message: "未能提取到正文" };
     }

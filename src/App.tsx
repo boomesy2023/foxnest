@@ -165,16 +165,13 @@ export default function App() {
             {filtersOpen && (
               <button
                 type="button"
-                className="fixed inset-0 z-30 bg-black/30 md:hidden"
+                className="fixed inset-0 z-40 bg-black/30 md:hidden"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="关闭筛选"
               />
             )}
             <aside className={cn(
-              "fixed left-0 top-[calc(3rem+env(safe-area-inset-top))] z-40 w-64 overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] py-3 md:static md:z-auto md:w-44 md:translate-x-0",
-              hasPlayer
-                ? "bottom-[calc(7.25rem+env(safe-area-inset-bottom))]"
-                : "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]",
+              "fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-2xl md:static md:z-auto md:w-44 md:translate-x-0 md:py-3 md:shadow-none",
               filtersOpen ? "translate-x-0" : "-translate-x-full",
             )}>
               <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">筛选</p>
@@ -270,7 +267,7 @@ export default function App() {
         {page === "settings" && <SettingsPanel />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className={cn("fixed inset-x-0 bottom-0 flex items-stretch justify-around border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden", filtersOpen ? "z-30" : "z-40")}>
         <MobileNavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={18} />} label="阅读" />
         <MobileNavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={18} />} label="笔记" />
         <MobileNavButton active={page === "topics"} onClick={() => setPage("topics")} icon={<Layers size={18} />} label="话题" />

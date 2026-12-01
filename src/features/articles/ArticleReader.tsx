@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Star, RefreshCw, FileText, Headphones, StickyNote, Languages, Share2, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, StickyNote, Languages, Share2, X } from "lucide-react";
 import { openExternalUrl } from "../../lib/db";
-import { shareArticle } from "../../lib/share";
+import { shareArticle, copyText } from "../../lib/share";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { formatDistanceToNow } from "date-fns";
@@ -167,11 +167,17 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
 
   const loadingFull = fullTextLoadingId === article.id;
   const hasDigest = Boolean(article.contentHtml);
+  const isMorningBrief = hasDigest && (
+    article.contentHtml.includes("morning-cover") ||
+    article.contentHtml.includes("morning-toc-item")
+  );
+  const isHeadlineCollection = hasDigest && article.contentHtml.includes("collection-overview");
+  const isFeedFullContent = hasDigest && article.contentHtml.includes("feed-full-content");
   const hasFullHtml = Boolean(article.fullContentHtml);
   const hasFull = hasFullHtml || Boolean(article.fullContent);
   const isEpisode = isPodcastEpisode(article);
   const excerpt = article.content || article.summary;
-  const isExcerpt = !hasFull && !hasDigest;
+  const isExcerpt = !hasFull && (!hasDigest || isHeadlineCollection);
 
   // Fetch the original page and extract readable content (FeedFox-style), then
   // show the cleaned result in the in-app dialog. Cached full text opens directly.
@@ -234,6 +240,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationPopup(null);
     window.getSelection()?.removeAllRanges();
     void addNote(article.id, quote);
+  };
+
+  const copySelectionQuote = async () => {
+    if (!selectionNote) return;
+    const quote = selectionNote.quote;
+    setSelectionNote(null);
+    setTranslationPopup(null);
+    window.getSelection()?.removeAllRanges();
+    showToast((await copyText(quote)) ? "已复制所选内容" : "复制失败，请重试");
   };
 
   const runSelectionTranslation = async () => {
@@ -304,7 +319,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     if (hasDigest) {
       return (
         <div
-          className="digest-body"
+          className={
+            isMorningBrief
+              ? "article-body morning-body"
+              : isHeadlineCollection
+                ? "article-body collection-body"
+                : isFeedFullContent
+                  ? "article-body feed-full-body"
+                  : "digest-body"
+          }
           onClick={handleBodyClick}
           dangerouslySetInnerHTML={{ __html: formatArticleHtml(displayHtml(article.contentHtml, convert)) }}
         />
@@ -361,6 +384,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           onPointerCancel={() => { toolbarPointerDown.current = false; }}
           onPointerLeave={() => { toolbarPointerDown.current = false; }}
         >
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 hover:bg-black/10"
+            onClick={() => void copySelectionQuote()}
+            title={`复制：${selectionNote.quote}`}
+          >
+            <Copy size={14} /> 复制
+          </button>
+          <span className="h-4 w-px bg-white/30" />
           {settings.translationEnabled && (
             <>
               <button
@@ -439,7 +471,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             <span>·</span>
             <span className="inline-flex items-center gap-1 text-[var(--accent)]">
               {isEpisode ? <Headphones size={11} /> : <FileText size={11} />}
-              {isEpisode ? "播客" : hasDigest ? "日报" : "全文"}
+              {isEpisode ? "播客" : isMorningBrief || (isHeadlineCollection && /早报/.test(article.title)) ? "早报" : isHeadlineCollection ? "合集" : isFeedFullContent ? "全文" : hasDigest ? "日报" : "全文"}
             </span>
           </>
         )}

@@ -28,7 +28,7 @@ export interface ParsedFeed {
     author: string | null;
     summary: string;
     content: string;
-    /** Sanitized feed-provided HTML when the description is a structured digest. */
+    /** Sanitized feed HTML for full articles, structured digests and collections. */
     contentHtml: string;
     publishedAt: number;
     /** Podcast enclosure metadata; all empty/zero for ordinary articles. */
@@ -46,7 +46,7 @@ const EMPTY_AUDIO: ArticleAudio = {
 /** Only real audio enclosures count — RSS image enclosures must not become "episodes". */
 function isAudioEnclosure(type: string | null, url: string | null): boolean {
   if (type?.toLowerCase().startsWith("audio/")) return true;
-  return Boolean(url && /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)(\?|#|$)/i.test(url));
+  return Boolean(url && /\.(mp3|m4a|m4b|aac|ogg|oga|opus|wav|flac)(\?|#|$)/i.test(url));
 }
 
 /** Parse itunes:duration in SS, MM:SS or HH:MM:SS form. */
@@ -60,20 +60,19 @@ function parseItunesDuration(raw: string): number {
  * Read a podcast enclosure from RSS 2.0 (<enclosure>) or Atom
  * (<link rel="enclosure">), plus the itunes:duration hint.
  */
-function extractAudio(el: Element): ArticleAudio {
-  const rssEnclosures = Array.from(el.getElementsByTagName("enclosure"));
-  const atomEnclosures = Array.from(el.getElementsByTagName("link")).filter(
-    (node) => node.getAttribute("rel") === "enclosure",
+function extractAudio(el: Element, baseUrl: string): ArticleAudio {
+  const enclosures = Array.from(el.children).filter(
+    (node) => node.localName === "enclosure" ||
+      (node.localName === "link" && node.getAttribute("rel") === "enclosure"),
   );
-  const source = [...rssEnclosures, ...atomEnclosures].find((node) =>
+  const source = enclosures.find((node) =>
     isAudioEnclosure(node.getAttribute("type"), node.getAttribute("url") ?? node.getAttribute("href")),
   );
   if (!source) return EMPTY_AUDIO;
 
-  const url = source.getAttribute("url") ?? source.getAttribute("href") ?? "";
-  // Feed-supplied URLs are later fed to an <audio> element; never store a
-  // non-http scheme that could reach the WebView.
-  if (!/^https?:\/\//i.test(url)) return EMPTY_AUDIO;
+  const rawUrl = source.getAttribute("url") ?? source.getAttribute("href") ?? "";
+  const url = resolveHttpUrl(rawUrl, baseUrl);
+  if (!url) return EMPTY_AUDIO;
   const size = Number(source.getAttribute("length") ?? 0);
   const durationText = childText(el, "itunes:duration", "duration");
   return {
@@ -84,48 +83,206 @@ function extractAudio(el: Element): ArticleAudio {
   };
 }
 
-/** Read child text by tag name, tolerating namespaced tags (content:encoded). */
+function childElement(el: Element, name: string): Element | null {
+  const localName = name.split(":").pop() ?? name;
+  return Array.from(el.children).find((child) =>
+    child.localName === name || child.localName === localName,
+  ) ?? null;
+}
+
+/** Read direct child text by tag name, tolerating namespaced tags (content:encoded). */
 function childText(el: Element, ...names: string[]): string {
   for (const name of names) {
-    const direct = el.getElementsByTagName(name)[0];
-    if (direct?.textContent) return direct.textContent.trim();
-    // Fall back to any child whose local name matches (e.g. dc:creator).
-    for (const child of Array.from(el.children)) {
-      if (child.localName === name && child.textContent) return child.textContent.trim();
-    }
+    const child = childElement(el, name);
+    if (child?.textContent?.trim()) return child.textContent.trim();
   }
   return "";
 }
 
-function decodeEntities(text: string): string {
-  const doc = new DOMParser().parseFromString(`<x>${text}</x>`, "text/xml");
-  return doc.documentElement.textContent ?? text;
-}
-
 /** Some sites return an HTML challenge page with HTTP 200 instead of RSS. */
 function looksLikeHtml(xml: string): boolean {
-  const head = xml.slice(0, 512).toLowerCase();
-  return head.startsWith("<!doctype html") || head.includes("<html");
+  const head = xml.trimStart().slice(0, 512).toLowerCase();
+  if (head.startsWith("{") || head.startsWith("[")) return false;
+  return head.startsWith("<!doctype html") || /^<html[\s>]/.test(head);
 }
 
-const FEED_ACCEPT = "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8";
+const FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/feed+json, application/xml, text/xml;q=0.9, */*;q=0.8";
 
-/**
- * Some feeds (e.g. Readhub daily) put a whole digest in one description:
- * <ol><li><p><a>headline</a></p><p>summary</p></li>...</ol>. Return sanitized
- * HTML only when the markup really looks like a structured digest, so normal
- * articles keep their plain-text rendering.
- */
-function digestHtml(rawContent: string, link: string | null): string {
-  if (!/<(ol|ul|li)\b/i.test(rawContent)) return "";
+function normalizeText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function resolveHttpUrl(value: string | null | undefined, baseUrl: string): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  try {
+    const url = baseUrl ? new URL(raw, baseUrl) : new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseFeedDate(...values: Array<string | null | undefined>): number {
+  for (const value of values) {
+    if (!value) continue;
+    const time = Date.parse(value);
+    if (Number.isFinite(time)) return time;
+  }
+  return Date.now();
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function recordString(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function isFullFeedContent(rawContent: string): boolean {
+  if (rawContent.length < 800) return false;
+  try {
+    const holder = document.createElement("div");
+    holder.innerHTML = rawContent;
+    const textLength = (holder.textContent ?? "").trim().length;
+    const blocks = holder.querySelectorAll("p, li").length;
+    const images = holder.querySelectorAll("img").length;
+    return textLength >= 800 && (blocks >= 4 || (images >= 2 && blocks >= 2));
+  } catch {
+    return false;
+  }
+}
+
+function feedContentHtml(
+  rawContent: string,
+  link: string | null,
+  title: string,
+  hasFullSource: boolean,
+): string {
+  const morningBrief = /data-ifanr-layout\s*=\s*["']?morning-(?:toc|section)\b/i.test(rawContent);
+  const headlineCollection = isHeadlineCollection(rawContent, title);
+  const fullContent = hasFullSource && isFullFeedContent(rawContent);
   const listItems = (rawContent.match(/<li\b/gi) ?? []).length;
   const links = (rawContent.match(/<a\b/gi) ?? []).length;
-  if (listItems < 2 || links < 2) return "";
+  if (!fullContent && !morningBrief && !headlineCollection && (listItems < 2 || links < 2)) return "";
   try {
-    return sanitizeHtml(rawContent, link ?? "").slice(0, 200000);
+    const html = morningBrief
+      ? prepareMorningBriefHtml(rawContent)
+      : headlineCollection
+        ? prepareHeadlineCollectionHtml(rawContent, title)
+        : rawContent;
+    const holder = document.createElement("div");
+    if (fullContent && !morningBrief && !headlineCollection) holder.className = "feed-full-content";
+    holder.innerHTML = html;
+    return sanitizeHtml(holder.outerHTML, link ?? "").slice(0, 200000);
   } catch {
     return "";
   }
+}
+
+function isHeadlineCollection(rawContent: string, title: string): boolean {
+  if (!/^(?:派早报|早报|日报|晚报|晨报|周报|周刊|简报|今日(?:要闻|速览)|本周看什么|本周读什么|本月玩什么)/.test(title)) {
+    return false;
+  }
+  const holder = document.createElement("div");
+  holder.innerHTML = rawContent;
+  return Array.from(holder.children).filter((item) => item.tagName === "P" && item.textContent?.trim()).length >= 3;
+}
+
+function prepareHeadlineCollectionHtml(rawContent: string, title: string): string {
+  const holder = document.createElement("div");
+  holder.innerHTML = rawContent;
+  const overview = document.createElement("div");
+  overview.className = "collection-overview";
+  const heading = document.createElement("div");
+  heading.className = "collection-overview-title";
+  heading.textContent = /早报/.test(title) ? "今日速览" : "内容提要";
+  overview.append(heading);
+
+  let list = document.createElement("ol");
+  let pendingHeading: HTMLElement | null = null;
+  for (const item of Array.from(holder.children)) {
+    if (item.tagName !== "P") continue;
+    const text = (item.textContent ?? "").replace(/\s+/g, " ").trim();
+    if (!text || /^查看全文$/.test(text)) continue;
+    if (/^(?:看看就行的简讯|少数派的近期动态|你可能错过的好文章|今日简讯|近期动态|值得一看|推荐阅读)$/.test(text)) {
+      if (list.children.length > 0) overview.append(list);
+      pendingHeading = document.createElement("h3");
+      pendingHeading.className = "collection-subheading";
+      pendingHeading.textContent = text;
+      list = document.createElement("ol");
+      continue;
+    }
+    if (pendingHeading) {
+      overview.append(pendingHeading);
+      pendingHeading = null;
+    }
+    const row = document.createElement("li");
+    row.textContent = text;
+    list.append(row);
+  }
+  if (list.children.length > 0) overview.append(list);
+  return overview.outerHTML;
+}
+
+// Preserve layout hints as classes before sanitization drops data attributes and section wrappers.
+function prepareMorningBriefHtml(rawContent: string): string {
+  const holder = document.createElement("div");
+  holder.innerHTML = rawContent;
+  const markedTocItems = Array.from(holder.querySelectorAll<HTMLElement>('[data-ifanr-layout="morning-toc"]'));
+  const sourceCover = markedTocItems.find((item) => item.querySelector('img:not([src*="/emoji/"])'));
+  const overviewItems: HTMLElement[] = [];
+
+  if (sourceCover) {
+    const firstSection = holder.querySelector('[data-ifanr-layout="morning-section"]');
+    overviewItems.push(...Array.from(holder.querySelectorAll<HTMLElement>("p")).filter((item) => {
+      const afterCover = Boolean(sourceCover.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const beforeNews = !firstSection || Boolean(firstSection.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING);
+      return afterCover && beforeNews && Boolean(item.textContent?.trim());
+    }));
+
+    const cover = document.createElement("div");
+    cover.className = "morning-cover";
+    const coverImage = sourceCover.querySelector("img")!.cloneNode(true) as HTMLImageElement;
+    coverImage.removeAttribute("width");
+    coverImage.removeAttribute("height");
+    cover.append(coverImage);
+    sourceCover.replaceWith(cover);
+  } else {
+    overviewItems.push(...markedTocItems.filter((item) => item.textContent?.trim()));
+  }
+
+  if (overviewItems.length > 0) {
+    const overview = document.createElement("div");
+    overview.className = "morning-overview";
+    overviewItems[0].before(overview);
+    for (const item of overviewItems) {
+      const row = document.createElement("p");
+      row.className = "morning-toc-item";
+      const icon = item.querySelector('img[src*="/emoji/"]')?.cloneNode(true);
+      if (icon) row.append(icon);
+      row.append(document.createTextNode((item.textContent ?? "").replace(/\s+/g, " ").trim()));
+      item.replaceWith(row);
+      overview.append(row);
+    }
+  }
+  for (const section of Array.from(holder.querySelectorAll<HTMLElement>('section[data-ifanr-layout="morning-section"]'))) {
+    const group = document.createElement("div");
+    group.className = "morning-section";
+    const label = section.querySelector("img")?.getAttribute("alt")?.trim();
+    if (label) {
+      const title = document.createElement("span");
+      title.className = "morning-section-title";
+      title.textContent = label;
+      group.append(title);
+    }
+    section.replaceWith(group);
+  }
+  return holder.innerHTML;
 }
 
 /** Build the www / naked-domain twin of a URL, if one exists. */
@@ -208,13 +365,184 @@ async function fetchFeedResponse(
   return primary;
 }
 
-/**
- * Parse RSS 2.0 / Atom using the WebView's native DOMParser.
- * rss-parser depends on xml2js (Node EventEmitter), which crashes inside
- * Tauri's WKWebView with "removeAllListeners is not a function".
- */
-export async function parseRssXml(xml: string): Promise<ParsedFeed> {
+interface ParsedItemInput {
+  guid: string;
+  title: string;
+  link: string | null;
+  author: string | null;
+  summary: string;
+  summaryIsHtml: boolean;
+  content: string;
+  contentIsHtml: boolean;
+  hasFullSource: boolean;
+  publishedAt: number;
+  audio: ArticleAudio;
+  baseUrl: string;
+}
+
+function createParsedItem(input: ParsedItemInput): ParsedFeed["items"][number] {
+  const plainContent = input.contentIsHtml ? stripHtml(input.content) : normalizeText(input.content);
+  const plainSummary = input.summaryIsHtml ? stripHtml(input.summary) : normalizeText(input.summary);
+  return {
+    guid: input.guid,
+    title: input.title || "无标题",
+    link: input.link,
+    author: input.author,
+    summary: truncate(plainSummary || plainContent, 400),
+    content: plainContent.slice(0, 6000),
+    contentHtml: input.contentIsHtml
+      ? feedContentHtml(input.content, input.link ?? input.baseUrl, input.title, input.hasFullSource)
+      : "",
+    publishedAt: input.publishedAt,
+    audio: input.audio,
+  };
+}
+
+function inheritedXmlBase(el: Element, fallback: string): string {
+  const declarations: string[] = [];
+  let current: Element | null = el;
+  while (current) {
+    const declared = Array.from(current.attributes).find((attr) =>
+      attr.localName === "base" && attr.namespaceURI === "http://www.w3.org/XML/1998/namespace",
+    )?.value;
+    if (declared) declarations.unshift(declared);
+    current = current.parentElement;
+  }
+  return declarations.reduce(
+    (base, declared) => resolveHttpUrl(declared, base) ?? base,
+    fallback,
+  );
+}
+
+function atomPlainText(el: Element | null): string {
+  if (!el) return "";
+  const raw = el.textContent ?? "";
+  return el.getAttribute("type") === "html" ? stripHtml(raw) : normalizeText(raw);
+}
+
+function atomAuthor(entry: Element, feed: Element | null): string | null {
+  const source = childElement(entry, "source");
+  const author = childElement(entry, "author") ?? (source ? childElement(source, "author") : null) ??
+    (feed ? childElement(feed, "author") : null);
+  if (!author) return childText(entry, "dc:creator") || null;
+  return childText(author, "name") || normalizeText(author.textContent ?? "") || null;
+}
+
+function atomContent(entry: Element): { raw: string; isHtml: boolean; hasFullSource: boolean } {
+  const content = childElement(entry, "content") ?? childElement(entry, "summary");
+  if (!content) return { raw: "", isHtml: false, hasFullSource: false };
+  const type = (content.getAttribute("type") ?? "text").toLowerCase();
+  if (type === "xhtml") {
+    return { raw: content.innerHTML, isHtml: true, hasFullSource: true };
+  }
+  return {
+    raw: content.textContent ?? "",
+    isHtml: type === "html",
+    hasFullSource: true,
+  };
+}
+
+function jsonAuthors(item: Record<string, unknown>, feed: Record<string, unknown>): string | null {
+  for (const record of [item, feed]) {
+    const authors = Array.isArray(record.authors) ? record.authors : [];
+    const names = authors.map((value) => {
+      const author = asRecord(value);
+      return author ? recordString(author, "name") : typeof value === "string" ? value.trim() : "";
+    }).filter(Boolean);
+    if (names.length > 0) return names.join("、");
+    const legacy = asRecord(record.author);
+    const legacyName = recordString(record, "author") || (legacy ? recordString(legacy, "name") : "");
+    if (legacyName) return legacyName;
+  }
+  return null;
+}
+
+function jsonAudio(item: Record<string, unknown>, baseUrl: string): ArticleAudio {
+  const attachments = Array.isArray(item.attachments) ? item.attachments : [];
+  const source = attachments.map(asRecord).find((attachment): attachment is Record<string, unknown> => {
+    if (!attachment) return false;
+    const url = recordString(attachment, "url");
+    return isAudioEnclosure(recordString(attachment, "mime_type") || null, url || null);
+  });
+  if (!source) return EMPTY_AUDIO;
+  const url = resolveHttpUrl(recordString(source, "url"), baseUrl);
+  if (!url) return EMPTY_AUDIO;
+  const duration = Number(source.duration_in_seconds ?? 0);
+  const size = Number(source.size_in_bytes ?? 0);
+  return {
+    audioUrl: url,
+    audioDurationSecs: Number.isFinite(duration) && duration > 0 ? Math.round(duration) : 0,
+    audioMime: recordString(source, "mime_type"),
+    audioSize: Number.isFinite(size) && size > 0 ? Math.trunc(size) : 0,
+  };
+}
+
+function parseJsonFeed(json: string, baseUrl: string): ParsedFeed {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(json);
+  } catch {
+    throw new Error("JSON Feed 解析失败：内容不是合法 JSON");
+  }
+  const feed = asRecord(payload);
+  if (!feed || !Array.isArray(feed.items)) throw new Error("不是有效的 JSON Feed（缺少 items 数组）");
+
+  const items = feed.items.map((value, index) => {
+    const item = asRecord(value);
+    if (!item) return null;
+    const link = resolveHttpUrl(recordString(item, "url"), baseUrl);
+    const contentHtml = recordString(item, "content_html");
+    const contentText = recordString(item, "content_text");
+    return createParsedItem({
+      guid: recordString(item, "id") || link || `idx-${index}`,
+      title: recordString(item, "title") || "无标题",
+      link,
+      author: jsonAuthors(item, feed),
+      summary: recordString(item, "summary"),
+      summaryIsHtml: false,
+      content: contentHtml || contentText,
+      contentIsHtml: Boolean(contentHtml),
+      hasFullSource: Boolean(contentHtml || contentText),
+      publishedAt: parseFeedDate(recordString(item, "date_published"), recordString(item, "date_modified")),
+      audio: jsonAudio(item, baseUrl),
+      baseUrl,
+    });
+  }).filter((item): item is ParsedFeed["items"][number] => item !== null);
+
+  return { title: recordString(feed, "title") || "未命名订阅", items };
+}
+
+function rdfReference(el: Element): string | null {
+  return Array.from(el.attributes).find((attr) =>
+    (attr.localName === "about" || attr.localName === "resource") &&
+    attr.namespaceURI === "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+  )?.value ?? null;
+}
+
+function orderRdfItems(root: Element, items: Element[]): Element[] {
+  const itemsContainer = Array.from(root.children).find((el) => el.localName === "items");
+  const sequence = itemsContainer ? Array.from(itemsContainer.children).find((el) => el.localName === "Seq") : null;
+  if (!sequence) return items;
+  const byAbout = new Map<string, Element>();
+  for (const item of items) {
+    const about = rdfReference(item);
+    if (about) byAbout.set(about, item);
+  }
+  const ordered = Array.from(sequence.children)
+    .filter((el) => el.localName === "li")
+    .map((el) => {
+      const about = rdfReference(el);
+      return about ? byAbout.get(about) : undefined;
+    })
+    .filter((item): item is Element => Boolean(item));
+  const seen = new Set(ordered);
+  return [...ordered, ...items.filter((item) => !seen.has(item))];
+}
+
+/** Parse RSS 1.0/2.0, Atom 1.0 and JSON Feed using browser-native parsers. */
+export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed> {
   const clean = xml.replace(/^\uFEFF/, "").trim();
+  if (clean.startsWith("{") || clean.startsWith("[")) return parseJsonFeed(clean, baseUrl);
   if (looksLikeHtml(clean)) {
     const bodyOnly = clean.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
     const hint = stripHtml(bodyOnly).replace(/\s+/g, " ").trim().slice(0, 80);
@@ -225,57 +553,70 @@ export async function parseRssXml(xml: string): Promise<ParsedFeed> {
   const parseError = doc.getElementsByTagName("parsererror")[0];
   if (parseError) throw new Error(`XML 解析失败：${parseError.textContent?.slice(0, 120)}`);
 
-  const rssItems = Array.from(doc.getElementsByTagName("item"));
-  const atomEntries = Array.from(doc.getElementsByTagName("entry"));
-  const isAtom = atomEntries.length > 0 && rssItems.length === 0;
+  const root = doc.documentElement;
+  const feed = root.localName === "feed" ? root : Array.from(root.children).find((el) => el.localName === "feed") ?? null;
+  const channel = root.localName === "channel" ? root : Array.from(root.children).find((el) => el.localName === "channel") ?? null;
+  const containers = [root, ...Array.from(root.children).filter((el) => el.localName === "channel" || el.localName === "feed")];
+  let itemNodes = containers.flatMap((container) => Array.from(container.children))
+    .filter((el) => el.localName === "item" || el.localName === "entry");
+  if (root.localName === "RDF") itemNodes = orderRdfItems(root, itemNodes);
+  const isAtom = Boolean(feed) || itemNodes.some((item) => item.localName === "entry");
+  const title = feed
+    ? atomPlainText(childElement(feed, "title"))
+    : normalizeText(channel ? childText(channel, "title") : "");
 
-  const channel = doc.getElementsByTagName("channel")[0] ?? doc.getElementsByTagName("feed")[0];
-  const title = channel ? childText(channel, "title") || "未命名订阅" : "未命名订阅";
-
-  const items = isAtom
-    ? atomEntries.map((entry, index) => {
-        const linkEl = Array.from(entry.getElementsByTagName("link")).find(
-          (l) => l.getAttribute("rel") === "alternate" || !l.getAttribute("rel"),
-        );
-        const link = linkEl?.getAttribute("href") ?? childText(entry, "link") ?? null;
-        const rawDate =
-          childText(entry, "published", "updated", "dc:date") || new Date().toISOString();
-        const rawContent = childText(entry, "content", "summary");
-        return {
-          guid: childText(entry, "id") || link || `idx-${index}`,
-          title: decodeEntities(childText(entry, "title") || "无标题"),
-          link,
-          author: childText(entry, "author", "dc:creator") || null,
-          summary: truncate(stripHtml(childText(entry, "summary")), 400),
-          content: stripHtml(rawContent).slice(0, 6000),
-          contentHtml: digestHtml(rawContent, link),
-          publishedAt: Number.isFinite(new Date(rawDate).getTime())
-            ? new Date(rawDate).getTime()
-            : Date.now(),
-          audio: extractAudio(entry),
-        };
-      })
-    : rssItems.map((item, index) => {
-        const link = childText(item, "link") || null;
-        const rawDate = childText(item, "pubDate", "dc:date", "lastBuildDate");
-        const rawContent = childText(item, "content:encoded", "content", "description");
-        const guid = childText(item, "guid", "id") || link || `idx-${index}`;
-        return {
-          guid,
-          title: decodeEntities(childText(item, "title") || "无标题"),
-          link,
-          author: childText(item, "dc:creator", "author") || null,
-          summary: truncate(stripHtml(childText(item, "description")), 400),
-          content: stripHtml(rawContent).slice(0, 6000),
-          contentHtml: digestHtml(rawContent, link),
-          publishedAt: rawDate && Number.isFinite(new Date(rawDate).getTime())
-            ? new Date(rawDate).getTime()
-            : Date.now(),
-          audio: extractAudio(item),
-        };
+  const items = itemNodes.map((item, index) => {
+    const itemBase = inheritedXmlBase(item, baseUrl);
+    if (isAtom && item.localName === "entry") {
+      const linkEl = Array.from(item.children).find((el) =>
+        el.localName === "link" && (el.getAttribute("rel") === "alternate" || !el.getAttribute("rel")),
+      );
+      const link = resolveHttpUrl(linkEl?.getAttribute("href") ?? childText(item, "link"), itemBase);
+      const content = atomContent(item);
+      const rawContent = content.raw;
+      return createParsedItem({
+        guid: childText(item, "id") || link || `idx-${index}`,
+        title: atomPlainText(childElement(item, "title")) || "无标题",
+        link,
+        author: atomAuthor(item, feed),
+        summary: atomPlainText(childElement(item, "summary")),
+        summaryIsHtml: false,
+        content: rawContent,
+        contentIsHtml: content.isHtml,
+        hasFullSource: content.hasFullSource,
+        publishedAt: parseFeedDate(
+          childText(item, "published", "issued"),
+          childText(item, "updated", "modified", "created"),
+          childText(item, "dc:date"),
+        ),
+        audio: extractAudio(item, itemBase),
+        baseUrl: itemBase,
       });
+    }
 
-  return { title, items };
+    const link = resolveHttpUrl(childText(item, "link"), itemBase) ??
+      resolveHttpUrl(childText(item, "guid"), itemBase);
+    const rawContent = childText(item, "content:encoded", "content", "description", "dc:description", "summary");
+    return createParsedItem({
+      guid: childText(item, "guid", "id") || link || `idx-${index}`,
+      title: normalizeText(childText(item, "title")) || "无标题",
+      link,
+      author: childText(item, "dc:creator", "author", "creator") || null,
+      summary: childText(item, "description", "dc:description", "summary"),
+      summaryIsHtml: true,
+      content: rawContent,
+      contentIsHtml: true,
+      hasFullSource: true,
+      publishedAt: parseFeedDate(
+        childText(item, "pubDate", "dc:date"),
+        childText(item, "updated", "date", "lastBuildDate"),
+      ),
+      audio: extractAudio(item, itemBase),
+      baseUrl: itemBase,
+    });
+  });
+
+  return { title: title || "未命名订阅", items };
 }
 
 export interface RefreshResult {
@@ -309,7 +650,7 @@ export async function refreshRssFeed(feed: Feed): Promise<RefreshResult> {
     if (result.status >= 400) {
       return { added: 0, duplicates: 0, total: 0, error: describeHttpError(result.status, result.body) };
     }
-    const parsed = await parseRssXml(result.body);
+    const parsed = await parseRssXml(result.body, feed.url);
     let added = 0;
     let duplicates = 0;
 
@@ -368,6 +709,6 @@ export async function refreshRssFeed(feed: Feed): Promise<RefreshResult> {
 export async function probeFeedTitle(url: string): Promise<string> {
   const result = await fetchFeedResponse(url, 15);
   if (result.status >= 400) throw new Error(describeHttpError(result.status, result.body));
-  const parsed = await parseRssXml(result.body);
+  const parsed = await parseRssXml(result.body, url);
   return parsed.title;
 }

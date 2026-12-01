@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod android_updates;
+
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
@@ -579,7 +581,10 @@ pub fn run() {
             save_translation_api_key,
             get_translation_api_key,
             delete_translation_api_key,
-            share_text
+            share_text,
+            android_updates::get_update_platform_info,
+            android_updates::check_android_update,
+            android_updates::install_android_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
