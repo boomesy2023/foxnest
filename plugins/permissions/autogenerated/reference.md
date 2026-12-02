@@ -12,6 +12,7 @@ Default permissions for the foxnest-audio plugin
 - `allow-set-rate`
 - `allow-stop`
 - `allow-get-state`
+- `allow-take-pending-share`
 
 ## Permission Table
 
@@ -226,6 +227,32 @@ Enables the stop command without any pre-configured scope.
 <td>
 
 Denies the stop command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`foxnest-audio:allow-take-pending-share`
+
+</td>
+<td>
+
+Enables the take_pending_share command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`foxnest-audio:deny-take-pending-share`
+
+</td>
+<td>
+
+Denies the take_pending_share command without any pre-configured scope.
 
 </td>
 </tr>

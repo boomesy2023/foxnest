@@ -1,22 +1,25 @@
 import { create } from "zustand";
-import type { AggregationStrength, Article, ArticleFilter, Feed, NoteWithArticle, Settings, TopicWithArticles, TranslationEngine } from "../types";
+import type { AggregationStrength, Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TopicWithArticles, TranslationEngine } from "../types";
 import { DEFAULT_SETTINGS, STRENGTH_PRESETS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
 import { getArticle, listArticles, setArticleRead, setArticleStarred } from "../features/articles/articleRepo";
 import { deleteNote, insertNote, listNotes } from "../features/notes/noteRepo";
+import { deleteClipping as repoDeleteClipping, insertClipping, listClippings } from "../features/clippings/clippingRepo";
 import { deleteTopic, removeArticleFromTopic, saveManualTopic } from "../features/clustering/topicRepo";
 import { clusterArticle, reclusterAll } from "../features/clustering/clusterEngine";
 import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
 import { makeId } from "../lib/utils";
 import { closeVerificationWindow, deleteTranslationApiKey, isFeedVerified, openVerificationWindow, saveTranslationApiKey } from "../lib/db";
+import { deleteClippingFile } from "../lib/clipBridge";
 
 // Guard against overlapping refreshes. Two concurrent fetches of the same feed
 // both see "no existing article" before either inserts, producing duplicates.
 let refreshInFlight = false;
 
-export type Page = "reader" | "notes" | "topics" | "feeds" | "settings";
+export type Page = "reader" | "notes" | "favorites" | "topics" | "feeds" | "settings";
+export type FavoriteTab = "articles" | "clippings";
 
 interface RefreshReport {
   feedTitle: string;
@@ -30,8 +33,10 @@ interface AppState {
   articles: Article[];
   topics: TopicWithArticles[];
   notes: NoteWithArticle[];
+  clippings: Clipping[];
   settings: Settings;
   page: Page;
+  favoriteTab: FavoriteTab;
   activeFilter: ArticleFilter;
   selectedArticleId: string | null;
   /** Articles already read during the current unread-filter session. */
@@ -46,6 +51,7 @@ interface AppState {
 
   initialize: () => Promise<void>;
   setPage: (page: Page) => void;
+  setFavoriteTab: (tab: FavoriteTab) => void;
   setFilter: (filter: ArticleFilter) => void;
   selectArticle: (id: string | null) => void;
   loadFullText: (id: string, force?: boolean) => Promise<void>;
@@ -63,6 +69,8 @@ interface AppState {
   toggleStarred: (id: string) => Promise<void>;
   addNote: (articleId: string, quote: string) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
+  addClipping: (clipping: Clipping) => Promise<void>;
+  deleteClipping: (id: string) => Promise<void>;
   openNote: (id: string) => Promise<void>;
   setStrength: (strength: AggregationStrength) => Promise<void>;
   setTimeWindow: (hours: number) => Promise<void>;
@@ -86,8 +94,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   articles: [],
   topics: [],
   notes: [],
+  clippings: [],
   settings: DEFAULT_SETTINGS,
   page: "reader",
+  favoriteTab: "articles",
   activeFilter: { type: "all" },
   selectedArticleId: null,
   unreadSessionReadIds: new Set<string>(),
@@ -102,15 +112,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   initialize: async () => {
     set({ loading: true });
     try {
-      const [feeds, articles, notes, settings] = await Promise.all([
+      const [feeds, articles, notes, clippings, settings] = await Promise.all([
         listFeeds(),
         listArticles(),
         listNotes(),
+        listClippings(),
         loadSettings(),
       ]);
       const { topics } = await reclusterAll(settings, articles);
 
-      set({ feeds, articles, topics, notes, settings });
+      set({ feeds, articles, topics, notes, clippings, settings });
       applyTheme(settings.theme);
     } catch (error) {
       set({ toast: `初始化失败：${errorText(error)}` });
@@ -120,6 +131,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   setPage: (page) => set({ page }),
+  setFavoriteTab: (favoriteTab) => set({ favoriteTab }),
   setFilter: (filter) =>
     set({ activeFilter: filter, selectedArticleId: null, unreadSessionReadIds: new Set<string>() }),
   selectArticle: (id) => {
@@ -452,6 +464,38 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ notes: get().notes.filter((note) => note.id !== id), toast: "笔记已删除" });
     } catch (error) {
       set({ toast: `笔记删除失败：${errorText(error)}` });
+    }
+  },
+
+  addClipping: async (clipping) => {
+    try {
+      await insertClipping(clipping);
+      set({
+        clippings: [clipping, ...get().clippings],
+        toast: "已保存到剪藏",
+      });
+    } catch (error) {
+      set({ toast: `剪藏保存失败：${errorText(error)}` });
+    }
+  },
+
+  deleteClipping: async (id) => {
+    try {
+      const item = get().clippings.find((clipping) => clipping.id === id);
+      await repoDeleteClipping(id);
+      if (item?.mediaPath) {
+        try {
+          await deleteClippingFile(item.mediaPath);
+        } catch {
+          // The database row is already gone; a stale attachment is harmless.
+        }
+      }
+      set({
+        clippings: get().clippings.filter((clipping) => clipping.id !== id),
+        toast: "剪藏已删除",
+      });
+    } catch (error) {
+      set({ toast: `剪藏删除失败：${errorText(error)}` });
     }
   },
 

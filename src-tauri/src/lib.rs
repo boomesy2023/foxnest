@@ -4,6 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 mod android_updates;
+mod clip_bridge;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -562,6 +563,17 @@ fn android_share_text(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            // Allow the WebView asset protocol (convertFileSrc) to load locally
+            // stored clipping files (screenshots, PDF, HTML, video) from the
+            // runtime app data directory. The config scope uses $APPDATA, but
+            // registering the resolved path here also covers custom data dirs.
+            if let Ok(dir) = app.path().app_data_dir().map(|p| p.join("clippings")) {
+                let _ = std::fs::create_dir_all(&dir);
+                let _ = app.asset_protocol_scope().allow_directory(&dir, true);
+            }
+            Ok(())
+        })
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_sql::Builder::new().build())
@@ -584,7 +596,12 @@ pub fn run() {
             share_text,
             android_updates::get_update_platform_info,
             android_updates::check_android_update,
-            android_updates::install_android_update
+            android_updates::install_android_update,
+            clip_bridge::get_clip_bridge_status,
+            clip_bridge::start_clip_bridge,
+            clip_bridge::stop_clip_bridge,
+            clip_bridge::delete_clipping_file,
+            clip_bridge::open_clipping_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

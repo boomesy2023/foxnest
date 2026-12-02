@@ -50,6 +50,26 @@ export interface Article {
   audioSize: number;
 }
 
+/** A piece of content captured from outside the reader (link, image, video or note). */
+export type ClippingKind = "link" | "image" | "video" | "note" | "pdf" | "html";
+
+export interface Clipping {
+  id: string;
+  kind: ClippingKind;
+  title: string;
+  /** Original web URL for links; empty for local media and notes. */
+  url: string;
+  summary: string;
+  /** Absolute path inside the app sandbox for captured media. */
+  mediaPath: string;
+  mimeType: string;
+  /** JSON-encoded string[] of tags. */
+  tags: string;
+  /** Where the clipping was captured: share, manual or chrome. */
+  source: string;
+  createdAt: number;
+}
+
 export interface Note {
   id: string;
   articleId: string;

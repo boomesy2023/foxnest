@@ -22,6 +22,11 @@ commands.allow = [
   "get_update_platform_info",
   "check_android_update",
   "install_android_update",
+  "get_clip_bridge_status",
+  "start_clip_bridge",
+  "stop_clip_bridge",
+  "delete_clipping_file",
+  "open_clipping_file",
 ]
 
 [[permission]]

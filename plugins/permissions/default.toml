@@ -9,4 +9,5 @@ permissions = [
   "allow-set-rate",
   "allow-stop",
   "allow-get-state",
+  "allow-take-pending-share",
 ]

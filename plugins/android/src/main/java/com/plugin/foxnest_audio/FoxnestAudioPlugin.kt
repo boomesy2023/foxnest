@@ -3,6 +3,9 @@ package com.plugin.foxnest_audio
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.webkit.MimeTypeMap
+import android.webkit.WebView
 import androidx.core.content.ContextCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -10,6 +13,9 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
 
 @InvokeArg
 class PlayArgs {
@@ -38,11 +44,104 @@ class RateArgs {
 
 @TauriPlugin
 class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
-  override fun load(webView: android.webkit.WebView) {
+  private var webView: WebView? = null
+  private var pendingShare: JSObject? = null
+
+  override fun load(webView: WebView) {
     super.load(webView)
+    this.webView = webView
     // `trigger` targets this plugin's webview; the JS side listens via
     // addPluginListener('state', ...). Cleared on unload to avoid leaks.
     AudioRuntime.emitter = { state -> trigger("state", state) }
+    // A cold launch from the share sheet arrives as the activity's starting intent.
+    handleShareIntent(activity.intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    handleShareIntent(intent)
+  }
+
+  private fun handleShareIntent(intent: Intent?) {
+    if (intent == null) return
+    val action = intent.action
+    if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
+
+    val mime = intent.type ?: ""
+    val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+    val title = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+    val uri: Uri? = if (action == Intent.ACTION_SEND) {
+      @Suppress("DEPRECATION")
+      intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+    } else {
+      intent.clipData?.let { if (it.itemCount > 0) it.getItemAt(0).uri else null }
+    }
+
+    if (mime.startsWith("image/") && uri != null) {
+      copyMedia(uri, mime) { path -> emitShare("image", title, "", "", path, mime) }
+      return
+    }
+    if (mime.startsWith("video/") && uri != null) {
+      copyMedia(uri, mime) { path -> emitShare("video", title, "", "", path, mime) }
+      return
+    }
+    if (text.isNotEmpty()) {
+      val kind = if (isWebUrl(text)) "link" else "note"
+      val url = if (kind == "link") text else ""
+      val summary = if (kind == "note") text else ""
+      emitShare(kind, title, url, summary, "", "")
+    }
+  }
+
+  private fun isWebUrl(value: String): Boolean {
+    return value.startsWith("http://", ignoreCase = true) ||
+      value.startsWith("https://", ignoreCase = true)
+  }
+
+  private fun copyMedia(uri: Uri, mime: String, onCopied: (String) -> Unit) {
+    Thread {
+      try {
+        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
+        val dir = File(activity.filesDir, "clippings")
+        dir.mkdirs()
+        val file = File(dir, "${UUID.randomUUID()}.$extension")
+        activity.contentResolver.openInputStream(uri)?.use { input ->
+          FileOutputStream(file).use { output -> input.copyTo(output) }
+        } ?: return@Thread
+        activity.runOnUiThread { onCopied(file.absolutePath) }
+      } catch (e: Exception) {
+        // Ignore shares we cannot read; the app stays usable.
+      }
+    }.start()
+  }
+
+  private fun emitShare(
+    kind: String,
+    title: String,
+    url: String,
+    summary: String,
+    mediaPath: String,
+    mimeType: String,
+  ) {
+    val payload = JSObject()
+    payload.put("id", UUID.randomUUID().toString())
+    payload.put("kind", kind)
+    payload.put("title", title)
+    payload.put("url", url)
+    payload.put("summary", summary)
+    payload.put("mediaPath", mediaPath)
+    payload.put("mimeType", mimeType)
+    payload.put("source", "share")
+    pendingShare = payload
+    if (webView != null) trigger("share", payload)
+  }
+
+  /** JS calls this once on startup so cold-launch shares are not lost. */
+  @Command
+  fun takePendingShare(invoke: Invoke) {
+    val payload = pendingShare
+    pendingShare = null
+    if (payload == null) invoke.resolve() else invoke.resolve(payload)
   }
 
   private fun ensureService(): Boolean {

@@ -10,6 +10,10 @@ import { TopicView } from "./features/clustering/TopicView";
 import { FeedManager } from "./features/feeds/FeedManager";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
 import { NotesView } from "./features/notes/NotesView";
+import { FavoritesView } from "./features/favorites/FavoritesView";
+import { ClippingEditor } from "./features/clippings/ClippingEditor";
+import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCapture";
+import { subscribeBridgeClip } from "./lib/clipBridge";
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
 
@@ -73,6 +77,40 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
+  useEffect(() => {
+    let cancelled = false;
+    let listener: { unregister: () => void } | null = null;
+    void subscribeShare((draft) => {
+      setShareDraft(draft);
+      useAppStore.getState().setPage("favorites");
+      useAppStore.getState().setFavoriteTab("clippings");
+    }).then((handle) => {
+      if (cancelled) handle?.unregister();
+      else listener = handle;
+    });
+    return () => {
+      cancelled = true;
+      listener?.unregister();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | null = null;
+    void subscribeBridgeClip((clipping) => {
+      void useAppStore.getState().addClipping(clipping);
+      useAppStore.getState().setPage("favorites");
+      useAppStore.getState().setFavoriteTab("clippings");
+    }).then((handle) => {
+      if (cancelled) handle?.();
+      else unlisten = handle;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
+
   const folderFeedIds = useMemo(() => {
     if (activeFilter.type !== "folder") return null;
     return new Set(feeds.filter((f) => f.folder === activeFilter.name).map((f) => f.id));
@@ -114,6 +152,7 @@ export default function App() {
 
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [shareDraft, setShareDraft] = useState<ClippingDraft | null>(null);
   const chooseFilter = (filter: ArticleFilter) => {
     setFilter(filter);
     setFiltersOpen(false);
@@ -145,6 +184,7 @@ export default function App() {
         <div className="ml-4 hidden gap-1 md:flex">
           <NavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={15} />} label="阅读" />
           <NavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={15} />} label="笔记" />
+          <NavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={15} />} label="收藏" />
           <NavButton active={page === "topics"} onClick={() => setPage("topics")} icon={<Layers size={15} />} label="话题" />
           <NavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={15} />} label="订阅源" />
           <NavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label="设置" />
@@ -258,6 +298,7 @@ export default function App() {
           </div>
         )}
         {page === "notes" && <NotesView />}
+        {page === "favorites" && <FavoritesView />}
         {page === "topics" && (
           <div className="h-full overflow-hidden">
             <TopicView />
@@ -270,12 +311,15 @@ export default function App() {
       <nav className={cn("fixed inset-x-0 bottom-0 flex items-stretch justify-around border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden", filtersOpen ? "z-30" : "z-40")}>
         <MobileNavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={18} />} label="阅读" />
         <MobileNavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={18} />} label="笔记" />
+        <MobileNavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={18} />} label="收藏" />
         <MobileNavButton active={page === "topics"} onClick={() => setPage("topics")} icon={<Layers size={18} />} label="话题" />
         <MobileNavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={18} />} label="订阅源" />
         <MobileNavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
       </nav>
 
       <PodcastPlayer />
+
+      <ClippingEditor draft={shareDraft} onClose={() => setShareDraft(null)} />
 
       {toast && (
         <div className={cn(

@@ -31,6 +31,20 @@ pub struct RateRequest {
     pub rate: f64,
 }
 
+/// A share-sheet capture waiting to be handled by the frontend.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShareSnapshot {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub url: String,
+    pub summary: String,
+    pub media_path: String,
+    pub mime_type: String,
+    pub source: String,
+}
+
 /// Mirror of the frontend `AudioState`. Emitted from Kotlin into the webview
 /// via `trigger("state", ...)` and also returned by `get_state` for a snapshot.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]

@@ -44,4 +44,8 @@ impl<R: Runtime> FoxnestAudio<R> {
     pub fn get_state(&self) -> crate::Result<PlaybackState> {
         unsupported()
     }
+
+    pub fn take_pending_share(&self) -> crate::Result<Option<ShareSnapshot>> {
+        Ok(None)
+    }
 }

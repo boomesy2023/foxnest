@@ -48,6 +48,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::set_rate,
             commands::stop,
             commands::get_state,
+            commands::take_pending_share,
         ])
         .setup(|app, api| {
             #[cfg(target_os = "android")]

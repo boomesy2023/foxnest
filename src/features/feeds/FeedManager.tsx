@@ -143,6 +143,17 @@ export function FeedManager() {
     }
   };
 
+  const opmlActions = (
+    <>
+      <Button size="sm" variant="ghost" disabled={opmlBusy} title="从 OPML 文件导入订阅源" onClick={() => void handleImportOpml()}>
+        <Upload size={14} /> 导入
+      </Button>
+      <Button size="sm" variant="ghost" disabled={opmlBusy} title="把所有订阅源导出为 OPML 文件" onClick={() => void handleExportOpml()}>
+        <Download size={14} /> 导出
+      </Button>
+    </>
+  );
+
   const addPreset = async (preset: RecommendedFeed) => {
     const presetUrl = normalizeFeedUrl(preset.url);
     if (feeds.some((feed) => normalizeFeedUrl(feed.url) === presetUrl)) return;
@@ -164,19 +175,21 @@ export function FeedManager() {
       </datalist>
       <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[minmax(340px,0.82fr)_minmax(0,1.18fr)] lg:items-start">
         <section className="min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
-          <div className="flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
-            <h2 className="shrink-0 text-sm font-medium">已订阅</h2>
-            <div className="flex items-center gap-1">
-              <Button size="sm" variant="ghost" disabled={opmlBusy} title="从 OPML 文件导入订阅源" onClick={() => void handleImportOpml()}>
-                <Upload size={14} /> 导入
-              </Button>
-              <Button size="sm" variant="ghost" disabled={opmlBusy} title="把所有订阅源导出为 OPML 文件" onClick={() => void handleExportOpml()}>
-                <Download size={14} /> 导出
-              </Button>
-              <Button size="sm" variant={showAdd ? "ghost" : "primary"} onClick={() => setShowAdd((value) => !value)}>
-                {showAdd ? <X size={14} /> : <Plus size={14} />}
-                {showAdd ? "取消" : "添加订阅源"}
-              </Button>
+          <div className="border-b border-[var(--border)]">
+            <div className="flex items-center justify-end gap-1 px-4 pt-3 md:hidden">
+              {opmlActions}
+            </div>
+            <div className="flex min-h-14 items-center justify-between gap-2 px-4 py-2 md:min-h-16 md:py-3">
+              <h2 className="shrink-0 text-sm font-medium">已订阅</h2>
+              <div className="flex items-center gap-1">
+                <div className="hidden items-center gap-1 md:flex">
+                  {opmlActions}
+                </div>
+                <Button size="sm" variant={showAdd ? "ghost" : "primary"} onClick={() => setShowAdd((value) => !value)}>
+                  {showAdd ? <X size={14} /> : <Plus size={14} />}
+                  {showAdd ? "取消" : "添加订阅源"}
+                </Button>
+              </div>
             </div>
           </div>
           {showAdd && (

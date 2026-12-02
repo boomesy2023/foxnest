@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
-import { Download, RefreshCw, Smartphone } from "lucide-react";
+import { Copy, Download, Globe, RefreshCw, Smartphone } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { AggregationStrength, TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { getTranslationApiKey, isTauri } from "../../lib/db";
+import {
+  getBridgeStatus,
+  startBridge,
+  stopBridge,
+  type BridgeStatus,
+} from "../../lib/clipBridge";
 import {
   checkAndroidUpdate,
   getUpdatePlatformInfo,
@@ -31,6 +37,12 @@ const STRENGTHS: Array<{ value: AggregationStrength; label: string; hint: string
   { value: "normal", label: "标准", hint: "语义相近且实体重合即归为同一话题" },
   { value: "aggressive", label: "激进", hint: "放宽相似度，聚合更深入但可能误聚" },
 ];
+
+function invokeErrorText(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string" && error.trim()) return error;
+  return fallback;
+}
 
 const TRANSLATION_ENGINES: Array<{ value: TranslationEngine; label: string; hint: string }> = [
   { value: "dictionary", label: "离线词典", hint: "内置 3 万词条，不联网" },
@@ -68,6 +80,10 @@ export function SettingsPanel() {
   const [downloadProgress, setDownloadProgress] = useState<{ downloaded: number; total: number } | null>(null);
   const browserMode = !isTauri();
   const [apkRelease, setApkRelease] = useState<{ version: string; url: string; size: number } | null>(null);
+  const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus | null>(null);
+  const [bridgeBusy, setBridgeBusy] = useState(false);
+  const [bridgeError, setBridgeError] = useState("");
+  const [bridgeCopied, setBridgeCopied] = useState(false);
 
   useEffect(() => {
     if (!browserMode) return;
@@ -93,6 +109,21 @@ export function SettingsPanel() {
         if (!cancelled) setUpdatePlatform(info);
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    void getBridgeStatus()
+      .then((status) => {
+        if (!cancelled) setBridgeStatus(status);
+      })
+      .catch((error) => {
+        if (!cancelled) setBridgeError(invokeErrorText(error, "读取桥接状态失败"));
+      });
     return () => {
       cancelled = true;
     };
@@ -190,6 +221,29 @@ export function SettingsPanel() {
 
   const formatUpdateSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
+  const toggleBridge = async () => {
+    setBridgeBusy(true);
+    setBridgeError("");
+    try {
+      setBridgeStatus(bridgeStatus?.enabled ? await stopBridge() : await startBridge());
+    } catch (error) {
+      setBridgeError(invokeErrorText(error, "桥接状态切换失败"));
+    } finally {
+      setBridgeBusy(false);
+    }
+  };
+
+  const copyBridgeToken = async () => {
+    if (!bridgeStatus?.token) return;
+    try {
+      await navigator.clipboard.writeText(bridgeStatus.token);
+      setBridgeCopied(true);
+      window.setTimeout(() => setBridgeCopied(false), 1500);
+    } catch {
+      setBridgeError("复制失败，请手动选择令牌");
+    }
+  };
+
   return (
     <div className="h-full overflow-y-auto px-4 py-5 md:px-8 md:py-7">
       <div className="mx-auto max-w-2xl">
@@ -245,6 +299,50 @@ export function SettingsPanel() {
                 <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
                   仅支持 Android 8.0+、arm64。首次安装时需在系统设置中允许浏览器或文件管理器“安装未知应用”。
                 </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {isTauri() && (
+          <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 text-[var(--accent)]"><Globe size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-medium">浏览器剪藏桥接</h2>
+                  <Button
+                    size="sm"
+                    variant={bridgeStatus?.enabled ? "ghost" : "primary"}
+                    disabled={bridgeBusy}
+                    onClick={() => void toggleBridge()}
+                  >
+                    {bridgeBusy ? "处理中…" : bridgeStatus?.enabled ? "停止桥接" : "开启桥接"}
+                  </Button>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  开启后，Chrome 插件可以把当前页面、选中文字、图片或视频地址发送到 Foxnest。服务只监听本机
+                  <code className="mx-1 text-[11px]">127.0.0.1:{bridgeStatus?.port ?? 27831}</code>
+                  ，不会暴露到局域网。
+                </p>
+                {bridgeStatus?.token && (
+                  <div className="mt-3 rounded-md border border-[var(--border)] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-[var(--muted)]">插件连接令牌</span>
+                      <Button size="sm" variant="ghost" onClick={() => void copyBridgeToken()}>
+                        <Copy size={12} />
+                        {bridgeCopied ? "已复制" : "复制"}
+                      </Button>
+                    </div>
+                    <code className="mt-2 block break-all text-[11px] leading-relaxed text-[var(--muted)]">
+                      {bridgeStatus.token}
+                    </code>
+                    <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+                      在 Chrome 插件弹窗中填入接口地址和令牌，即可开始剪藏。
+                    </p>
+                  </div>
+                )}
+                {bridgeError && <p className="mt-2 text-xs leading-relaxed text-red-600">{bridgeError}</p>}
               </div>
             </div>
           </section>

@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Foxnest 剪藏",
+  "short_name": "Foxnest",
+  "version": "0.1.2",
+  "description": "把网页链接、选中文字、截图、PDF 和正文快照剪藏到 Foxnest 桌面端。",
+  "permissions": ["activeTab", "scripting", "storage", "debugger"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "剪藏到 Foxnest",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

@@ -9,11 +9,13 @@
     "core:default",
     "allow-main-commands",
     "opener:default",
+    "opener:allow-open-path",
     "sql:default",
     "sql:allow-execute",
     "dialog:default",
     "fs:default",
     "fs:allow-write-text-file",
-    "foxnest-audio:default"
+    "foxnest-audio:default",
+    "foxnest-audio:allow-take-pending-share"
   ]
 }

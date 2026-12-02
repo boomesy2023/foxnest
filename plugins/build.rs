@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
   "set_rate",
   "stop",
   "get_state",
+  "take_pending_share",
 ];
 
 fn main() {

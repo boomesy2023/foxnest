@@ -42,3 +42,8 @@ pub(crate) fn stop<R: Runtime>(app: AppHandle<R>) -> Result<()> {
 pub(crate) fn get_state<R: Runtime>(app: AppHandle<R>) -> Result<PlaybackState> {
     app.foxnest_audio().get_state()
 }
+
+#[command]
+pub(crate) fn take_pending_share<R: Runtime>(app: AppHandle<R>) -> Result<Option<ShareSnapshot>> {
+    app.foxnest_audio().take_pending_share()
+}

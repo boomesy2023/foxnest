@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Foxnest 剪藏</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="header">
+      <img src="icons/icon48.png" alt="" />
+      <div>
+        <strong>Foxnest 剪藏</strong>
+        <span>把当前页面存到桌面端</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="config">
+        <label>
+          <span>接口地址</span>
+          <input id="endpoint" type="text" spellcheck="false" autocomplete="off" />
+        </label>
+        <label>
+          <span>连接令牌</span>
+          <input id="token" type="password" spellcheck="false" autocomplete="off" placeholder="从 Foxnest 设置中复制" />
+        </label>
+        <div class="row">
+          <button id="save" class="secondary" type="button">保存配置</button>
+          <button id="test" class="secondary" type="button">测试连接</button>
+        </div>
+        <p class="hint">在 Foxnest「设置 → 浏览器剪藏桥接」中开启桥接并复制令牌。截图时在页面上拖拽框选区域，插件窗口会自动关闭，完成后重新打开即可看到结果。截图与正文快照无需调试权限；PDF 导出会请求浏览器调试权限。</p>
+      </section>
+
+      <section class="actions" aria-label="剪藏方式">
+        <button type="button" data-mode="page">
+          <span class="action-title">收藏当前页面</span>
+          <span class="action-desc">链接、标题与摘要</span>
+        </button>
+        <button type="button" data-mode="selection">
+          <span class="action-title">收藏选中内容</span>
+          <span class="action-desc">优先保存选中文字或链接</span>
+        </button>
+        <button type="button" data-mode="screenshot">
+          <span class="action-title">框选截图</span>
+          <span class="action-desc">拖拽选择任意区域，保存为本地 PNG</span>
+        </button>
+        <button type="button" data-mode="pdf">
+          <span class="action-title">PDF 离线剪藏</span>
+          <span class="action-desc">导出整页 PDF，断网可看</span>
+        </button>
+        <button type="button" data-mode="snapshot">
+          <span class="action-title">正文快照</span>
+          <span class="action-desc">提取干净正文，图片内嵌，体积更小</span>
+        </button>
+      </section>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </main>
+
+    <script src="popup.js" defer></script>
+  </body>
+</html>

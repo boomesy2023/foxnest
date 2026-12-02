@@ -59,4 +59,11 @@ impl<R: Runtime> FoxnestAudio<R> {
             .run_mobile_plugin("getState", ())
             .map_err(Into::into)
     }
+
+    pub fn take_pending_share(&self) -> crate::Result<Option<ShareSnapshot>> {
+        self
+            .0
+            .run_mobile_plugin("takePendingShare", ())
+            .map_err(Into::into)
+    }
 }

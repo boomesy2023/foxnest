@@ -25,6 +25,7 @@ dist-ssr
 
 # Cargo temp directories and build-time scratch files
 targetUXDUpy/
+target0J4wbn/
 _tmp_*
 
 # Release APK is published to the website, not tracked in git

@@ -142,6 +142,19 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
     )`,
     "CREATE INDEX IF NOT EXISTS idx_notes_created ON notes(created_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_notes_article ON notes(article_id)",
+    `CREATE TABLE IF NOT EXISTS clippings (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL DEFAULT 'link',
+      title TEXT NOT NULL,
+      url TEXT NOT NULL DEFAULT '',
+      summary TEXT NOT NULL DEFAULT '',
+      media_path TEXT NOT NULL DEFAULT '',
+      mime_type TEXT NOT NULL DEFAULT '',
+      tags TEXT NOT NULL DEFAULT '[]',
+      source TEXT NOT NULL DEFAULT 'manual',
+      created_at INTEGER NOT NULL
+    )`,
+    "CREATE INDEX IF NOT EXISTS idx_clippings_created ON clippings(created_at DESC)",
     `CREATE TABLE IF NOT EXISTS topics (
       id TEXT PRIMARY KEY,
       label TEXT NOT NULL,
@@ -296,6 +309,15 @@ export async function openExternalUrl(url: string): Promise<void> {
     return;
   }
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/** Open a local file (e.g. a saved PDF clipping) with the system default app. */
+export async function openLocalFile(path: string): Promise<void> {
+  if (isTauri()) {
+    await invoke("open_clipping_file", { path });
+    return;
+  }
+  window.open(path, "_blank", "noopener,noreferrer");
 }
 
 /** Drop the verified cache entry for a feed, forcing a fresh network fetch. */
