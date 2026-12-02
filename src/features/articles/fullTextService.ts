@@ -1,6 +1,6 @@
 import DOMPurify from "dompurify";
 import { Readability } from "@mozilla/readability";
-import { fetchUrl } from "../../lib/db";
+import { fetchUrl, isTauri } from "../../lib/db";
 import { setArticleFullContent } from "./articleRepo";
 import type { Article } from "../../types";
 
@@ -28,6 +28,42 @@ const ALLOWED_ATTR = [
   "class", "id", "colspan", "rowspan", "loading", "target", "rel",
 ];
 
+async function fetchFullTextViaProxy(
+  url: string,
+  timeoutSecs: number,
+): Promise<{ status: number; body: string }> {
+  const endpoint = new URL("/functions/v1/app/api/fulltext", window.location.origin);
+  endpoint.searchParams.set("url", url);
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutSecs * 1000);
+  try {
+    const response = await fetch(endpoint, {
+      headers: { Accept: "text/html,application/xhtml+xml" },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const body = await response.text();
+    if (response.status >= 500) {
+      let message = "全文代理暂时不可用，请稍后重试";
+      try {
+        const payload = JSON.parse(body) as { error?: unknown };
+        if (typeof payload.error === "string") message = payload.error;
+      } catch {
+        // The gateway may return HTML for an unavailable function.
+      }
+      throw new Error(message);
+    }
+    return { status: response.status, body };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(`全文抓取超时（${timeoutSecs} 秒）`);
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /**
  * Fetch the original page and extract its readable content via Mozilla Readability.
  * HTML is sanitized with DOMPurify before it reaches the renderer: scripts,
@@ -39,7 +75,9 @@ export async function fetchFullText(article: Article): Promise<FullTextResult> {
   }
 
   try {
-    const response = await fetchUrl(article.link, undefined, 30);
+    const response = isTauri()
+      ? await fetchUrl(article.link, undefined, 30)
+      : await fetchFullTextViaProxy(article.link, 30);
     if (response.status >= 400) {
       return { text: "", html: "", status: "error", message: `HTTP ${response.status}` };
     }

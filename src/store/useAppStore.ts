@@ -164,7 +164,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     const RETRY_AFTER_MS = 24 * 60 * 60 * 1000;
     if (!force && article.fullContentHtml) return;
     // A legacy cache holding plain text only must be re-fetched to obtain HTML.
-    // The retry-time guard applies only to genuine failures (no cached text).
     const isLegacyTextOnly = Boolean(article.fullContent) && !article.fullContentHtml;
     if (
       !force &&
@@ -177,6 +176,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const { fetchFullText, cacheFullText } = await import("../features/articles/fullTextService");
       const result = await fetchFullText(article);
+      if (result.status !== "ok") {
+        set({ toast: `全文抓取失败：${result.message ?? "未能提取到正文"}` });
+        return;
+      }
       await cacheFullText(id, result);
       set({
         articles: get().articles.map((item) =>
@@ -191,8 +194,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         ),
       });
     } catch (error) {
-      // Keep the article usable even if fetching fails; the timestamp guard
-      // prevents an immediate retry loop.
       set({ toast: `全文抓取失败：${errorText(error)}` });
     } finally {
       set({ fullTextLoadingId: null });
