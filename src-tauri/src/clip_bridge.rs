@@ -742,16 +742,36 @@ pub fn open_clipping_file(
         return Err(format!("文件不存在：{}", target.display()));
     }
 
-    #[cfg(target_os = "macos")]
-    let result = std::process::Command::new("open").arg(&target).spawn();
-    #[cfg(target_os = "windows")]
-    let result = std::process::Command::new("cmd")
-        .args(["/C", "start", "", &path])
-        .spawn();
-    #[cfg(target_os = "linux")]
-    let result = std::process::Command::new("xdg-open").arg(&target).spawn();
+    #[cfg(target_os = "android")]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        return app
+            .opener()
+            .open_path(target.to_string_lossy().to_string(), None::<&str>)
+            .map_err(|e| format!("无法用系统应用打开文件：{e}"));
+    }
 
-    result.map(|_| ()).map_err(|e| format!("无法用系统应用打开文件：{e}"))
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    {
+        #[cfg(target_os = "macos")]
+        let result = std::process::Command::new("open").arg(&target).spawn();
+        #[cfg(target_os = "windows")]
+        let result = std::process::Command::new("cmd")
+            .args(["/C", "start", "", &path])
+            .spawn();
+        #[cfg(target_os = "linux")]
+        let result = std::process::Command::new("xdg-open").arg(&target).spawn();
+
+        return result.map(|_| ()).map_err(|e| format!("无法用系统应用打开文件：{e}"));
+    }
+
+    #[cfg(not(any(
+        target_os = "android",
+        target_os = "macos",
+        target_os = "windows",
+        target_os = "linux"
+    )))]
+    return Err("当前平台不支持打开本地文件".into());
 }
 
 #[tauri::command]

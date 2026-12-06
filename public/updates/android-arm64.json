@@ -1,10 +1,10 @@
 {
-  "version": "0.1.11",
-  "versionCode": 1011,
-  "notes": "侧边筛选栏改为全高抽屉，消除上下缝隙。\n禁止页面缩放；划词菜单新增复制选项。",
-  "pubDate": "2026-12-01T01:17:52Z",
-  "url": "https://foxnest-vwo5bgkvtdl.qoder.zone/downloads/foxnest-0.1.11-android-arm64.apk",
-  "size": 14327623,
-  "sha256": "86e8c6a71f6233a1c0f3e3ba195137f33630ecc230730d7e5aef9d5aaca661bb",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko42V7Ap/UfwshLLv5T3PjBvi9Jmqq3Z0ZHbHLP1MD2Kjbvff7lyW8rS+AbgYQchxq+LxgmbMLSylmPosJoVg4XAA=\ntrusted comment: timestamp:1796087872\tfile:foxnest-android-arm64-release.apk\tversion:0.1.11\n5pWB9j83boZJay5vr/U/aHlh9e1Gjow5NtT/mEM2nfhFmTovKK7zmOo7Wphlh45TZntvqA+i0fqIBjRSRXp9Ag==\n"
+  "version": "0.1.12",
+  "versionCode": 1012,
+  "notes": "文章列表按话题折叠聚合，优化中文聚类效果。\n修复 Android 端打开本地剪藏文件的问题。",
+  "pubDate": "2026-12-04T02:27:18Z",
+  "url": "https://foxnest-vwo5bgkvtdl.qoder.zone/downloads/foxnest-0.1.12-android-arm64.apk",
+  "size": 14442311,
+  "sha256": "1c728b5d9046679d51148b650714ec35cd4c07f49b3bc075aec1e3ae27fd7544",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko43XEFV97Zq+W+sFqw4veCmxCOLbc26LXXogUK7qYIM+r4q5RGsfZJLy5WgcEKI6oLtcVxTJuPSFHmHAa5yuvdwo=\ntrusted comment: timestamp:1796351124\tfile:foxnest-0.1.12-android-arm64.apk\tversion:0.1.12\nFSY+HE5t/jvyMirWOUXn/S8ecPHqzVdYKeVKc1o5wPrjTdEOP5deQlGrPXu6wAxoi/J/pI24ZDHC1jvluJH8Bw==\n"
 }

@@ -1,8 +1,8 @@
 import type { Article, Settings, TopicWithArticles } from "../../types";
 import { makeId, safeJsonArray } from "../../lib/utils";
 import { simplifyText } from "../../lib/zhConvert";
-import { extractEntities, extractStrongAnchors, sharedAnchorCount, summarizeLabel } from "./tokenizer";
-import { headlineSimilarity } from "./similarity";
+import { extractEntities, extractStrongAnchors, sharedAnchorCount, summarizeLabel, tokenize } from "./tokenizer";
+import { headlineSimilarity, overlapCoefficient } from "./similarity";
 import {
   addArticleToTopic,
   getArticleEntities,
@@ -17,14 +17,85 @@ export interface ClusterDecision {
   topics: TopicWithArticles[];
 }
 
+/** How strongly two articles match, after all guardrails are applied. */
+interface MatchScore {
+  score: number;
+  sharedAnchors: number;
+  titleScore: number;
+}
+
+/**
+ * Compare a new article against one topic member.
+ *
+ * Merge paths (any one is enough):
+ *  1. Two shared anchors -> merge (same proper nouns, high precision).
+ *  2. One shared anchor + a moderate score -> merge. The original code required
+ *     the full similarity threshold here, which rejected many same-story pairs
+ *     worded differently (e.g. 苹果发布 iPhone 17 / iPhone 17 登场).
+ *  3. No anchor, but both a high title score and decent entity overlap -> merge.
+ *  4. CJK bigram overlap (no reliable proper nouns, e.g. 暴雨 / 裁员 reports),
+ *     guarded by a high bar so generic words alone cannot merge.
+ * Time distance is a soft penalty, with a hard stop at 3x the window.
+ */
+function scoreAgainstMember(
+  article: Article,
+  title: string,
+  anchors: string[],
+  entities: string[],
+  member: Article,
+  settings: Settings,
+): MatchScore | null {
+  const windowMs = settings.timeWindowHours * 60 * 60 * 1000;
+  const distance = Math.abs(member.publishedAt - article.publishedAt);
+  if (distance > windowMs * 3) return null;
+
+  const memberTitle = simplifyText(member.title);
+  const memberEntities = safeJsonArray(member.entities);
+  const similarity = headlineSimilarity(
+    title,
+    memberTitle,
+    entities.map(simplifyText),
+    (memberEntities.length > 0 ? memberEntities : extractEntities(memberTitle)).map(simplifyText),
+  );
+  const shared = sharedAnchorCount(anchors, extractStrongAnchors(memberTitle));
+
+  const threshold = settings.similarityThreshold;
+  // Two anchors are decisive; one anchor needs a moderate score; shared
+  // entities from full-text also count as a signal even without title anchors.
+  const anchorQualifies =
+    shared >= 2 ||
+    // A single shared proper noun is already a strong same-story signal; only
+    // require a modest headline overlap to avoid a coincidental one-word hit.
+    (shared === 1 && (similarity.title >= 0.12 || similarity.combined >= threshold * 0.5)) ||
+    (shared === 0 && similarity.entity >= 0.9 && similarity.title >= 0.3);
+  // Headline wording path: clearly similar title, independent of anchors.
+  const titleQualifies = similarity.title >= 0.55 && similarity.combined >= threshold * 0.85;
+  // CJK bigram overlap compensates for weak proper-noun extraction on Chinese.
+  const tokensA = tokenize(title);
+  const tokensB = tokenize(memberTitle);
+  const bigramOverlap = overlapCoefficient(tokensA, tokensB);
+  const bigramQualifies = bigramOverlap >= 0.5 && similarity.title >= 0.35;
+  if (!anchorQualifies && !titleQualifies && !bigramQualifies) return null;
+
+  // Outside the time window the match must be stronger to compensate.
+  const timePenalty = distance > windowMs ? 0.82 : distance > windowMs / 2 ? 0.94 : 1;
+  const base = Math.max(
+    similarity.combined,
+    shared >= 2 ? 0.9 : shared === 1 ? 0.7 : 0,
+    titleQualifies ? similarity.title * 0.95 : 0,
+    bigramQualifies ? bigramOverlap * 0.9 : 0,
+  );
+  return { score: base * timePenalty, sharedAnchors: shared, titleScore: similarity.title };
+}
+
 /**
  * Decide where a newly fetched article belongs.
  *
  * Guardrails, in order:
  *  1. Same canonical fingerprint -> duplicate, skip entirely.
- *  2. Published outside the time window of a topic -> not comparable.
- *  3. A merge needs shared proper-noun anchors plus similar headlines.
- *     Common words such as 软件 / 优惠 / 发布 can never merge two stories.
+ *  2. Match by shared anchors OR a clearly similar headline; time distance is
+ *     a soft penalty, with a hard stop at 3x the window.
+ *  3. Common words such as 软件 / 优惠 / 发布 alone still cannot merge stories.
  */
 export async function clusterArticle(
   article: Article,
@@ -48,37 +119,22 @@ export async function clusterArticle(
   }
   const anchors = extractStrongAnchors(title);
 
-  const windowMs = settings.timeWindowHours * 60 * 60 * 1000;
   let bestTopic: TopicWithArticles | null = null;
   let bestScore = 0;
-  let bestSharedAnchors = 0;
 
   for (const topic of topics) {
-    for (const member of topic.articles.slice(0, 10)) {
-      if (Math.abs(member.publishedAt - article.publishedAt) > windowMs) continue;
-
-      const memberTitle = simplifyText(member.title);
-      const memberEntities = safeJsonArray(member.entities);
-      const score = headlineSimilarity(
-        title,
-        memberTitle,
-        entities.map(simplifyText),
-        (memberEntities.length > 0 ? memberEntities : extractEntities(memberTitle)).map(simplifyText),
-      );
-      const shared = sharedAnchorCount(anchors, extractStrongAnchors(memberTitle));
-
-      const qualifies =
-        shared >= 2 || (shared === 1 && score.combined >= settings.similarityThreshold);
-      const effectiveScore = Math.max(score.combined, shared >= 2 ? 0.9 : shared === 1 ? 0.62 : 0);
-      if (qualifies && effectiveScore > bestScore) {
-        bestScore = effectiveScore;
-        bestSharedAnchors = shared;
+    // Compare against all members, not just the first 10, so large topics can
+    // still match a late-arriving article.
+    for (const member of topic.articles) {
+      const match = scoreAgainstMember(article, title, anchors, entities, member, settings);
+      if (match && match.score > bestScore) {
+        bestScore = match.score;
         bestTopic = topic;
       }
     }
   }
 
-  if (bestTopic && bestSharedAnchors >= 1) {
+  if (bestTopic) {
     if (bestTopic.isManual === 1) {
       await addArticleToTopic(bestTopic.id, article.id);
     }
@@ -115,6 +171,68 @@ export async function clusterArticle(
   return { action: "created", topicId: topic.id, topics: [...topics, topic] };
 }
 
+/** Merge two auto topics when their member headlines clearly describe the same story. */
+function topicsOverlap(a: TopicWithArticles, b: TopicWithArticles, settings: Settings): boolean {
+  if (a.isManual === 1 || b.isManual === 1) return false;
+  const windowMs = settings.timeWindowHours * 60 * 60 * 1000;
+  let strongPairs = 0;
+  let best = 0;
+  for (const left of a.articles) {
+    for (const right of b.articles) {
+      if (Math.abs(left.publishedAt - right.publishedAt) > windowMs * 3) continue;
+      const leftTitle = simplifyText(left.title);
+      const rightTitle = simplifyText(right.title);
+      const similarity = headlineSimilarity(leftTitle, rightTitle, [], []);
+      const shared = sharedAnchorCount(
+        extractStrongAnchors(leftTitle),
+        extractStrongAnchors(rightTitle),
+      );
+      const bigram = overlapCoefficient(tokenize(leftTitle), tokenize(rightTitle));
+      best = Math.max(best, similarity.title);
+      if (
+        shared >= 2 ||
+        (shared === 1 && (similarity.title >= 0.12 || similarity.combined >= settings.similarityThreshold * 0.5)) ||
+        (similarity.title >= 0.55 && similarity.combined >= settings.similarityThreshold * 0.85) ||
+        (bigram >= 0.5 && similarity.title >= 0.35)
+      ) {
+        strongPairs += 1;
+      }
+    }
+  }
+  // One strong pair is enough for small topics; larger topics need corroboration
+  // to avoid chaining unrelated stories together.
+  const minSize = Math.min(a.articles.length, b.articles.length);
+  return strongPairs >= Math.min(2, minSize) && best >= settings.similarityThreshold;
+}
+
+/** Fold overlapping auto topics into one, keeping manual topics untouched. */
+function consolidateTopics(
+  topics: TopicWithArticles[],
+  settings: Settings,
+): TopicWithArticles[] {
+  const result: TopicWithArticles[] = [];
+  for (const topic of topics) {
+    let target = result.find((candidate) => topicsOverlap(candidate, topic, settings));
+    if (!target) {
+      result.push(topic);
+      continue;
+    }
+    const combined = [...target.articles, ...topic.articles].sort(
+      (a, b) => b.publishedAt - a.publishedAt,
+    );
+    const merged: TopicWithArticles = {
+      ...target,
+      articles: combined,
+      updatedAt: Math.max(target.updatedAt, topic.updatedAt),
+      label: summarizeLabel(combined.map((item) => simplifyText(item.title))),
+      representativeTitle: simplifyText(combined[0].title),
+    };
+    result[result.indexOf(target)] = merged;
+    target = merged;
+  }
+  return result;
+}
+
 export async function reclusterAll(
   settings: Settings,
   articles: Article[],
@@ -130,5 +248,9 @@ export async function reclusterAll(
     if (decision.action === "created") created += 1;
     else if (decision.action === "merged") merged += 1;
   }
+
+  // Second pass: fold auto topics that describe the same story but were formed
+  // before the two halves looked similar enough to merge incrementally.
+  workingTopics = consolidateTopics(workingTopics, settings);
   return { topics: workingTopics, created, merged };
 }

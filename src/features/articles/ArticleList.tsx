@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
-import { Check, Headphones, Pause, Play, Star } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Headphones, Layers, Pause, Play, Star } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
 import { displayText } from "../../lib/zhConvert";
-import type { Article } from "../../types";
+import type { Article, TopicWithArticles } from "../../types";
 import { formatClock } from "../podcast/format";
 import { usePlayerStore } from "../podcast/playerStore";
 import { episodeFromArticle } from "../podcast/types";
@@ -26,9 +26,11 @@ interface ArticleListProps {
   articles: Article[];
   emptyText?: string;
   onSelect?: (id: string) => void;
+  /** 在时间流中把同一话题的多篇文章折叠成一条聚合条。 */
+  groupDuplicates?: boolean;
 }
 
-function ArticleRow({ article, active, onSelect }: { article: Article; active: boolean; onSelect?: (id: string) => void }) {
+function ArticleRow({ article, active, onSelect, nested }: { article: Article; active: boolean; onSelect?: (id: string) => void; nested?: boolean }) {
   const selectArticle = useAppStore((s) => s.selectArticle);
   const toggleRead = useAppStore((s) => s.toggleRead);
   const toggleStarred = useAppStore((s) => s.toggleStarred);
@@ -108,8 +110,9 @@ function ArticleRow({ article, active, onSelect }: { article: Article; active: b
       </div>
       <div
         className={cn(
-          "relative cursor-pointer py-4 pl-4 pr-3",
-          active ? "bg-[var(--accent-soft)]" : "bg-[var(--surface)] hover:bg-[var(--accent-soft)]/50",
+          "relative cursor-pointer py-4 pr-3",
+          nested ? "pl-6" : "pl-4",
+          active ? "bg-[var(--accent-soft)]" : nested ? "bg-transparent hover:bg-[var(--accent-soft)]/60" : "bg-[var(--surface)] hover:bg-[var(--accent-soft)]/50",
         )}
         style={{
           transform: `translateX(${dragX}px)`,
@@ -191,30 +194,159 @@ function ArticleRow({ article, active, onSelect }: { article: Article; active: b
   );
 }
 
-export function ArticleList({ articles, emptyText, onSelect }: ArticleListProps) {
+/** 轻量聚合条：同一话题在当前筛选下有 ≥2 篇时折叠为一条。 */
+function TopicClusterRow({
+  topic,
+  members,
+  expanded,
+  onToggle,
+  selectedArticleId,
+  onSelect,
+}: {
+  topic: TopicWithArticles;
+  members: Article[];
+  expanded: boolean;
+  onToggle: () => void;
+  selectedArticleId: string | null;
+  onSelect?: (id: string) => void;
+}) {
+  const convert = useAppStore((s) => s.settings.convertTraditional);
+  const sources = useMemo(
+    () => Array.from(new Set(members.map((a) => a.feedTitle))),
+    [members],
+  );
+  const latest = Math.max(...members.map((a) => a.publishedAt));
+  const unread = members.filter((a) => !a.isRead).length;
+
+  return (
+    <div className="border-b border-[var(--border)]">
+      <button
+        className={cn(
+          "flex w-full items-start gap-3 px-4 py-4 text-left",
+          expanded ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--accent-soft)]/50",
+        )}
+        onClick={onToggle}
+      >
+        <span className="mt-1 shrink-0 text-[var(--accent)]">
+          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-2">
+            <Layers size={15} className="mt-1 shrink-0 text-[var(--accent)]" />
+            <h3 className="line-clamp-2 text-[16px] font-semibold leading-relaxed text-[var(--text)] md:text-[17px]">
+              {displayText(topic.label, convert)}
+            </h3>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)] md:text-[13px]">
+            <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
+              {members.length} 篇报道
+            </span>
+            {unread > 0 && (
+              <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
+                {unread} 未读
+              </span>
+            )}
+            <span className="truncate">{displayText(sources.slice(0, 3).join("、"), convert)}</span>
+            <span>·</span>
+            <span className="shrink-0">{timeLabel(latest)}</span>
+          </div>
+        </div>
+      </button>
+      {expanded && (
+        <div className="ml-4 border-l-2 border-[var(--accent)]/50 bg-[var(--accent-soft)]/25">
+          {members.map((article) => (
+            <ArticleRow
+              key={article.id}
+              article={article}
+              active={selectedArticleId === article.id}
+              onSelect={onSelect}
+              nested
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ArticleList({ articles, emptyText, onSelect, groupDuplicates }: ArticleListProps) {
   const selectedArticleId = useAppStore((s) => s.selectedArticleId);
+  const topics = useAppStore((s) => s.topics);
+  const [expandedClusters, setExpandedClusters] = useState<string[]>([]);
 
   const sorted = useMemo(
     () => [...articles].sort((a, b) => b.publishedAt - a.publishedAt),
     [articles],
   );
 
+  // 先按当前筛选取文章，再看每个话题剩下几篇：≥2 才折叠，1 篇仍按单条显示。
+  const groups = useMemo(() => {
+    if (!groupDuplicates) return new Map<string, { topic: TopicWithArticles; members: Article[] }>();
+    const visibleIds = new Set(articles.map((a) => a.id));
+    const result = new Map<string, { topic: TopicWithArticles; members: Article[] }>();
+    for (const topic of topics) {
+      const members = topic.articles
+        .filter((a) => visibleIds.has(a.id))
+        .sort((a, b) => b.publishedAt - a.publishedAt);
+      if (members.length < 2) continue;
+      for (const member of members) result.set(member.id, { topic, members });
+    }
+    return result;
+  }, [groupDuplicates, articles, topics]);
+
+  type ListRow =
+    | { key: string; article: Article }
+    | { key: string; topic: TopicWithArticles; members: Article[] };
+
+  const rows = useMemo<ListRow[]>(() => {
+    const seen = new Set<string>();
+    const result: ListRow[] = [];
+    for (const article of sorted) {
+      const group = groups.get(article.id);
+      if (!group) {
+        result.push({ key: article.id, article });
+      } else if (!seen.has(group.topic.id)) {
+        seen.add(group.topic.id);
+        result.push({ key: `topic:${group.topic.id}`, topic: group.topic, members: group.members });
+      }
+    }
+    return result;
+  }, [sorted, groups]);
+
   return (
     <section className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {sorted.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-[var(--muted)]">
             {emptyText ?? "暂无文章，可在「订阅源」中逐个刷新"}
           </p>
         ) : (
-          sorted.map((article) => (
-            <ArticleRow
-              key={article.id}
-              article={article}
-              active={selectedArticleId === article.id}
-              onSelect={onSelect}
-            />
-          ))
+          rows.map((row) =>
+            "article" in row ? (
+              <ArticleRow
+                key={row.key}
+                article={row.article}
+                active={selectedArticleId === row.article.id}
+                onSelect={onSelect}
+              />
+            ) : (
+              <TopicClusterRow
+                key={row.key}
+                topic={row.topic}
+                members={row.members}
+                expanded={expandedClusters.includes(row.topic.id)}
+                onToggle={() =>
+                  setExpandedClusters((ids) =>
+                    ids.includes(row.topic.id)
+                      ? ids.filter((id) => id !== row.topic.id)
+                      : [...ids, row.topic.id],
+                  )
+                }
+                selectedArticleId={selectedArticleId}
+                onSelect={onSelect}
+              />
+            ),
+          )
         )}
       </div>
     </section>
