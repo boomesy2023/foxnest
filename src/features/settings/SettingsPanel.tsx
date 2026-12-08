@@ -79,6 +79,8 @@ export function SettingsPanel() {
   const [updateNeedsPermission, setUpdateNeedsPermission] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<{ downloaded: number; total: number } | null>(null);
   const browserMode = !isTauri();
+  const mobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const bridgeAvailable = !browserMode && !mobileDevice;
   const [apkRelease, setApkRelease] = useState<{ version: string; url: string; size: number } | null>(null);
   const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus | null>(null);
   const [bridgeBusy, setBridgeBusy] = useState(false);
@@ -115,7 +117,7 @@ export function SettingsPanel() {
   }, []);
 
   useEffect(() => {
-    if (!isTauri()) return;
+    if (!bridgeAvailable) return;
     let cancelled = false;
     void getBridgeStatus()
       .then((status) => {
@@ -127,7 +129,7 @@ export function SettingsPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [bridgeAvailable]);
 
   useEffect(() => {
     const handleInstallPrompt = (event: Event) => {
@@ -304,7 +306,7 @@ export function SettingsPanel() {
           </section>
         )}
 
-        {isTauri() && (
+        {bridgeAvailable && (
           <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 text-[var(--accent)]"><Globe size={18} /></span>
