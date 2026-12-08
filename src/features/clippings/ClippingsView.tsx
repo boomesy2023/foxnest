@@ -291,7 +291,9 @@ function ClippingPreview({
       </object>
     );
   } else if (item.kind === "html" && localSrc) {
-    content = <iframe src={localSrc} title={item.title} className="h-[72vh] w-full rounded-lg border border-[var(--border)] bg-white" />;
+    // Snapshots are untrusted HTML: no scripts, forms, plugins or top-level
+    // navigation. An empty sandbox gives the document an opaque origin.
+    content = <iframe src={localSrc} title={item.title} sandbox="" referrerPolicy="no-referrer" className="h-[72vh] w-full rounded-lg border border-[var(--border)] bg-white" />;
   } else if (item.kind === "note") {
     // Text clips store their content in summary; title is often a truncated
     // copy of the same text, so show the body once without a heading.

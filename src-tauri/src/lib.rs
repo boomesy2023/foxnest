@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::net::{IpAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -35,6 +36,9 @@ fn pending_verification() -> &'static Mutex<Option<String>> {
 }
 
 const VERIFIED_TTL_SECS: u64 = 12 * 60 * 60;
+/// Cap on a single `fetch_url` response (8 MiB). XML/RSS and article HTML are
+/// far smaller; without a cap a hostile endpoint can exhaust the process heap.
+const MAX_FETCH_BYTES: usize = 8 * 1024 * 1024;
 const CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.feed-tokens";
 const TRANSLATION_CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.translation";
 const TRANSLATION_CREDENTIAL_USER: &str = "api-key";
@@ -233,6 +237,68 @@ fn persist_cache(app: &AppHandle) {
     }
 }
 
+/// Reject addresses that would let a feed/article URL reach a non-public
+/// service from the app process. Kept separate from `post_json`, whose target
+/// is a user-configured translation endpoint.
+fn is_blocked_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            v4.is_private()
+                || v4.is_loopback()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_broadcast()
+                || v4.is_multicast()
+                || o[0] == 0
+                || (o[0] == 100 && (o[1] & 0xc0) == 64) // 100.64.0.0/10 CGNAT
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0) // 192.0.0.0/24
+                || (o[0] == 198 && (o[1] & 0xfe) == 18) // 198.18.0.0/15
+                || o[0] >= 224
+        }
+        IpAddr::V6(v6) => {
+            let s = v6.segments();
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (s[0] & 0xfe00) == 0xfc00 // fc00::/7 unique local
+                || (s[0] & 0xffc0) == 0xfe80 // fe80::/10 link local
+                || v6
+                    .to_ipv4()
+                    .map(|v4| is_blocked_ip(IpAddr::V4(v4)))
+                    .unwrap_or(false)
+        }
+    }
+}
+
+fn validate_fetch_url(url: &str) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(url).map_err(|_| "invalid request URL".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("invalid request URL".into());
+    }
+    let Some(host) = parsed.host_str() else {
+        return Err("invalid request URL".into());
+    };
+    if host.eq_ignore_ascii_case("localhost") || host.to_ascii_lowercase().ends_with(".localhost") {
+        return Err("local network addresses are not allowed".into());
+    }
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        if is_blocked_ip(ip) {
+            return Err("local or private network addresses are not allowed".into());
+        }
+        return Ok(());
+    }
+    // A public hostname resolving to a private address is still an SSRF pivot.
+    let authority = format!("{}:{}", host, parsed.port_or_known_default().unwrap_or(443));
+    let resolved = authority
+        .to_socket_addrs()
+        .map_err(|e| format!("failed to resolve request host: {e}"))?;
+    if resolved.into_iter().any(|addr| is_blocked_ip(addr.ip())) {
+        return Err("local or private network addresses are not allowed".into());
+    }
+    Ok(())
+}
+
 /// Fetch a URL from the Rust side to bypass WebView CORS restrictions.
 /// Returns a previously verified feed body when available and still fresh.
 #[tauri::command]
@@ -242,8 +308,13 @@ async fn fetch_url(
     headers: Option<HashMap<String, String>>,
     timeout_secs: Option<u64>,
 ) -> Result<FetchResult, String> {
+    validate_fetch_url(url)?;
+
     if let Some(entry) = verified_cache(&app).lock().unwrap().get(url) {
         if now_secs().saturating_sub(entry.fetched_at) < VERIFIED_TTL_SECS {
+            if entry.body.len() > MAX_FETCH_BYTES {
+                return Err(format!("cached feed body exceeds {MAX_FETCH_BYTES} bytes"));
+            }
             return Ok(FetchResult {
                 body: entry.body.clone(),
                 status: 200,
@@ -264,15 +335,23 @@ async fn fetch_url(
         }
     }
 
-    let response = request
+    let mut response = request
         .send()
         .await
         .map_err(|e| format!("request failed: {e}"))?;
     let status = response.status().as_u16();
-    let body = response
-        .text()
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
         .await
-        .map_err(|e| format!("failed to read response body: {e}"))?;
+        .map_err(|e| format!("failed to read response body: {e}"))?
+    {
+        if bytes.len().saturating_add(chunk.len()) > MAX_FETCH_BYTES {
+            return Err(format!("response body exceeds {MAX_FETCH_BYTES} bytes"));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let body = String::from_utf8_lossy(&bytes).into_owned();
 
     Ok(FetchResult { body, status })
 }

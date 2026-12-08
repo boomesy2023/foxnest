@@ -175,8 +175,20 @@ export async function clusterArticle(
 function topicsOverlap(a: TopicWithArticles, b: TopicWithArticles, settings: Settings): boolean {
   if (a.isManual === 1 || b.isManual === 1) return false;
   const windowMs = settings.timeWindowHours * 60 * 60 * 1000;
+  // Fast reject before the O(members²) scan: when both topic ranges are more
+  // than 3x the window apart, no article pair can pass the time guard below.
+  let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+  for (const item of a.articles) {
+    if (item.publishedAt < minA) minA = item.publishedAt;
+    if (item.publishedAt > maxA) maxA = item.publishedAt;
+  }
+  for (const item of b.articles) {
+    if (item.publishedAt < minB) minB = item.publishedAt;
+    if (item.publishedAt > maxB) maxB = item.publishedAt;
+  }
+  const span = windowMs * 3;
+  if (maxA + span < minB || maxB + span < minA) return false;
   let strongPairs = 0;
-  let best = 0;
   for (const left of a.articles) {
     for (const right of b.articles) {
       if (Math.abs(left.publishedAt - right.publishedAt) > windowMs * 3) continue;
@@ -188,7 +200,6 @@ function topicsOverlap(a: TopicWithArticles, b: TopicWithArticles, settings: Set
         extractStrongAnchors(rightTitle),
       );
       const bigram = overlapCoefficient(tokenize(leftTitle), tokenize(rightTitle));
-      best = Math.max(best, similarity.title);
       if (
         shared >= 2 ||
         (shared === 1 && (similarity.title >= 0.12 || similarity.combined >= settings.similarityThreshold * 0.5)) ||
@@ -199,14 +210,17 @@ function topicsOverlap(a: TopicWithArticles, b: TopicWithArticles, settings: Set
       }
     }
   }
-  // One strong pair is enough for small topics; larger topics need corroboration
-  // to avoid chaining unrelated stories together.
+  // One qualifying pair is enough for small topics; larger topics need
+  // corroboration to avoid chaining unrelated stories together. The pair tests
+  // above already use the relaxed article-level rules, so requiring the raw
+  // headline score to also clear similarityThreshold here made same-story
+  // topics with different wording impossible to consolidate.
   const minSize = Math.min(a.articles.length, b.articles.length);
-  return strongPairs >= Math.min(2, minSize) && best >= settings.similarityThreshold;
+  return strongPairs >= Math.min(2, minSize);
 }
 
 /** Fold overlapping auto topics into one, keeping manual topics untouched. */
-function consolidateTopics(
+export function consolidateTopics(
   topics: TopicWithArticles[],
   settings: Settings,
 ): TopicWithArticles[] {
@@ -242,11 +256,16 @@ export async function reclusterAll(
   let merged = 0;
   const sorted = [...articles].sort((a, b) => a.publishedAt - b.publishedAt);
 
-  for (const article of sorted) {
+  for (let index = 0; index < sorted.length; index += 1) {
+    const article = sorted[index];
     const decision = await clusterArticle(article, settings, workingTopics);
     workingTopics = decision.topics;
     if (decision.action === "created") created += 1;
     else if (decision.action === "merged") merged += 1;
+    // Yield periodically so a cold cluster pass does not freeze the WebView.
+    if (index > 0 && index % 25 === 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
   }
 
   // Second pass: fold auto topics that describe the same story but were formed
@@ -254,3 +273,102 @@ export async function reclusterAll(
   workingTopics = consolidateTopics(workingTopics, settings);
   return { topics: workingTopics, created, merged };
 }
+
+// ---------- startup snapshot ----------
+//
+// Reclustering 500 articles costs ~1.5s, which used to block the first paint.
+// Auto topics are deterministic for a given article set + settings, so cache a
+// compact snapshot (topic metadata + article ids) and reuse it on next launch.
+
+const SNAPSHOT_KEY = "foxnest.cluster.snapshot.v1";
+
+interface StoredTopic {
+  id: string;
+  label: string;
+  representativeTitle: string;
+  createdAt: number;
+  updatedAt: number;
+  isManual: number;
+  articleIds: string[];
+}
+
+interface ClusterSnapshot {
+  signature: string;
+  settingsKey: string;
+  topics: StoredTopic[];
+}
+
+function articleSignature(articles: Article[]): string {
+  // Sort so order changes (e.g. after a refresh) do not invalidate the cache.
+  const entries = articles
+    .map((article) => `${article.id}:${article.fingerprint}:${article.publishedAt}`)
+    .sort();
+  let hash = 5381;
+  for (const entry of entries) {
+    for (let i = 0; i < entry.length; i += 1) {
+      hash = ((hash << 5) + hash + entry.charCodeAt(i)) | 0;
+    }
+  }
+  return hash.toString(36);
+}
+
+function clusterSettingsKey(settings: Settings): string {
+  return `${settings.aggregationStrength}|${settings.timeWindowHours}|${settings.similarityThreshold}`;
+}
+
+export function loadTopicsFromSnapshot(
+  articles: Article[],
+  settings: Settings,
+): TopicWithArticles[] | null {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_KEY);
+    if (!raw) return null;
+    const snapshot = JSON.parse(raw) as ClusterSnapshot;
+    if (
+      snapshot.signature !== articleSignature(articles) ||
+      snapshot.settingsKey !== clusterSettingsKey(settings)
+    ) return null;
+    const byId = new Map(articles.map((article) => [article.id, article]));
+    return snapshot.topics
+      .map((topic) => ({
+        id: topic.id,
+        label: topic.label,
+        representativeTitle: topic.representativeTitle,
+        createdAt: topic.createdAt,
+        updatedAt: topic.updatedAt,
+        isManual: topic.isManual,
+        articles: topic.articleIds
+          .map((id) => byId.get(id))
+          .filter((article): article is Article => Boolean(article)),
+      }))
+      .filter((topic) => topic.articles.length > 0);
+  } catch {
+    return null;
+  }
+}
+
+export function saveTopicsToSnapshot(
+  topics: TopicWithArticles[],
+  articles: Article[],
+  settings: Settings,
+): void {
+  try {
+    const snapshot: ClusterSnapshot = {
+      signature: articleSignature(articles),
+      settingsKey: clusterSettingsKey(settings),
+      topics: topics.map((topic) => ({
+        id: topic.id,
+        label: topic.label,
+        representativeTitle: topic.representativeTitle,
+        createdAt: topic.createdAt,
+        updatedAt: topic.updatedAt,
+        isManual: topic.isManual,
+        articleIds: topic.articles.map((article) => article.id),
+      })),
+    };
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Snapshot is an optimization; a full quota or private mode is harmless.
+  }
+}
+

@@ -131,7 +131,13 @@ async function extractArticleSnapshot() {
     if (el.tagName === "A") {
       const href = el.getAttribute("href");
       if (href) {
-        try { el.setAttribute("href", new URL(href, url).href); } catch { el.removeAttribute("href"); }
+        try {
+          const normalized = new URL(href, url).href;
+          // Keep only inert link schemes; javascript:/data: could run in the
+          // offline snapshot preview even with other attributes stripped.
+          if (/^(https?:|mailto:)/i.test(normalized)) el.setAttribute("href", normalized);
+          else el.removeAttribute("href");
+        } catch { el.removeAttribute("href"); }
       }
       el.setAttribute("target", "_blank");
       el.setAttribute("rel", "noopener noreferrer");

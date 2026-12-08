@@ -6,7 +6,6 @@
 //! webview, which writes them through the normal repository layer.
 
 use std::collections::HashMap;
-use std::hash::{Hash, Hasher};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
@@ -71,34 +70,29 @@ fn token_path(app: &AppHandle) -> PathBuf {
         .join("clip-bridge-token.txt")
 }
 
-fn random_token() -> String {
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    nanos.hash(&mut hasher);
-    std::process::id().hash(&mut hasher);
-    ID_COUNTER.fetch_add(1, Ordering::Relaxed).hash(&mut hasher);
-    let mut token = String::new();
-    for _ in 0..4 {
-        let chunk = hasher.finish();
-        token.push_str(&format!("{chunk:016x}"));
-        hasher = std::collections::hash_map::DefaultHasher::new();
-        token.hash(&mut hasher);
-    }
-    token
+/// 256-bit token from the OS CSPRNG. The previous DefaultHasher-based value
+/// was derived from a timestamp and PID and could be predicted by a local page.
+fn random_token() -> Result<String, String> {
+    let mut bytes = [0u8; 32];
+    getrandom::getrandom(&mut bytes)
+        .map_err(|e| format!("failed to generate bridge token: {e}"))?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 fn load_or_create_token(app: &AppHandle) -> Result<String, String> {
     let path = token_path(app);
+    // v2 marks a CSPRNG token. Old unprefixed files were generated from a
+    // timestamp + PID hash, so they are rotated on first launch after upgrade.
+    const TOKEN_PREFIX: &str = "v2:";
     if let Ok(text) = std::fs::read_to_string(&path) {
-        let token = text.trim().to_string();
-        if token.len() >= 32 && token.chars().all(|c| c.is_ascii_hexdigit()) {
-            return Ok(token);
+        if let Some(value) = text.trim().strip_prefix(TOKEN_PREFIX) {
+            if value.len() >= 32 && value.chars().all(|c| c.is_ascii_hexdigit()) {
+                return Ok(value.to_string());
+            }
         }
     }
-    let token = random_token();
+    let token = random_token()?;
+    let stored = format!("{TOKEN_PREFIX}{token}");
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("failed to create app data directory: {e}"))?;
@@ -113,12 +107,12 @@ fn load_or_create_token(app: &AppHandle) -> Result<String, String> {
             .mode(0o600)
             .open(&path)
             .map_err(|e| format!("failed to create bridge token: {e}"))?;
-        file.write_all(token.as_bytes())
+        file.write_all(stored.as_bytes())
             .map_err(|e| format!("failed to save bridge token: {e}"))?;
     }
     #[cfg(not(unix))]
     {
-        std::fs::write(&path, token.as_bytes())
+        std::fs::write(&path, stored.as_bytes())
             .map_err(|e| format!("failed to save bridge token: {e}"))?;
     }
     Ok(token)
@@ -143,6 +137,23 @@ fn allowed_host(headers: &HashMap<String, String>) -> bool {
     host == format!("127.0.0.1:{BRIDGE_PORT}")
         || host == format!("localhost:{BRIDGE_PORT}")
         || host == format!("[::1]:{BRIDGE_PORT}")
+}
+
+/// Only echo CORS headers to the extension (or a deliberate local test page).
+/// A wildcard origin let any website read bridge responses once it guessed a
+/// token, and allowed cross-origin preflight from arbitrary sites.
+fn allowed_origin(headers: &HashMap<String, String>) -> Option<String> {
+    let origin = headers.get("origin")?.trim();
+    if origin.is_empty() || origin.chars().any(|c| c.is_control()) {
+        return None;
+    }
+    let lower = origin.to_ascii_lowercase();
+    let allowed = lower.starts_with("chrome-extension://")
+        || lower == "http://127.0.0.1"
+        || lower.starts_with("http://127.0.0.1:")
+        || lower == "http://localhost"
+        || lower.starts_with("http://localhost:");
+    allowed.then(|| origin.to_string())
 }
 
 fn read_head(stream: &mut TcpStream) -> Result<(String, HashMap<String, String>, Vec<u8>), String> {
@@ -271,18 +282,31 @@ fn save_image(app: &AppHandle, id: &str, bytes: &[u8]) -> Result<PathBuf, String
     Ok(path)
 }
 
-fn write_response(stream: &mut TcpStream, status: u16, reason: &str, body: &str) {
+fn write_response(
+    headers: &HashMap<String, String>,
+    stream: &mut TcpStream,
+    status: u16,
+    reason: &str,
+    body: &str,
+) {
+    let cors = match allowed_origin(headers) {
+        Some(origin) => format!(
+            "Access-Control-Allow-Origin: {origin}\r\n\
+             Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+             Access-Control-Allow-Headers: content-type, x-foxnest-token\r\n\
+             Access-Control-Allow-Private-Network: true\r\n\
+             Access-Control-Max-Age: 86400\r\n"
+        ),
+        None => String::new(),
+    };
     let response = format!(
         "HTTP/1.1 {status} {reason}\r\n\
          Content-Type: application/json; charset=utf-8\r\n\
          Content-Length: {}\r\n\
          Cache-Control: no-store\r\n\
          Connection: close\r\n\
-         Access-Control-Allow-Origin: *\r\n\
-         Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
-         Access-Control-Allow-Headers: content-type, x-foxnest-token\r\n\
-         Access-Control-Allow-Private-Network: true\r\n\
-         Access-Control-Max-Age: 86400\r\n\r\n\
+         Vary: Origin\r\n\
+         {cors}\r\n\
          {body}",
         body.len()
     );
@@ -320,27 +344,31 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
         Ok(value) => value,
         Err(error) => {
             let payload = serde_json::json!({ "error": error }).to_string();
-            write_response(&mut stream, 400, "Bad Request", &payload);
+            write_response(&HashMap::new(), &mut stream, 400, "Bad Request", &payload);
             return;
         }
     };
     let path = request_path(&request_line).to_string();
 
     if request_line.starts_with("OPTIONS ") {
-        write_response(&mut stream, 204, "No Content", "");
+        if allowed_origin(&headers).is_none() {
+            write_response(&headers, &mut stream, 403, "Forbidden", r#"{"error":"invalid origin"}"#);
+        } else {
+            write_response(&headers, &mut stream, 204, "No Content", "");
+        }
         return;
     }
     if !allowed_host(&headers) {
-        write_response(&mut stream, 403, "Forbidden", r#"{"error":"invalid host"}"#);
+        write_response(&headers, &mut stream, 403, "Forbidden", r#"{"error":"invalid host"}"#);
         return;
     }
     if !secure_eq(headers.get("x-foxnest-token").map(String::as_str).unwrap_or(""), token) {
-        write_response(&mut stream, 401, "Unauthorized", r#"{"error":"invalid token"}"#);
+        write_response(&headers, &mut stream, 401, "Unauthorized", r#"{"error":"invalid token"}"#);
         return;
     }
 
     if request_line.starts_with("GET /health ") && path == "/health" {
-        write_response(&mut stream, 200, "OK", r#"{"ok":true}"#);
+        write_response(&headers, &mut stream, 200, "OK", r#"{"ok":true}"#);
         return;
     }
 
@@ -349,13 +377,13 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             Ok(body) => body,
             Err(error) => {
                 let payload = serde_json::json!({ "error": error }).to_string();
-                write_response(&mut stream, 400, "Bad Request", &payload);
+                write_response(&headers, &mut stream, 400, "Bad Request", &payload);
                 return;
             }
         };
         let head = String::from_utf8_lossy(&body[..body.len().min(256)]).to_ascii_lowercase();
         if !head.contains("<!doctype html") && !head.contains("<html") {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid html"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid html"}"#);
             return;
         }
         let params = query_params(&request_line);
@@ -365,17 +393,17 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             .unwrap_or("网页正文快照")
             .trim();
         if title.is_empty() || title.chars().count() > 300 {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid html title"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid html title"}"#);
             return;
         }
         let url = params.get("url").map(String::as_str).unwrap_or("").trim();
         if !url.is_empty() && !url.starts_with("http://") && !url.starts_with("https://") {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid page URL"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid page URL"}"#);
             return;
         }
         let summary = params.get("summary").map(String::as_str).unwrap_or("").trim();
         if summary.chars().count() > 4000 {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"html summary is too long"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"html summary is too long"}"#);
             return;
         }
         let tags: Vec<String> = params
@@ -400,7 +428,7 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             Ok(path) => path.to_string_lossy().to_string(),
             Err(error) => {
                 let payload = serde_json::json!({ "error": error }).to_string();
-                write_response(&mut stream, 500, "Internal Server Error", &payload);
+                write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
                 return;
             }
         };
@@ -417,10 +445,10 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
         });
         if let Err(error) = app.emit("clip-bridge-item", event) {
             let payload = serde_json::json!({ "error": error.to_string() }).to_string();
-            write_response(&mut stream, 500, "Internal Server Error", &payload);
+            write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
             return;
         }
-        write_response(&mut stream, 200, "OK", r#"{"ok":true}"#);
+        write_response(&headers, &mut stream, 200, "OK", r#"{"ok":true}"#);
         return;
     }
 
@@ -429,13 +457,13 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             Ok(body) => body,
             Err(error) => {
                 let payload = serde_json::json!({ "error": error }).to_string();
-                write_response(&mut stream, 400, "Bad Request", &payload);
+                write_response(&headers, &mut stream, 400, "Bad Request", &payload);
                 return;
             }
         };
         let png_magic = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
         if body.len() < png_magic.len() || !body.starts_with(&png_magic) {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid png"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid png"}"#);
             return;
         }
         let params = query_params(&request_line);
@@ -445,17 +473,17 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             .unwrap_or("网页截图")
             .trim();
         if title.is_empty() || title.chars().count() > 300 {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid screenshot title"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid screenshot title"}"#);
             return;
         }
         let url = params.get("url").map(String::as_str).unwrap_or("").trim();
         if !url.is_empty() && !url.starts_with("http://") && !url.starts_with("https://") {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid page URL"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid page URL"}"#);
             return;
         }
         let summary = params.get("summary").map(String::as_str).unwrap_or("").trim();
         if summary.chars().count() > 4000 {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"screenshot summary is too long"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"screenshot summary is too long"}"#);
             return;
         }
         let tags: Vec<String> = params
@@ -481,7 +509,7 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             Ok(path) => path.to_string_lossy().to_string(),
             Err(error) => {
                 let payload = serde_json::json!({ "error": error }).to_string();
-                write_response(&mut stream, 500, "Internal Server Error", &payload);
+                write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
                 return;
             }
         };
@@ -498,10 +526,10 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
         });
         if let Err(error) = app.emit("clip-bridge-item", event) {
             let payload = serde_json::json!({ "error": error.to_string() }).to_string();
-            write_response(&mut stream, 500, "Internal Server Error", &payload);
+            write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
             return;
         }
-        write_response(&mut stream, 200, "OK", r#"{"ok":true}"#);
+        write_response(&headers, &mut stream, 200, "OK", r#"{"ok":true}"#);
         return;
     }
 
@@ -510,12 +538,12 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             Ok(body) => body,
             Err(error) => {
                 let payload = serde_json::json!({ "error": error }).to_string();
-                write_response(&mut stream, 400, "Bad Request", &payload);
+                write_response(&headers, &mut stream, 400, "Bad Request", &payload);
                 return;
             }
         };
         if body.len() < 8 || !body.starts_with(b"%PDF-") {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid pdf"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid pdf"}"#);
             return;
         }
         let params = query_params(&request_line);
@@ -525,17 +553,17 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             .unwrap_or("网页 PDF 剪藏")
             .trim();
         if title.is_empty() || title.chars().count() > 300 {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid pdf title"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid pdf title"}"#);
             return;
         }
         let url = params.get("url").map(String::as_str).unwrap_or("").trim();
         if !url.is_empty() && !url.starts_with("http://") && !url.starts_with("https://") {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid page URL"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid page URL"}"#);
             return;
         }
         let summary = params.get("summary").map(String::as_str).unwrap_or("").trim();
         if summary.chars().count() > 4000 {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"pdf summary is too long"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"pdf summary is too long"}"#);
             return;
         }
         let tags: Vec<String> = params
@@ -561,7 +589,7 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
             Ok(path) => path.to_string_lossy().to_string(),
             Err(error) => {
                 let payload = serde_json::json!({ "error": error }).to_string();
-                write_response(&mut stream, 500, "Internal Server Error", &payload);
+                write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
                 return;
             }
         };
@@ -578,22 +606,22 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
         });
         if let Err(error) = app.emit("clip-bridge-item", event) {
             let payload = serde_json::json!({ "error": error.to_string() }).to_string();
-            write_response(&mut stream, 500, "Internal Server Error", &payload);
+            write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
             return;
         }
-        write_response(&mut stream, 200, "OK", r#"{"ok":true}"#);
+        write_response(&headers, &mut stream, 200, "OK", r#"{"ok":true}"#);
         return;
     }
 
     if !request_line.starts_with("POST ") || path != "/clip" {
-        write_response(&mut stream, 404, "Not Found", r#"{"error":"not found"}"#);
+        write_response(&headers, &mut stream, 404, "Not Found", r#"{"error":"not found"}"#);
         return;
     }
     let body = match read_body(&mut stream, &headers, initial_body, MAX_JSON_BODY) {
         Ok(body) => body,
         Err(error) => {
             let payload = serde_json::json!({ "error": error }).to_string();
-            write_response(&mut stream, 400, "Bad Request", &payload);
+            write_response(&headers, &mut stream, 400, "Bad Request", &payload);
             return;
         }
     };
@@ -601,13 +629,13 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
     let clip: BridgeClip = match serde_json::from_slice(&body) {
         Ok(clip) => clip,
         Err(_) => {
-            write_response(&mut stream, 400, "Bad Request", r#"{"error":"invalid json"}"#);
+            write_response(&headers, &mut stream, 400, "Bad Request", r#"{"error":"invalid json"}"#);
             return;
         }
     };
     if let Err(error) = validate_clip(&clip) {
         let payload = serde_json::json!({ "error": error }).to_string();
-        write_response(&mut stream, 400, "Bad Request", &payload);
+        write_response(&headers, &mut stream, 400, "Bad Request", &payload);
         return;
     }
 
@@ -622,10 +650,10 @@ fn handle_client(mut stream: TcpStream, app: &AppHandle, token: &str) {
     });
     if let Err(error) = app.emit("clip-bridge-item", event) {
         let payload = serde_json::json!({ "error": error.to_string() }).to_string();
-        write_response(&mut stream, 500, "Internal Server Error", &payload);
+        write_response(&headers, &mut stream, 500, "Internal Server Error", &payload);
         return;
     }
-    write_response(&mut stream, 200, "OK", r#"{"ok":true}"#);
+    write_response(&headers, &mut stream, 200, "OK", r#"{"ok":true}"#);
 }
 
 fn require_desktop() -> Result<(), String> {

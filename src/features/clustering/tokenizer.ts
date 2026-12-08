@@ -7,6 +7,23 @@
  * for a real NER / embedding model later without touching the clustering core.
  */
 
+/**
+ * Bounded memoization for pure text extractors. Reclustering scores each
+ * article against every topic member, so the same headline is tokenized and
+ * rescanned many times. The cap keeps memory bounded on large libraries.
+ */
+function memoText<T>(compute: (text: string) => T[]): (text: string) => T[] {
+  const cache = new Map<string, T[]>();
+  return (text: string) => {
+    const cached = cache.get(text);
+    if (cached) return cached;
+    const value = compute(text);
+    if (cache.size >= 4096) cache.clear();
+    cache.set(text, value);
+    return value;
+  };
+}
+
 const STOP_WORDS = new Set([
   // Chinese function words
   "的", "了", "和", "在", "是", "我", "你", "他", "她", "它", "们", "这", "那", "有", "与", "及",
@@ -49,7 +66,7 @@ const GENERIC_NAME_CHARS = new Set(
 );
 
 /** Recognize complete Chinese personal names before falling back to bigrams. */
-export function extractPersonNames(text: string): string[] {
+function extractPersonNamesUncached(text: string): string[] {
   const names = new Set<string>();
   for (const name of KNOWN_PEOPLE) {
     if (text.includes(name)) names.add(name);
@@ -72,6 +89,8 @@ export function extractPersonNames(text: string): string[] {
   return Array.from(names);
 }
 
+export const extractPersonNames = memoText(extractPersonNamesUncached);
+
 function isNoise(token: string): boolean {
   if (!token || STOP_WORDS.has(token.toLowerCase())) return true;
   if (/^\d+$/.test(token)) return true;
@@ -80,7 +99,7 @@ function isNoise(token: string): boolean {
 }
 
 /** Split a headline into comparable tokens. */
-export function tokenize(text: string): string[] {
+function tokenizeUncached(text: string): string[] {
   const normalized = text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -116,11 +135,13 @@ export function tokenize(text: string): string[] {
   return tokens;
 }
 
+export const tokenize = memoText(tokenizeUncached);
+
 /**
  * Extract entity-like keywords as a stand-in for NER.
  * Keeps CJK bigrams that look like proper nouns and capitalized/long Latin words.
  */
-export function extractEntities(text: string): string[] {
+function extractEntitiesUncached(text: string): string[] {
   const entities = new Set<string>();
   const people = extractPersonNames(text);
   const originalRuns = text.match(/[\u4e00-\u9fff]{2,}|[A-Z][A-Za-z0-9]{1,20}/g) ?? [];
@@ -160,6 +181,8 @@ export function extractEntities(text: string): string[] {
   }
   return Array.from(entities);
 }
+
+export const extractEntities = memoText(extractEntitiesUncached);
 
 /**
  * Generic words that appear in headlines constantly and carry little topic
@@ -248,7 +271,7 @@ export function extractAnchors(text: string): string[] {
  * proper nouns are used instead of every CJK window, so one entity cannot
  * inflate the shared-anchor count several times over.
  */
-export function extractStrongAnchors(text: string): string[] {
+function extractStrongAnchorsUncached(text: string): string[] {
   const anchors = new Set<string>();
 
   for (const match of text.match(/[A-Za-z][A-Za-z0-9-]{2,20}/g) ?? []) {
@@ -289,6 +312,8 @@ export function extractStrongAnchors(text: string): string[] {
 
   return Array.from(anchors);
 }
+
+export const extractStrongAnchors = memoText(extractStrongAnchorsUncached);
 
 /** Count anchors shared by two articles. */
 export function sharedAnchorCount(a: string[], b: string[]): number {
