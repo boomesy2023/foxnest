@@ -1,10 +1,10 @@
 {
-  "version": "0.1.13",
-  "versionCode": 1013,
-  "notes": "隐藏移动端不可用的浏览器剪藏桥接入口。\n加固剪藏桥接安全边界，修复聚类状态同步并优化启动性能。",
-  "pubDate": "2026-12-08T02:31:22Z",
-  "url": "https://foxnest-vwo5bgkvtdl.qoder.zone/downloads/foxnest-0.1.13-android-arm64.apk",
+  "version": "0.1.14",
+  "versionCode": 1014,
+  "notes": "订阅源新增“列表中折叠”配置，可按需收起高频更新的内容。\n文章列表移除话题集合行，改为按订阅源折叠和展开。",
+  "pubDate": "2026-12-09T01:09:57Z",
+  "url": "https://foxnest-vwo5bgkvtdl.qoder.zone/downloads/foxnest-0.1.14-android-arm64.apk",
   "size": 14450503,
-  "sha256": "0602e9a94aacea22b17a0c3f17ea8292e215e0372a2935b372dd44ad437db242",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko49UYKxza7OcaY/rBorMLtG7XSrofh+54/ZWC8IofnsLuW3VU5Qa3SX0JK4mkz7ZW56VcpEW9TC0U5rlyMGAeLAE=\ntrusted comment: timestamp:1796697015\tfile:foxnest-0.1.13-android-arm64.apk\tversion:0.1.13\n3JIOkndHXxNXeRuwym30tdC7bTZXlZtDq1lVLvhu3XSghtp8JdErRY78iHM3bOnXUTPh2BDtroAsooh7qSG4Cg==\n"
+  "sha256": "930841ca68147e6b179912e006af9e4aff9c180f904e629c271b1f57959eb725",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4z7Fo4bAWcClPNtUbxTor1SbR9ZPIsxfpuhHbnLOYrj3YLtNtbwvnOf6x4BRhzBO8WiSkpK0KVYxXZ87KlmRRgA=\ntrusted comment: timestamp:1796778579\tfile:foxnest-0.1.14-android-arm64.apk\tversion:0.1.14\nUEC47wKaLreGg9gsLNXuWYKB6Pk+lab3d112z0FmerMjfTcgWAmCwD1f6LCkgZtyFOqA6enrUbx2Ac/zRs9zBQ==\n"
 }
