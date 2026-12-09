@@ -65,6 +65,7 @@ export function FeedManager() {
   const busy = useAppStore((s) => s.busy);
   const refreshingFeedId = useAppStore((s) => s.refreshingFeedId);
   const setFeedFolder = useAppStore((s) => s.setFeedFolder);
+  const setFeedCollapsed = useAppStore((s) => s.setFeedCollapsed);
   const deleteFeed = useAppStore((s) => s.deleteFeed);
   const refreshOne = useAppStore((s) => s.refreshOne);
   const verifyFeed = useAppStore((s) => s.verifyFeed);
@@ -295,6 +296,16 @@ export function FeedManager() {
                       {feed.lastFetchedAt ? new Date(feed.lastFetchedAt).toLocaleDateString("zh-CN") : "未更新"}
                     </span>
                   </div>
+                  <label className="mt-1.5 flex w-fit items-center gap-1.5 text-[10px] text-[var(--muted)]">
+                    <input
+                      type="checkbox"
+                      className="h-3.5 w-3.5 accent-[var(--accent)]"
+                      checked={feed.collapsedInList}
+                      disabled={busy}
+                      onChange={(event) => void setFeedCollapsed(feed.id, event.target.checked)}
+                    />
+                    在文章列表中折叠
+                  </label>
                   {feed.lastError && (
                     <p
                       className="mt-1 flex items-center gap-1 text-[10px] text-red-600"

@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
-import { Check, ChevronDown, ChevronRight, Headphones, Layers, Pause, Play, Star } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Headphones, Pause, Play, Rss, Star } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
 import { displayText } from "../../lib/zhConvert";
-import type { Article, TopicWithArticles } from "../../types";
+import type { Article } from "../../types";
 import { formatClock } from "../podcast/format";
 import { usePlayerStore } from "../podcast/playerStore";
 import { episodeFromArticle } from "../podcast/types";
@@ -26,8 +26,8 @@ interface ArticleListProps {
   articles: Article[];
   emptyText?: string;
   onSelect?: (id: string) => void;
-  /** 在时间流中把同一话题的多篇文章折叠成一条聚合条。 */
-  groupDuplicates?: boolean;
+  /** 在混合时间流中把已开启折叠的订阅源收成一条可展开的分组行。 */
+  collapseFeeds?: boolean;
 }
 
 function ArticleRow({ article, active, onSelect, nested }: { article: Article; active: boolean; onSelect?: (id: string) => void; nested?: boolean }) {
@@ -194,16 +194,16 @@ function ArticleRow({ article, active, onSelect, nested }: { article: Article; a
   );
 }
 
-/** 轻量聚合条：同一话题在当前筛选下有 ≥2 篇时折叠为一条。 */
-function TopicClusterRow({
-  topic,
+/** 订阅源折叠条：该源在当前混合时间流中的文章收成一行，可临时展开。 */
+function FeedCollapseRow({
+  feedTitle,
   members,
   expanded,
   onToggle,
   selectedArticleId,
   onSelect,
 }: {
-  topic: TopicWithArticles;
+  feedTitle: string;
   members: Article[];
   expanded: boolean;
   onToggle: () => void;
@@ -211,12 +211,8 @@ function TopicClusterRow({
   onSelect?: (id: string) => void;
 }) {
   const convert = useAppStore((s) => s.settings.convertTraditional);
-  const sources = useMemo(
-    () => Array.from(new Set(members.map((a) => a.feedTitle))),
-    [members],
-  );
-  const latest = Math.max(...members.map((a) => a.publishedAt));
-  const unread = members.filter((a) => !a.isRead).length;
+  const latest = members[0];
+  const unread = members.filter((article) => !article.isRead).length;
 
   return (
     <div className="border-b border-[var(--border)]">
@@ -232,23 +228,31 @@ function TopicClusterRow({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
-            <Layers size={15} className="mt-1 shrink-0 text-[var(--accent)]" />
+            <Rss size={15} className="mt-1 shrink-0 text-[var(--accent)]" />
             <h3 className="line-clamp-2 text-[16px] font-semibold leading-relaxed text-[var(--text)] md:text-[17px]">
-              {displayText(topic.label, convert)}
+              {displayText(feedTitle, convert)}
             </h3>
           </div>
+          {latest && (
+            <p className="mt-1 line-clamp-1 text-[13px] leading-relaxed text-[var(--muted)]">
+              {displayText(latest.title, convert)}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)] md:text-[13px]">
             <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
-              {members.length} 篇报道
+              {members.length} 篇文章
             </span>
             {unread > 0 && (
               <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
                 {unread} 未读
               </span>
             )}
-            <span className="truncate">{displayText(sources.slice(0, 3).join("、"), convert)}</span>
-            <span>·</span>
-            <span className="shrink-0">{timeLabel(latest)}</span>
+            {latest && (
+              <>
+                <span>·</span>
+                <span className="shrink-0">{timeLabel(latest.publishedAt)}</span>
+              </>
+            )}
           </div>
         </div>
       </button>
@@ -269,49 +273,54 @@ function TopicClusterRow({
   );
 }
 
-export function ArticleList({ articles, emptyText, onSelect, groupDuplicates }: ArticleListProps) {
+export function ArticleList({ articles, emptyText, onSelect, collapseFeeds }: ArticleListProps) {
   const selectedArticleId = useAppStore((s) => s.selectedArticleId);
-  const topics = useAppStore((s) => s.topics);
-  const [expandedClusters, setExpandedClusters] = useState<string[]>([]);
+  const activeFilter = useAppStore((s) => s.activeFilter);
+  const feeds = useAppStore((s) => s.feeds);
+  const [expandedFeeds, setExpandedFeeds] = useState<string[]>([]);
 
   const sorted = useMemo(
     () => [...articles].sort((a, b) => b.publishedAt - a.publishedAt),
     [articles],
   );
 
-  // 先按当前筛选取文章，再看每个话题剩下几篇：≥2 才折叠，1 篇仍按单条显示。
-  const groups = useMemo(() => {
-    if (!groupDuplicates) return new Map<string, { topic: TopicWithArticles; members: Article[] }>();
-    const visibleIds = new Set(articles.map((a) => a.id));
-    const result = new Map<string, { topic: TopicWithArticles; members: Article[] }>();
-    for (const topic of topics) {
-      const members = topic.articles
-        .filter((a) => visibleIds.has(a.id))
-        .sort((a, b) => b.publishedAt - a.publishedAt);
-      if (members.length < 2) continue;
-      for (const member of members) result.set(member.id, { topic, members });
-    }
-    return result;
-  }, [groupDuplicates, articles, topics]);
+  const collapsedFeedIds = useMemo(
+    () => new Set(feeds.filter((feed) => feed.collapsedInList).map((feed) => feed.id)),
+    [feeds],
+  );
 
   type ListRow =
     | { key: string; article: Article }
-    | { key: string; topic: TopicWithArticles; members: Article[] };
+    | { key: string; feedId: string; feedTitle: string; articles: Article[] };
 
   const rows = useMemo<ListRow[]>(() => {
+    const shouldCollapse = collapseFeeds && activeFilter.type !== "feed";
+    const feedArticles = new Map<string, Article[]>();
+    if (shouldCollapse) {
+      for (const article of sorted) {
+        if (!collapsedFeedIds.has(article.feedId)) continue;
+        feedArticles.set(article.feedId, [...(feedArticles.get(article.feedId) ?? []), article]);
+      }
+    }
+
     const seen = new Set<string>();
     const result: ListRow[] = [];
     for (const article of sorted) {
-      const group = groups.get(article.id);
-      if (!group) {
+      const members = feedArticles.get(article.feedId);
+      if (!members) {
         result.push({ key: article.id, article });
-      } else if (!seen.has(group.topic.id)) {
-        seen.add(group.topic.id);
-        result.push({ key: `topic:${group.topic.id}`, topic: group.topic, members: group.members });
+      } else if (!seen.has(article.feedId)) {
+        seen.add(article.feedId);
+        result.push({
+          key: `feed:${article.feedId}`,
+          feedId: article.feedId,
+          feedTitle: article.feedTitle,
+          articles: members,
+        });
       }
     }
     return result;
-  }, [sorted, groups]);
+  }, [activeFilter.type, collapseFeeds, collapsedFeedIds, sorted]);
 
   return (
     <section className="flex h-full min-h-0 flex-col">
@@ -330,16 +339,16 @@ export function ArticleList({ articles, emptyText, onSelect, groupDuplicates }: 
                 onSelect={onSelect}
               />
             ) : (
-              <TopicClusterRow
+              <FeedCollapseRow
                 key={row.key}
-                topic={row.topic}
-                members={row.members}
-                expanded={expandedClusters.includes(row.topic.id)}
+                feedTitle={row.feedTitle}
+                members={row.articles}
+                expanded={expandedFeeds.includes(row.feedId)}
                 onToggle={() =>
-                  setExpandedClusters((ids) =>
-                    ids.includes(row.topic.id)
-                      ? ids.filter((id) => id !== row.topic.id)
-                      : [...ids, row.topic.id],
+                  setExpandedFeeds((ids) =>
+                    ids.includes(row.feedId)
+                      ? ids.filter((id) => id !== row.feedId)
+                      : [...ids, row.feedId],
                   )
                 }
                 selectedArticleId={selectedArticleId}

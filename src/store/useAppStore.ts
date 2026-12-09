@@ -105,6 +105,7 @@ interface AppState {
   verifyFeed: (id: string) => Promise<void>;
   addFeed: (input: { url: string; title?: string; folder?: string; kind?: Feed["kind"]; apiBase?: string; apiToken?: string }) => Promise<void>;
   setFeedFolder: (id: string, folder: string | null) => Promise<void>;
+  setFeedCollapsed: (id: string, collapsed: boolean) => Promise<void>;
   deleteFeed: (id: string) => Promise<void>;
   importFeedsFromOpml: (xml: string) => Promise<void>;
   exportFeedsToOpml: () => Promise<string>;
@@ -443,6 +444,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         apiBase: input.apiBase ?? null,
         lastFetchedAt: null,
         lastError: null,
+        collapsedInList: false,
         createdAt: Date.now(),
       }, input.apiToken?.trim() || null);
       set({ feeds: await listFeeds(), toast: "订阅源已添加" });
@@ -468,6 +470,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ feeds: await listFeeds(), toast: folder ? `已移入分组「${folder}」` : "已移出分组" });
     } catch (error) {
       set({ toast: `移动分组失败：${errorText(error)}` });
+    }
+  },
+
+  setFeedCollapsed: async (id, collapsed) => {
+    try {
+      await updateFeed(id, { collapsedInList: collapsed });
+      set({
+        feeds: await listFeeds(),
+        toast: collapsed ? "该订阅源已在文章列表中折叠" : "该订阅源已在文章列表中展开",
+      });
+    } catch (error) {
+      set({ toast: `更新列表折叠设置失败：${errorText(error)}` });
     }
   },
 

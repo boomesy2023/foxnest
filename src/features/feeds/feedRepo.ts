@@ -10,6 +10,7 @@ interface FeedRow {
   api_base: string | null;
   last_fetched_at: number | null;
   last_error: string | null;
+  collapsed_in_list: number;
   created_at: number;
 }
 
@@ -23,6 +24,7 @@ function toFeed(row: FeedRow): Feed {
     apiBase: row.api_base,
     lastFetchedAt: row.last_fetched_at,
     lastError: row.last_error,
+    collapsedInList: Boolean(row.collapsed_in_list),
     createdAt: row.created_at,
   };
 }
@@ -42,8 +44,8 @@ export async function getFeed(id: string): Promise<Feed | null> {
 export async function insertFeed(feed: Feed, apiToken: string | null = null): Promise<void> {
   const db = await getDb();
   await db.execute(
-    `INSERT INTO feeds (id, title, url, kind, folder, api_base, api_token, last_fetched_at, last_error, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
+    `INSERT INTO feeds (id, title, url, kind, folder, api_base, api_token, last_fetched_at, last_error, collapsed_in_list, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
     [
       feed.id,
       feed.title,
@@ -53,6 +55,7 @@ export async function insertFeed(feed: Feed, apiToken: string | null = null): Pr
       feed.apiBase,
       feed.lastFetchedAt,
       feed.lastError,
+      feed.collapsedInList ? 1 : 0,
       feed.createdAt,
     ],
   );
@@ -66,7 +69,7 @@ export async function insertFeed(feed: Feed, apiToken: string | null = null): Pr
 
 export async function updateFeed(
   id: string,
-  patch: Partial<Pick<Feed, "title" | "folder" | "lastFetchedAt" | "lastError">>,
+  patch: Partial<Pick<Feed, "title" | "folder" | "lastFetchedAt" | "lastError" | "collapsedInList">>,
 ): Promise<void> {
   const db = await getDb();
   const sets: string[] = [];
@@ -86,6 +89,10 @@ export async function updateFeed(
   if (patch.lastError !== undefined) {
     sets.push("last_error = ?");
     values.push(patch.lastError);
+  }
+  if (patch.collapsedInList !== undefined) {
+    sets.push("collapsed_in_list = ?");
+    values.push(patch.collapsedInList ? 1 : 0);
   }
   if (sets.length === 0) return;
   values.push(id);

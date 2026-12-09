@@ -73,7 +73,10 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
   if (feedTable.length > 0) {
     const columns = await db.select<{ name: string }[]>("PRAGMA table_info(feeds)");
     const existing = new Set(columns.map((column) => column.name));
-    missingFeedColumns = ["last_error TEXT"].filter((column) => !existing.has(column.split(" ")[0]));
+    missingFeedColumns = [
+      "last_error TEXT",
+      "collapsed_in_list INTEGER NOT NULL DEFAULT 0",
+    ].filter((column) => !existing.has(column.split(" ")[0]));
   }
 
   const articleTable = await db.select<{ name: string }[]>(
@@ -108,6 +111,7 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
       api_token TEXT,
       last_fetched_at INTEGER,
       last_error TEXT,
+      collapsed_in_list INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS articles (

@@ -12,6 +12,8 @@ export interface Feed {
   apiBase: string | null;
   lastFetchedAt: number | null;
   lastError: string | null;
+  /** Collapse this feed's articles into one expandable row in mixed timelines. */
+  collapsedInList: boolean;
   createdAt: number;
 }
 

@@ -288,7 +288,7 @@ export default function App() {
               selectedArticleId && "hidden md:flex",
             )}>
               <div className="min-h-0 flex-1">
-                <ArticleList articles={visibleArticles} groupDuplicates />
+                <ArticleList articles={visibleArticles} collapseFeeds />
               </div>
             </div>
 

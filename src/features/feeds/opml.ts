@@ -71,6 +71,7 @@ export async function importOpml(xml: string): Promise<number> {
       apiBase: null,
       lastFetchedAt: null,
       lastError: null,
+      collapsedInList: false,
       createdAt: Date.now(),
     });
     existing.add(feed.url);
