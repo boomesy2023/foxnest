@@ -28,6 +28,16 @@ function normalizeParams(params: unknown[] | undefined): SqlValue[] {
   });
 }
 
+/** Surface snapshot failures so a full disk or private window is not silent. */
+function reportStorageFailure(error: unknown): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent("foxnest:storage-error", {
+      detail: error instanceof Error ? error.message : String(error),
+    }),
+  );
+}
+
 class BrowserDatabase implements AppDatabase {
   private writeQueue: Promise<void> = Promise.resolve();
   private flushQueue: Promise<void> = Promise.resolve();
@@ -39,7 +49,7 @@ class BrowserDatabase implements AppDatabase {
       // Best effort: an IndexedDB transaction started during pagehide may not
       // finish, but the debounce window is short enough to cover most exits.
       window.addEventListener("pagehide", () => {
-        void this.flushNow();
+        void this.flushNow().catch(reportStorageFailure);
       });
     }
   }
@@ -68,7 +78,7 @@ class BrowserDatabase implements AppDatabase {
       this.flushTimer = null;
       this.flushQueue = this.flushQueue
         .then(() => writeBrowserValue(SNAPSHOT_KEY, this.database.export()))
-        .catch(() => undefined);
+        .catch(reportStorageFailure);
     }, FLUSH_DELAY_MS);
   }
 

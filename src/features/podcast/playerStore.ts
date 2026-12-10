@@ -5,10 +5,13 @@ import {
   getPlaybackPosition,
   savePlaybackPosition,
 } from "./progressRepo";
+import { getSetting, setSetting } from "../settings/settingsRepo";
 import type { PlayerEpisode } from "./types";
 
 /** Playback speeds cycled by the speed button. */
 export const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+
+const RATE_KEY = "podcastPlaybackRate";
 
 interface PlayerStore {
   episode: PlayerEpisode | null;
@@ -66,6 +69,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
   setRate: (rate) => {
     audioService.setRate(rate);
     set({ rate });
+    void setSetting(RATE_KEY, String(rate)).catch(() => undefined);
   },
 
   cycleRate: () => {
@@ -105,3 +109,13 @@ audioService.subscribe((state) => {
     void savePlaybackPosition(episode.id, state.currentTime);
   }
 });
+
+// Restore the last chosen speed so it survives restarts and backups.
+void getSetting(RATE_KEY)
+  .then((raw) => {
+    const saved = Number(raw);
+    if (!PLAYBACK_RATES.includes(saved as (typeof PLAYBACK_RATES)[number])) return;
+    audioService.setRate(saved);
+    usePlayerStore.setState({ rate: saved });
+  })
+  .catch(() => undefined);

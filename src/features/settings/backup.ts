@@ -1,5 +1,6 @@
 import { getDb, isTauri } from "../../lib/db";
-import { loadSettings, setSetting } from "./settingsRepo";
+import { saveTextFile } from "../../lib/saveTextFile";
+import { setSetting } from "./settingsRepo";
 
 const BACKUP_FORMAT = "foxnest-backup";
 const BACKUP_VERSION = 1;
@@ -38,7 +39,7 @@ export interface RestoreSummary {
  */
 export async function exportBackupJson(): Promise<string> {
   const db = await getDb();
-  const [feeds, articles, notes, clippings, topics, links, settings] = await Promise.all([
+  const [feeds, articles, notes, clippings, topics, links, settingRows] = await Promise.all([
     db.select<unknown[]>(
       `SELECT id, title, url, kind, folder, api_base, last_fetched_at, last_error,
               collapsed_in_list, created_at
@@ -49,7 +50,8 @@ export async function exportBackupJson(): Promise<string> {
     db.select<unknown[]>("SELECT * FROM clippings"),
     db.select<Record<string, unknown>[]>("SELECT * FROM topics WHERE is_manual = 1"),
     db.select<TopicLinkRow[]>("SELECT topic_id, article_id FROM topic_articles"),
-    loadSettings(),
+    // Raw rows, so playback progress and other internal keys travel too.
+    db.select<{ key: string; value: string }[]>("SELECT key, value FROM settings"),
   ]);
 
   const linksByTopic = new Map<string, string[]>();
@@ -60,6 +62,7 @@ export async function exportBackupJson(): Promise<string> {
     ...topic,
     articleIds: linksByTopic.get(String(topic.id)) ?? [],
   }));
+  const settings = Object.fromEntries(settingRows.map((row) => [row.key, row.value]));
 
   return JSON.stringify(
     {
@@ -80,28 +83,12 @@ export async function exportBackupJson(): Promise<string> {
 
 /** Desktop uses the native save dialog; the browser downloads the file. */
 export async function saveBackupFile(content: string): Promise<boolean> {
-  const defaultName = `foxnest-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  if (isTauri()) {
-    const [{ save }, { writeTextFile }] = await Promise.all([
-      import("@tauri-apps/plugin-dialog"),
-      import("@tauri-apps/plugin-fs"),
-    ]);
-    const path = await save({ defaultPath: defaultName, filters: BACKUP_FILTERS });
-    if (!path) return false;
-    await writeTextFile(path, content);
-    return true;
-  }
-
-  const blob = new Blob([content], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = defaultName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return true;
+  return saveTextFile({
+    defaultName: `foxnest-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    content,
+    mimeType: "application/json;charset=utf-8",
+    filters: BACKUP_FILTERS,
+  });
 }
 
 export interface BackupFile {

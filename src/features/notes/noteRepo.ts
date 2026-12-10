@@ -51,3 +51,8 @@ export async function deleteNote(id: string): Promise<void> {
   const db = await getDb();
   await db.execute("DELETE FROM notes WHERE id = ?", [id]);
 }
+
+export async function updateNote(id: string, quote: string): Promise<void> {
+  const db = await getDb();
+  await db.execute("UPDATE notes SET quote = ? WHERE id = ?", [quote, id]);
+}
