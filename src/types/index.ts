@@ -96,19 +96,6 @@ export function isPodcastEpisode(article: Article): boolean {
   return article.audioUrl.length > 0;
 }
 
-export interface Topic {
-  id: string;
-  label: string;
-  representativeTitle: string;
-  createdAt: number;
-  updatedAt: number;
-  isManual: number;
-}
-
-export interface TopicWithArticles extends Topic {
-  articles: Article[];
-}
-
 /** Left-sidebar article filter: all, unread, one feed, a folder group, or starred. */
 export type ArticleFilter =
   | { type: "all" }
@@ -117,15 +104,9 @@ export type ArticleFilter =
   | { type: "folder"; name: string }
   | { type: "starred" };
 
-export type AggregationStrength = "conservative" | "normal" | "aggressive";
 export type TranslationEngine = "dictionary" | "openai" | "ollama";
 
 export interface Settings {
-  aggregationStrength: AggregationStrength;
-  timeWindowHours: number;
-  /** Similarity threshold overrides per strength, 0-1. */
-  similarityThreshold: number;
-  entityOverlapThreshold: number;
   theme: "light" | "dark" | "system";
   /** Convert Traditional Chinese to Simplified when displaying articles. */
   convertTraditional: boolean;
@@ -136,17 +117,13 @@ export interface Settings {
   translationBaseUrl: string;
   translationModel: string;
   /**
-   * Automatically drop disposable articles (read, unstarred, no notes, not in
-   * a manual topic) older than this many days. 0 disables automatic cleanup.
+   * Automatically drop disposable articles (read, unstarred, no notes) older
+   * than this many days. 0 disables automatic cleanup.
    */
   retentionDays: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  aggregationStrength: "normal",
-  timeWindowHours: 48,
-  similarityThreshold: 0.55,
-  entityOverlapThreshold: 0.34,
   theme: "system",
   convertTraditional: true,
   autoRefreshMinutes: 30,
@@ -155,25 +132,4 @@ export const DEFAULT_SETTINGS: Settings = {
   translationBaseUrl: "",
   translationModel: "",
   retentionDays: 0,
-};
-
-export const STRENGTH_PRESETS: Record<
-  AggregationStrength,
-  Pick<Settings, "similarityThreshold" | "entityOverlapThreshold" | "timeWindowHours">
-> = {
-  conservative: {
-    similarityThreshold: 0.72,
-    entityOverlapThreshold: 0.55,
-    timeWindowHours: 24,
-  },
-  normal: {
-    similarityThreshold: 0.55,
-    entityOverlapThreshold: 0.34,
-    timeWindowHours: 48,
-  },
-  aggressive: {
-    similarityThreshold: 0.4,
-    entityOverlapThreshold: 0.22,
-    timeWindowHours: 72,
-  },
 };

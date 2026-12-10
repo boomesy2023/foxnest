@@ -33,7 +33,6 @@ export interface StorageStats {
   starredCount: number;
   noteCount: number;
   clippingCount: number;
-  manualTopicCount: number;
   /** Rough size of stored article text in bytes (UTF-16 estimate). */
   contentBytes: number;
   oldestPublishedAt: number;
@@ -41,7 +40,7 @@ export interface StorageStats {
 
 export async function getStorageStats(): Promise<StorageStats> {
   const db = await getDb();
-  const [articles, notes, clippings, topics] = await Promise.all([
+  const [articles, notes, clippings] = await Promise.all([
     db.select<
       {
         total: number;
@@ -61,7 +60,6 @@ export async function getStorageStats(): Promise<StorageStats> {
     ),
     db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM notes"),
     db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings"),
-    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM topics WHERE is_manual = 1"),
   ]);
   const row = articles[0];
   return {
@@ -70,7 +68,6 @@ export async function getStorageStats(): Promise<StorageStats> {
     starredCount: Number(row?.starred ?? 0),
     noteCount: Number(notes[0]?.total ?? 0),
     clippingCount: Number(clippings[0]?.total ?? 0),
-    manualTopicCount: Number(topics[0]?.total ?? 0),
     contentBytes: Number(row?.bytes ?? 0),
     oldestPublishedAt: Number(row?.oldest ?? 0),
   };

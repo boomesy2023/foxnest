@@ -16,18 +16,10 @@ export async function loadSettings(): Promise<Settings> {
     const parsed = Number(raw);
     return Number.isFinite(parsed) ? parsed : fallback;
   };
-  const strength = (map.get("aggregationStrength") ??
-    DEFAULT_SETTINGS.aggregationStrength) as Settings["aggregationStrength"];
   const translationEngine = (map.get("translationEngine") ??
     DEFAULT_SETTINGS.translationEngine) as Settings["translationEngine"];
 
   return {
-    aggregationStrength: ["conservative", "normal", "aggressive"].includes(strength)
-      ? strength
-      : DEFAULT_SETTINGS.aggregationStrength,
-    timeWindowHours: num("timeWindowHours", DEFAULT_SETTINGS.timeWindowHours),
-    similarityThreshold: num("similarityThreshold", DEFAULT_SETTINGS.similarityThreshold),
-    entityOverlapThreshold: num("entityOverlapThreshold", DEFAULT_SETTINGS.entityOverlapThreshold),
     theme: (map.get("theme") ?? DEFAULT_SETTINGS.theme) as Settings["theme"],
     convertTraditional: map.get("convertTraditional") !== "false",
     autoRefreshMinutes: num("autoRefreshMinutes", DEFAULT_SETTINGS.autoRefreshMinutes),

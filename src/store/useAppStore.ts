@@ -1,15 +1,13 @@
 import { create } from "zustand";
-import type { AggregationStrength, Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TopicWithArticles, TranslationEngine } from "../types";
-import { DEFAULT_SETTINGS, STRENGTH_PRESETS } from "../types";
+import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TranslationEngine } from "../types";
+import { DEFAULT_SETTINGS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
 import { getArticle, listArticles, setArticleRead, setArticleStarred } from "../features/articles/articleRepo";
 import { cleanupArticles } from "../features/articles/retentionRepo";
-import { deleteNote, insertNote, listNotes } from "../features/notes/noteRepo";
+import { deleteNote, insertNote, listNotes, updateNote as repoUpdateNote } from "../features/notes/noteRepo";
 import { deleteClipping as repoDeleteClipping, insertClipping, listClippings } from "../features/clippings/clippingRepo";
-import { deleteTopic, removeArticleFromTopic, saveManualTopic } from "../features/clustering/topicRepo";
-import { clusterArticle, consolidateTopics, loadTopicsFromSnapshot, reclusterAll, saveTopicsToSnapshot } from "../features/clustering/clusterEngine";
 import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
 import { parseBackup, restoreBackup } from "../features/settings/backup";
 import { makeId } from "../lib/utils";
@@ -42,29 +40,7 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * Topics hold their own copies of articles. Keep read/starred changes in sync,
- * otherwise rows rendered from a topic (e.g. an expanded cluster) never update.
- */
-function patchTopicArticles(
-  topics: TopicWithArticles[],
-  ids: Set<string>,
-  patch: Partial<Article>,
-): TopicWithArticles[] {
-  if (ids.size === 0) return topics;
-  return topics.map((topic) =>
-    topic.articles.some((article) => ids.has(article.id))
-      ? {
-          ...topic,
-          articles: topic.articles.map((article) =>
-            ids.has(article.id) ? { ...article, ...patch } : article,
-          ),
-        }
-      : topic,
-  );
-}
-
-export type Page = "reader" | "notes" | "favorites" | "topics" | "feeds" | "settings";
+export type Page = "reader" | "notes" | "favorites" | "feeds" | "settings";
 export type FavoriteTab = "articles" | "clippings";
 
 interface RefreshReport {
@@ -77,7 +53,6 @@ interface RefreshReport {
 interface AppState {
   feeds: Feed[];
   articles: Article[];
-  topics: TopicWithArticles[];
   notes: NoteWithArticle[];
   clippings: Clipping[];
   settings: Settings;
@@ -87,7 +62,6 @@ interface AppState {
   selectedArticleId: string | null;
   /** Articles already read during the current unread-filter session. */
   unreadSessionReadIds: Set<string>;
-  expandedTopicId: string | null;
   loading: boolean;
   busy: boolean;
   refreshingFeedId: string | null;
@@ -101,7 +75,6 @@ interface AppState {
   setFilter: (filter: ArticleFilter) => void;
   selectArticle: (id: string | null) => void;
   loadFullText: (id: string, force?: boolean) => Promise<void>;
-  toggleTopic: (id: string | null) => void;
   refreshAll: () => Promise<void>;
   refreshOne: (id: string) => Promise<void>;
   verifyFeed: (id: string) => Promise<void>;
@@ -112,15 +85,13 @@ interface AppState {
   importFeedsFromOpml: (xml: string) => Promise<void>;
   exportFeedsToOpml: () => Promise<string>;
   toggleRead: (id: string) => Promise<void>;
-  markTopicAsRead: (topicId: string, keepArticleId?: string) => Promise<void>;
   toggleStarred: (id: string) => Promise<void>;
   addNote: (articleId: string, quote: string) => Promise<void>;
+  updateNote: (id: string, quote: string) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
   addClipping: (clipping: Clipping) => Promise<void>;
   deleteClipping: (id: string) => Promise<void>;
   openNote: (id: string) => Promise<void>;
-  setStrength: (strength: AggregationStrength) => Promise<void>;
-  setTimeWindow: (hours: number) => Promise<void>;
   setTheme: (theme: Settings["theme"]) => Promise<void>;
   setConvertTraditional: (enabled: boolean) => Promise<void>;
   setAutoRefreshMinutes: (minutes: number) => Promise<void>;
@@ -132,9 +103,6 @@ interface AppState {
   updateTranslationConfig: (input: { baseUrl: string; model: string }) => Promise<void>;
   saveTranslationKey: (key: string) => Promise<void>;
   clearTranslationKey: () => Promise<void>;
-  splitArticleFromTopic: (topicId: string, articleId: string) => Promise<void>;
-  mergeTopicInto: (sourceId: string, targetId: string) => Promise<void>;
-  removeTopic: (topicId: string) => Promise<void>;
   showToast: (message: string) => void;
   clearToast: () => void;
 }
@@ -142,7 +110,6 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   feeds: [],
   articles: [],
-  topics: [],
   notes: [],
   clippings: [],
   settings: DEFAULT_SETTINGS,
@@ -151,7 +118,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeFilter: { type: "all" },
   selectedArticleId: null,
   unreadSessionReadIds: new Set<string>(),
-  expandedTopicId: null,
   loading: false,
   busy: false,
   refreshingFeedId: null,
@@ -179,33 +145,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         listNotes(),
         listClippings(),
       ]);
-      // Reuse a snapshot when the article set and clustering settings are
-      // unchanged; otherwise show the list first and cluster in the background
-      // so first paint is never blocked by ~1.5s of CPU work.
-      const cachedTopics = loadTopicsFromSnapshot(articles, settings);
       set({
         feeds,
         articles,
         notes,
         clippings,
         settings,
-        topics: cachedTopics ?? [],
         ...(cleanedUp > 0 ? { toast: `已按保留策略清理 ${cleanedUp} 篇旧文章` } : {}),
       });
       applyTheme(settings.theme);
-      if (cachedTopics) return;
-
-      void (async () => {
-        try {
-          const { topics } = await reclusterAll(settings, articles);
-          // A refresh may have replaced the list while clustering was running.
-          if (useAppStore.getState().articles !== articles) return;
-          saveTopicsToSnapshot(topics, articles, settings);
-          set({ topics });
-        } catch (error) {
-          set({ toast: `话题归集失败：${errorText(error)}` });
-        }
-      })();
     } catch (error) {
       set({ toast: `初始化失败：${errorText(error)}` });
     } finally {
@@ -243,7 +191,6 @@ export const useAppStore = create<AppState>((set, get) => ({
               articles: get().articles.map((item) =>
                 item.id === found.id ? { ...item, isRead: 1 } : item,
               ),
-              topics: patchTopicArticles(get().topics, new Set([found.id]), { isRead: 1 }),
             });
           });
         })
@@ -258,7 +205,6 @@ export const useAppStore = create<AppState>((set, get) => ({
             articles: get().articles.map((item) =>
               item.id === id ? { ...item, isRead: 1 } : item,
             ),
-            topics: patchTopicArticles(get().topics, new Set([id]), { isRead: 1 }),
           });
         })
         .catch((error) => set({ toast: `标记已读失败：${errorText(error)}` }));
@@ -309,8 +255,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  toggleTopic: (id) => set({ expandedTopicId: get().expandedTopicId === id ? null : id }),
-
   refreshAll: async () => {
     if (refreshInFlight) return;
     const { feeds } = get();
@@ -321,8 +265,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     refreshInFlight = true;
     set({ busy: true, refreshingFeedId: null, reports: [] });
     const reports: RefreshReport[] = [];
-    const settings = get().settings;
-    let topics = get().topics;
     try {
       for (const feed of feeds) {
         let result;
@@ -338,21 +280,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         }
         reports.push({ feedTitle: feed.title, added: result.added, duplicates: result.duplicates, error: result.error });
         set({ reports: [...reports] });
-        if (result.added > 0) {
-          const freshArticles = await listArticles();
-          const newOnes = freshArticles.filter(
-            (a) => a.feedId === feed.id && !get().articles.some((old) => old.id === a.id),
-          );
-          for (const article of newOnes) {
-            const decision = await clusterArticle(article, settings, topics);
-            topics = decision.topics;
-          }
-        }
-      }
-      // Incremental clustering never folds topics that only look alike after
-      // both halves arrive; run the same consolidation pass as full recluster.
-      if (reports.some((report) => report.added > 0)) {
-        topics = consolidateTopics(topics, settings);
       }
       const [articles, updatedFeeds] = await Promise.all([
         listArticles(),
@@ -363,12 +290,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         articles,
         feeds: updatedFeeds,
-        topics,
         toast: failed.length > 0
           ? `${failed.length} 个源更新失败：${failed[0].error}`
           : `已更新 ${reports.length} 个订阅源，新增 ${totalAdded} 篇文章`,
       });
-      saveTopicsToSnapshot(topics, articles, settings);
     } catch (error) {
       set({ toast: `刷新失败：${errorText(error)}` });
     } finally {
@@ -396,29 +321,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         await updateFeed(feed.id, { lastError });
         set({ feeds: get().feeds.map((item) => item.id === id ? { ...item, lastError } : item) });
       }
-      let topics = get().topics;
-      if (result.added > 0) {
-        const settings = get().settings;
-        const fresh = await listArticles();
-        const newOnes = fresh.filter((a) => a.feedId === id && !get().articles.some((old) => old.id === a.id));
-        for (const article of newOnes) {
-          const decision = await clusterArticle(article, settings, topics);
-          topics = decision.topics;
-        }
-      }
-      if (result.added > 0) {
-        topics = consolidateTopics(topics, get().settings);
-      }
       const [articles, feeds] = await Promise.all([listArticles(), listFeeds()]);
       set({
         articles,
         feeds,
-        topics,
         toast: result.error
           ? `${feed.title} 更新失败：${result.error}`
           : `${feed.title}：新增 ${result.added} 篇，重复 ${result.duplicates} 篇`,
       });
-      saveTopicsToSnapshot(topics, articles, get().settings);
     } catch (error) {
       set({ toast: `刷新失败：${errorText(error)}` });
     } finally {
@@ -533,24 +443,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       const current = get().activeFilter;
       const nextFilter: ArticleFilter =
         current.type === "feed" && current.id === id ? { type: "all" } : current;
-      const deletedArticleIds = new Set(
-        get().articles.filter((article) => article.feedId === id).map((article) => article.id),
-      );
-      const topics = get().topics
-        .map((topic) => ({
-          ...topic,
-          articles: topic.articles.filter((article) => !deletedArticleIds.has(article.id)),
-        }))
-        .filter((topic) => topic.articles.length > 0);
       set({
         feeds: await listFeeds(),
         articles: await listArticles(),
-        topics,
         notes: await listNotes(),
         activeFilter: nextFilter,
         toast: "订阅源已删除",
       });
-      persistCurrentTopics();
     } catch (error) {
       set({ toast: `删除订阅源失败：${errorText(error)}` });
     }
@@ -579,38 +478,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       else retained.delete(id);
       set({
         articles: get().articles.map((item) => (item.id === id ? { ...item, isRead: next } : item)),
-        topics: patchTopicArticles(get().topics, new Set([id]), { isRead: next }),
         unreadSessionReadIds: retained,
       });
     } catch (error) {
       set({ toast: `标记已读失败：${errorText(error)}` });
-    }
-  },
-
-  markTopicAsRead: async (topicId, keepArticleId) => {
-    const topic = get().topics.find((item) => item.id === topicId);
-    if (!topic) return;
-    const targets = topic.articles.filter(
-      (article) => article.id !== keepArticleId && !article.isRead,
-    );
-    if (targets.length === 0) return;
-
-    try {
-      await Promise.all(targets.map((article) => setArticleRead(article.id, true)));
-      const retained = new Set(get().unreadSessionReadIds);
-      if (get().activeFilter.type === "unread") {
-        targets.forEach((article) => retained.add(article.id));
-      }
-      const targetIds = new Set(targets.map((article) => article.id));
-      set({
-        articles: get().articles.map((article) =>
-          targetIds.has(article.id) ? { ...article, isRead: 1 } : article,
-        ),
-        topics: patchTopicArticles(get().topics, targetIds, { isRead: 1 }),
-        unreadSessionReadIds: retained,
-      });
-    } catch (error) {
-      set({ toast: `标记话题已读失败：${errorText(error)}` });
     }
   },
 
@@ -622,7 +493,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       await setArticleStarred(id, next === 1);
       set({
         articles: get().articles.map((item) => item.id === id ? { ...item, isStarred: next } : item),
-        topics: patchTopicArticles(get().topics, new Set([id]), { isStarred: next }),
       });
     } catch (error) {
       set({ toast: `收藏失败：${errorText(error)}` });
@@ -637,6 +507,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ notes: await listNotes(), toast: "已保存为笔记" });
     } catch (error) {
       set({ toast: `笔记保存失败：${errorText(error)}` });
+    }
+  },
+
+  updateNote: async (id, quote) => {
+    const text = quote.trim();
+    if (!text) return;
+    try {
+      await repoUpdateNote(id, text);
+      set({ notes: await listNotes(), toast: "笔记已更新" });
+    } catch (error) {
+      set({ toast: `笔记更新失败：${errorText(error)}` });
     }
   },
 
@@ -703,45 +584,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().selectArticle(article.id);
     } catch (error) {
       set({ toast: `打开原文失败：${errorText(error)}` });
-    }
-  },
-
-  setStrength: async (strength) => {
-    const settings = {
-      ...get().settings,
-      aggregationStrength: strength,
-      ...STRENGTH_PRESETS[strength],
-    };
-    set({ busy: true });
-    try {
-      await saveSettings(settings);
-      set({ settings });
-      const result = await reclusterAll(settings, get().articles);
-      set({
-        topics: result.topics,
-        toast: `已按${strength === "aggressive" ? "激进" : strength === "normal" ? "标准" : "保守"}强度重新归集：${result.topics.length} 个话题`,
-      });
-      saveTopicsToSnapshot(result.topics, get().articles, settings);
-    } catch (error) {
-      set({ toast: `重新归集失败：${errorText(error)}` });
-    } finally {
-      set({ busy: false });
-    }
-  },
-
-  setTimeWindow: async (hours) => {
-    const settings = { ...get().settings, timeWindowHours: hours };
-    set({ busy: true });
-    try {
-      await saveSettings(settings);
-      set({ settings });
-      const result = await reclusterAll(settings, get().articles);
-      set({ topics: result.topics, toast: `时间窗已设为 ${hours} 小时` });
-      saveTopicsToSnapshot(result.topics, get().articles, settings);
-    } catch (error) {
-      set({ toast: `重新归集失败：${errorText(error)}` });
-    } finally {
-      set({ busy: false });
     }
   },
 
@@ -815,21 +657,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       const removed = await cleanupArticles(get().settings.retentionDays);
       const [articles, notes] = await Promise.all([listArticles(), listNotes()]);
       const alive = new Set(articles.map((article) => article.id));
-      const topics = get().topics
-        .map((topic) => ({
-          ...topic,
-          articles: topic.articles.filter((article) => alive.has(article.id)),
-        }))
-        .filter((topic) => topic.articles.length > 0);
       const selected = get().selectedArticleId;
       set({
         articles,
         notes,
-        topics,
         selectedArticleId: selected && alive.has(selected) ? selected : null,
         toast: removed > 0 ? `已清理 ${removed} 篇文章` : "没有符合条件的文章",
       });
-      persistCurrentTopics();
     } catch (error) {
       set({ toast: `清理失败：${errorText(error)}` });
     } finally {
@@ -884,67 +718,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  splitArticleFromTopic: async (topicId, articleId) => {
-    const topic = get().topics.find((item) => item.id === topicId);
-    if (!topic) return;
-    const remaining = { ...topic, articles: topic.articles.filter((article) => article.id !== articleId) };
-    try {
-      const saved = remaining.isManual === 0 ? await saveManualTopic(remaining) : remaining;
-      await removeArticleFromTopic(topicId, articleId);
-      set({
-        topics: get().topics
-          .map((item) => item.id === topicId ? { ...saved, articles: remaining.articles } : item)
-          .filter((item) => item.articles.length > 0),
-        toast: "文章已从话题中移出，其余文章已保存为手动话题",
-      });
-      persistCurrentTopics();
-    } catch (error) {
-      set({ toast: `移出文章失败：${errorText(error)}` });
-    }
-  },
-
-  mergeTopicInto: async (sourceId, targetId) => {
-    const topics = get().topics;
-    const source = topics.find((item) => item.id === sourceId);
-    const target = topics.find((item) => item.id === targetId);
-    if (!source || !target || source.id === target.id) return;
-    try {
-      const combined = Array.from(
-        new Map([...source.articles, ...target.articles].map((article) => [article.id, article])).values(),
-      );
-      const merged = await saveManualTopic({
-        ...target,
-        label: target.label || source.label,
-        articles: combined,
-      });
-      if (source.isManual === 1) await deleteTopic(sourceId);
-      set({
-        topics: topics
-          .filter((item) => item.id !== sourceId)
-          .map((item) => item.id === targetId ? merged : item),
-        toast: "话题已合并并保存为手动话题",
-      });
-      persistCurrentTopics();
-    } catch (error) {
-      set({ toast: `合并话题失败：${errorText(error)}` });
-    }
-  },
-
-  removeTopic: async (topicId) => {
-    const topic = get().topics.find((item) => item.id === topicId);
-    if (!topic) return;
-    try {
-      if (topic.isManual === 1) await deleteTopic(topicId);
-      set({
-        topics: get().topics.filter((item) => item.id !== topicId),
-        toast: topic.isManual === 1 ? "话题已解散" : "自动话题已从本次会话解散，重启后会重新归集",
-      });
-      persistCurrentTopics();
-    } catch (error) {
-      set({ toast: `解散话题失败：${errorText(error)}` });
-    }
-  },
-
   showToast: (message) => set({ toast: message }),
   clearToast: () => set({ toast: null }),
 }));
@@ -975,11 +748,12 @@ function applyTheme(theme: Settings["theme"]) {
   }
 }
 
-function persistCurrentTopics() {
-  const state = useAppStore.getState();
-  saveTopicsToSnapshot(state.topics, state.articles, state.settings);
-}
-
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("foxnest:storage-error", () => {
+    useAppStore.getState().showToast("本地数据保存失败，请检查浏览器存储空间或隐私模式");
+  });
 }
