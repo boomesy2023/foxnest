@@ -28,9 +28,11 @@ interface ArticleListProps {
   onSelect?: (id: string) => void;
   /** 在混合时间流中把已开启折叠的订阅源收成一条可展开的分组行。 */
   collapseFeeds?: boolean;
+  /** 搜索结果里用命中片段替换摘要，key 为文章 id。 */
+  snippets?: Record<string, string>;
 }
 
-function ArticleRow({ article, active, onSelect, nested }: { article: Article; active: boolean; onSelect?: (id: string) => void; nested?: boolean }) {
+function ArticleRow({ article, active, onSelect, nested, snippet }: { article: Article; active: boolean; onSelect?: (id: string) => void; nested?: boolean; snippet?: string }) {
   const selectArticle = useAppStore((s) => s.selectArticle);
   const toggleRead = useAppStore((s) => s.toggleRead);
   const toggleStarred = useAppStore((s) => s.toggleStarred);
@@ -128,7 +130,11 @@ function ArticleRow({ article, active, onSelect, nested }: { article: Article; a
           )}>
             {displayText(article.title, convert)}
           </h3>
-          {article.summary && (
+          {snippet ? (
+            <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[var(--muted)] md:text-[14px]">
+              {displayText(snippet, convert)}
+            </p>
+          ) : article.summary && (
             <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[var(--muted)] md:text-[14px]">
               {displayText(article.summary.replace(/\s+/g, " ").trim(), convert)}
             </p>
@@ -273,7 +279,7 @@ function FeedCollapseRow({
   );
 }
 
-export function ArticleList({ articles, emptyText, onSelect, collapseFeeds }: ArticleListProps) {
+export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snippets }: ArticleListProps) {
   const selectedArticleId = useAppStore((s) => s.selectedArticleId);
   const activeFilter = useAppStore((s) => s.activeFilter);
   const feeds = useAppStore((s) => s.feeds);
@@ -337,6 +343,7 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds }: Ar
                 article={row.article}
                 active={selectedArticleId === row.article.id}
                 onSelect={onSelect}
+                snippet={snippets?.[row.article.id]}
               />
             ) : (
               <FeedCollapseRow

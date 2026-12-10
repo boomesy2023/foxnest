@@ -1,11 +1,17 @@
-import { useEffect, useState } from "react";
-import { Copy, Download, Globe, RefreshCw, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Copy, Download, Globe, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { AggregationStrength, TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { getTranslationApiKey, isTauri } from "../../lib/db";
+import {
+  countCleanableArticles,
+  getStorageStats,
+  type StorageStats,
+} from "../articles/retentionRepo";
+import { exportBackupJson, pickBackupFile, saveBackupFile } from "./backup";
 import {
   getBridgeStatus,
   startBridge,
@@ -50,6 +56,29 @@ const TRANSLATION_ENGINES: Array<{ value: TranslationEngine; label: string; hint
   { value: "ollama", label: "Ollama", hint: "本地模型服务" },
 ];
 
+const RETENTION_OPTIONS = [
+  { value: 0, label: "关闭" },
+  { value: 30, label: "30 天" },
+  { value: 90, label: "90 天" },
+  { value: 180, label: "180 天" },
+  { value: 365, label: "365 天" },
+];
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function StatItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[11px] text-[var(--muted)]">{label}</dt>
+      <dd className="mt-0.5 text-[13px] tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
 export function SettingsPanel() {
   const settings = useAppStore((s) => s.settings);
   const setStrength = useAppStore((s) => s.setStrength);
@@ -62,6 +91,9 @@ export function SettingsPanel() {
   const updateTranslationConfig = useAppStore((s) => s.updateTranslationConfig);
   const saveTranslationKey = useAppStore((s) => s.saveTranslationKey);
   const clearTranslationKey = useAppStore((s) => s.clearTranslationKey);
+  const setRetentionDays = useAppStore((s) => s.setRetentionDays);
+  const cleanupArticlesNow = useAppStore((s) => s.cleanupArticlesNow);
+  const importBackup = useAppStore((s) => s.importBackup);
   const busy = useAppStore((s) => s.busy);
   const [baseUrl, setBaseUrl] = useState(settings.translationBaseUrl);
   const [model, setModel] = useState(settings.translationModel);
@@ -86,6 +118,15 @@ export function SettingsPanel() {
   const [bridgeBusy, setBridgeBusy] = useState(false);
   const [bridgeError, setBridgeError] = useState("");
   const [bridgeCopied, setBridgeCopied] = useState(false);
+  const [stats, setStats] = useState<StorageStats | null>(null);
+  const [statsError, setStatsError] = useState("");
+  const [cleanable, setCleanable] = useState<number | null>(null);
+  const [confirmCleanup, setConfirmCleanup] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [backupError, setBackupError] = useState("");
+  const retentionDays = settings.retentionDays;
 
   useEffect(() => {
     if (!browserMode) return;
@@ -158,6 +199,61 @@ export function SettingsPanel() {
       cancelled = true;
     };
   }, []);
+
+  const loadStorage = useCallback(async () => {
+    try {
+      const [nextStats, nextCleanable] = await Promise.all([
+        getStorageStats(),
+        countCleanableArticles(retentionDays),
+      ]);
+      setStats(nextStats);
+      setCleanable(nextCleanable);
+      setStatsError("");
+    } catch (error) {
+      setStatsError(invokeErrorText(error, "读取存储统计失败"));
+    }
+  }, [retentionDays]);
+
+  useEffect(() => {
+    setConfirmCleanup(false);
+    void loadStorage();
+  }, [loadStorage]);
+
+  const runCleanup = async () => {
+    setCleaning(true);
+    try {
+      await cleanupArticlesNow();
+    } finally {
+      setCleaning(false);
+      setConfirmCleanup(false);
+      await loadStorage();
+    }
+  };
+
+  const exportBackup = async () => {
+    setExporting(true);
+    setBackupError("");
+    try {
+      await saveBackupFile(await exportBackupJson());
+    } catch (error) {
+      setBackupError(invokeErrorText(error, "导出备份失败"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const restoreBackupFile = async () => {
+    setBackupError("");
+    const file = await pickBackupFile();
+    if (!file) return;
+    setImporting(true);
+    try {
+      await importBackup(file.text);
+      await loadStorage();
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const saveTranslationConfig = async () => {
     setSavingTranslation(true);
@@ -615,6 +711,105 @@ export function SettingsPanel() {
               />
             </span>
           </button>
+        </section>
+
+        <section className="mt-7 pb-6">
+          <h2 className="text-sm font-medium">存储与清理</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+            只会清理「已读、未收藏、无笔记、不在手动话题中」的文章，清理后无法恢复，建议先导出备份。
+          </p>
+
+          <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            {stats ? (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                <StatItem label="文章" value={`${stats.articleCount} 篇`} />
+                <StatItem label="未读" value={`${stats.unreadCount} 篇`} />
+                <StatItem label="已收藏" value={`${stats.starredCount} 篇`} />
+                <StatItem label="笔记" value={`${stats.noteCount} 条`} />
+                <StatItem label="剪藏" value={`${stats.clippingCount} 条`} />
+                <StatItem label="手动话题" value={`${stats.manualTopicCount} 个`} />
+                <StatItem label="正文占用（估算）" value={formatBytes(stats.contentBytes)} />
+                <StatItem
+                  label="最早文章"
+                  value={stats.oldestPublishedAt > 0
+                    ? new Date(stats.oldestPublishedAt).toLocaleDateString("zh-CN")
+                    : "—"}
+                />
+              </dl>
+            ) : (
+              <p className="text-xs text-[var(--muted)]">{statsError || "正在统计…"}</p>
+            )}
+            {statsError && stats && <p className="mt-2 text-xs text-red-600">{statsError}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => void loadStorage()}>
+                <RefreshCw size={13} />
+                刷新统计
+              </Button>
+              <Button size="sm" disabled={exporting} onClick={() => void exportBackup()}>
+                <Download size={13} />
+                {exporting ? "导出中…" : "导出备份"}
+              </Button>
+              <Button size="sm" disabled={importing || busy} onClick={() => void restoreBackupFile()}>
+                <Upload size={13} />
+                {importing ? "导入中…" : "导入备份"}
+              </Button>
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+              导入会合并同 ID 的数据并覆盖设置项，不会删除现有内容；订阅源令牌、翻译密钥和剪藏附件需要重新填写或重新添加。
+            </p>
+            {backupError && <p className="mt-2 text-xs text-red-600">{backupError}</p>}
+          </div>
+
+          <p className="mt-4 text-xs text-[var(--muted)]">自动清理保留期（启动时执行一次）</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {RETENTION_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => void setRetentionDays(option.value)}
+                className={cn(
+                  "rounded-md border px-3 py-1.5 text-xs",
+                  retentionDays === option.value
+                    ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "border-[var(--border)] hover:border-[var(--accent)]/50",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <p className="text-xs leading-relaxed text-[var(--muted)]">
+              {retentionDays > 0
+                ? `当前策略可清理 ${cleanable ?? "…"} 篇超过 ${retentionDays} 天的文章`
+                : `不限时间，可清理 ${cleanable ?? "…"} 篇符合条件的文章`}
+            </p>
+            {confirmCleanup ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={cleaning || busy}
+                  onClick={() => void runCleanup()}
+                >
+                  <Trash2 size={13} />
+                  {cleaning ? "清理中…" : `确认清理 ${cleanable ?? 0} 篇`}
+                </Button>
+                <Button size="sm" variant="ghost" disabled={cleaning} onClick={() => setConfirmCleanup(false)}>
+                  取消
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size="sm"
+                disabled={!cleanable || busy}
+                onClick={() => setConfirmCleanup(true)}
+              >
+                <Trash2 size={13} />
+                立即清理
+              </Button>
+            )}
+          </div>
         </section>
       </div>
     </div>

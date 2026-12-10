@@ -135,6 +135,11 @@ export interface Settings {
   translationEngine: TranslationEngine;
   translationBaseUrl: string;
   translationModel: string;
+  /**
+   * Automatically drop disposable articles (read, unstarred, no notes, not in
+   * a manual topic) older than this many days. 0 disables automatic cleanup.
+   */
+  retentionDays: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -149,6 +154,7 @@ export const DEFAULT_SETTINGS: Settings = {
   translationEngine: "dictionary",
   translationBaseUrl: "",
   translationModel: "",
+  retentionDays: 0,
 };
 
 export const STRENGTH_PRESETS: Record<

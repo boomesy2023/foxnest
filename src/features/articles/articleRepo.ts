@@ -1,7 +1,7 @@
 import { getDb } from "../../lib/db";
 import type { Article, ArticleAudio } from "../../types";
 
-interface ArticleRow {
+export interface ArticleRow {
   id: string;
   feed_id: string;
   feed_title: string;
@@ -26,7 +26,7 @@ interface ArticleRow {
   audio_size: number;
 }
 
-function toArticle(row: ArticleRow): Article {
+export function toArticle(row: ArticleRow): Article {
   return {
     id: row.id,
     feedId: row.feed_id,

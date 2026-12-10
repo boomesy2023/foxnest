@@ -5,11 +5,13 @@ import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from 
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
 import { getArticle, listArticles, setArticleRead, setArticleStarred } from "../features/articles/articleRepo";
+import { cleanupArticles } from "../features/articles/retentionRepo";
 import { deleteNote, insertNote, listNotes } from "../features/notes/noteRepo";
 import { deleteClipping as repoDeleteClipping, insertClipping, listClippings } from "../features/clippings/clippingRepo";
 import { deleteTopic, removeArticleFromTopic, saveManualTopic } from "../features/clustering/topicRepo";
 import { clusterArticle, consolidateTopics, loadTopicsFromSnapshot, reclusterAll, saveTopicsToSnapshot } from "../features/clustering/clusterEngine";
 import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
+import { parseBackup, restoreBackup } from "../features/settings/backup";
 import { makeId } from "../lib/utils";
 import { closeVerificationWindow, deleteTranslationApiKey, isFeedVerified, openVerificationWindow, saveTranslationApiKey } from "../lib/db";
 import { deleteClippingFile } from "../lib/clipBridge";
@@ -124,6 +126,9 @@ interface AppState {
   setAutoRefreshMinutes: (minutes: number) => Promise<void>;
   setTranslationEnabled: (enabled: boolean) => Promise<void>;
   setTranslationEngine: (engine: TranslationEngine) => Promise<void>;
+  setRetentionDays: (days: number) => Promise<void>;
+  cleanupArticlesNow: () => Promise<void>;
+  importBackup: (text: string) => Promise<void>;
   updateTranslationConfig: (input: { baseUrl: string; model: string }) => Promise<void>;
   saveTranslationKey: (key: string) => Promise<void>;
   clearTranslationKey: () => Promise<void>;
@@ -157,18 +162,36 @@ export const useAppStore = create<AppState>((set, get) => ({
   initialize: async () => {
     set({ loading: true });
     try {
-      const [feeds, articles, notes, clippings, settings] = await Promise.all([
+      const settings = await loadSettings();
+      // Retention runs before the first read so the list never shows articles
+      // that are already gone. A failure here must not block startup.
+      let cleanedUp = 0;
+      if (settings.retentionDays > 0) {
+        try {
+          cleanedUp = await cleanupArticles(settings.retentionDays);
+        } catch {
+          // Keep loading; the manual cleanup in settings still works.
+        }
+      }
+      const [feeds, articles, notes, clippings] = await Promise.all([
         listFeeds(),
         listArticles(),
         listNotes(),
         listClippings(),
-        loadSettings(),
       ]);
       // Reuse a snapshot when the article set and clustering settings are
       // unchanged; otherwise show the list first and cluster in the background
       // so first paint is never blocked by ~1.5s of CPU work.
       const cachedTopics = loadTopicsFromSnapshot(articles, settings);
-      set({ feeds, articles, notes, clippings, settings, topics: cachedTopics ?? [] });
+      set({
+        feeds,
+        articles,
+        notes,
+        clippings,
+        settings,
+        topics: cachedTopics ?? [],
+        ...(cleanedUp > 0 ? { toast: `已按保留策略清理 ${cleanedUp} 篇旧文章` } : {}),
+      });
       applyTheme(settings.theme);
       if (cachedTopics) return;
 
@@ -208,7 +231,25 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ unreadSessionReadIds: new Set(get().unreadSessionReadIds).add(id) });
     }
     const article = get().articles.find((item) => item.id === id);
-    if (!article) return;
+    if (!article) {
+      // Search can surface articles outside the loaded list window.
+      void getArticle(id)
+        .then((found) => {
+          if (!found || get().articles.some((item) => item.id === found.id)) return;
+          set({ articles: [found, ...get().articles] });
+          if (found.isRead) return;
+          return setArticleRead(found.id, true).then(() => {
+            set({
+              articles: get().articles.map((item) =>
+                item.id === found.id ? { ...item, isRead: 1 } : item,
+              ),
+              topics: patchTopicArticles(get().topics, new Set([found.id]), { isRead: 1 }),
+            });
+          });
+        })
+        .catch((error) => set({ toast: `打开文章失败：${errorText(error)}` }));
+      return;
+    }
     // Opening an article marks it read; manual "mark unread" stays available.
     if (!article.isRead) {
       void setArticleRead(id, true)
@@ -752,6 +793,62 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ settings });
     } catch (error) {
       set({ toast: `翻译引擎设置失败：${errorText(error)}` });
+    }
+  },
+
+  setRetentionDays: async (days) => {
+    const settings = { ...get().settings, retentionDays: days };
+    try {
+      await saveSettings(settings);
+      set({
+        settings,
+        toast: days > 0 ? `自动清理已开启：只保留最近 ${days} 天` : "自动清理已关闭",
+      });
+    } catch (error) {
+      set({ toast: `保留策略保存失败：${errorText(error)}` });
+    }
+  },
+
+  cleanupArticlesNow: async () => {
+    set({ busy: true });
+    try {
+      const removed = await cleanupArticles(get().settings.retentionDays);
+      const [articles, notes] = await Promise.all([listArticles(), listNotes()]);
+      const alive = new Set(articles.map((article) => article.id));
+      const topics = get().topics
+        .map((topic) => ({
+          ...topic,
+          articles: topic.articles.filter((article) => alive.has(article.id)),
+        }))
+        .filter((topic) => topic.articles.length > 0);
+      const selected = get().selectedArticleId;
+      set({
+        articles,
+        notes,
+        topics,
+        selectedArticleId: selected && alive.has(selected) ? selected : null,
+        toast: removed > 0 ? `已清理 ${removed} 篇文章` : "没有符合条件的文章",
+      });
+      persistCurrentTopics();
+    } catch (error) {
+      set({ toast: `清理失败：${errorText(error)}` });
+    } finally {
+      set({ busy: false });
+    }
+  },
+
+  importBackup: async (text) => {
+    set({ busy: true });
+    try {
+      const summary = await restoreBackup(parseBackup(text));
+      await get().initialize();
+      set({
+        toast: `备份已导入：${summary.feeds} 个订阅源、${summary.articles} 篇文章、${summary.notes} 条笔记、${summary.clippings} 条剪藏`,
+      });
+    } catch (error) {
+      set({ toast: `导入备份失败：${errorText(error)}` });
+    } finally {
+      set({ busy: false });
     }
   },
 
