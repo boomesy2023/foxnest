@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Download, Globe, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
+import { Bookmark, Copy, Download, Globe, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
@@ -12,6 +12,7 @@ import {
   type StorageStats,
 } from "../articles/retentionRepo";
 import { exportBackupJson, pickBackupFile, saveBackupFile } from "./backup";
+import { BOOKMARKLET_SOURCE } from "../clippings/deepLink";
 import {
   getBridgeStatus,
   startBridge,
@@ -104,12 +105,14 @@ export function SettingsPanel() {
   const [downloadProgress, setDownloadProgress] = useState<{ downloaded: number; total: number } | null>(null);
   const browserMode = !isTauri();
   const mobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const bridgeAvailable = !browserMode && !mobileDevice;
+  const desktopApp = !browserMode && !mobileDevice;
+  const bridgeAvailable = desktopApp;
   const [apkRelease, setApkRelease] = useState<{ version: string; url: string; size: number } | null>(null);
   const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus | null>(null);
   const [bridgeBusy, setBridgeBusy] = useState(false);
   const [bridgeError, setBridgeError] = useState("");
   const [bridgeCopied, setBridgeCopied] = useState(false);
+  const [bookmarkletCopied, setBookmarkletCopied] = useState(false);
   const [stats, setStats] = useState<StorageStats | null>(null);
   const [statsError, setStatsError] = useState("");
   const [cleanable, setCleanable] = useState<number | null>(null);
@@ -244,6 +247,16 @@ export function SettingsPanel() {
       await loadStorage();
     } finally {
       setImporting(false);
+    }
+  };
+
+  const copyBookmarklet = async () => {
+    try {
+      await navigator.clipboard.writeText(BOOKMARKLET_SOURCE);
+      setBookmarkletCopied(true);
+      window.setTimeout(() => setBookmarkletCopied(false), 1500);
+    } catch {
+      // Clipboard access can be denied; the draggable link still works.
     }
   };
 
@@ -388,6 +401,38 @@ export function SettingsPanel() {
                 )}
                 <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
                   仅支持 Android 8.0+、arm64。首次安装时需在系统设置中允许浏览器或文件管理器“安装未知应用”。
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {desktopApp && (
+          <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 text-[var(--accent)]"><Bookmark size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-medium">书签脚本剪藏</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  把下面的按钮拖到浏览器书签栏，在任意网页点一下，就会把当前页面和选中的文字保存到剪藏。无需插件，也不用开启桥接。
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <a
+                    href={BOOKMARKLET_SOURCE}
+                    draggable
+                    onClick={(event) => event.preventDefault()}
+                    title="拖到书签栏"
+                    className="inline-flex items-center rounded-md border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent)]"
+                  >
+                    剪藏到 Foxnest
+                  </a>
+                  <Button size="sm" variant="ghost" onClick={() => void copyBookmarklet()}>
+                    <Copy size={12} />
+                    {bookmarkletCopied ? "已复制" : "复制脚本"}
+                  </Button>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+                  拖拽不生效时，复制脚本后手动新建书签并粘贴到地址栏。首次点击时浏览器会询问是否打开 Foxnest，允许即可。
                 </p>
               </div>
             </div>

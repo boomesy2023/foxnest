@@ -13,7 +13,24 @@ import { NotesView } from "./features/notes/NotesView";
 import { FavoritesView } from "./features/favorites/FavoritesView";
 import { ClippingEditor } from "./features/clippings/ClippingEditor";
 import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCapture";
+import { clippingFromDeepLink, parseClipDeepLink } from "./features/clippings/deepLink";
 import { subscribeBridgeClip } from "./lib/clipBridge";
+import { isTauri } from "./lib/db";
+
+/** Save every valid `foxnest://clip` link and show the clippings. */
+function handleClipUrls(urls: string[]): void {
+  const store = useAppStore.getState();
+  let saved = 0;
+  for (const raw of urls) {
+    const payload = parseClipDeepLink(raw);
+    if (!payload) continue;
+    void store.addClipping(clippingFromDeepLink(payload));
+    saved += 1;
+  }
+  if (saved === 0) return;
+  store.setPage("favorites");
+  store.setFavoriteTab("clippings");
+}
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
 
@@ -87,6 +104,18 @@ export default function App() {
     let cancelled = false;
     const start = async () => {
       await initialize();
+      // A `foxnest://clip` link that launched the app is waiting in Rust.
+      // Drain it before the refresh below, which can take a while. Always
+      // handle the result: the first caller drains the queue, and under
+      // StrictMode that caller may already be unmounted.
+      if (isTauri()) {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const launchUrls = await invoke<string[]>("take_launch_clip_urls").catch((error) => {
+          console.warn("读取启动链接失败", error);
+          return [] as string[];
+        });
+        if (launchUrls.length > 0) handleClipUrls(launchUrls);
+      }
       if (cancelled) return;
       const state = useAppStore.getState();
       if (state.settings.autoRefreshMinutes > 0 && state.feeds.length > 0 && !state.busy) {
@@ -98,6 +127,24 @@ export default function App() {
       cancelled = true;
     };
   }, [initialize, refreshAll]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | null = null;
+    void (async () => {
+      const { listen } = await import("@tauri-apps/api/event");
+      const stop = await listen<string[]>("foxnest-clip-url", (event) => {
+        handleClipUrls(event.payload);
+      });
+      if (cancelled) stop();
+      else unlisten = stop;
+    })();
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     if (autoRefreshMinutes <= 0) return;
