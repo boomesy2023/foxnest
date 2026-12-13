@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bookmark, Copy, Download, Globe, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
@@ -92,6 +92,9 @@ export function SettingsPanel() {
   const [model, setModel] = useState(settings.translationModel);
   const [apiKey, setApiKey] = useState("");
   const [hasApiKey, setHasApiKey] = useState(false);
+  // The key lives in the OS keychain; reading it triggers a macOS authorization
+  // prompt. Load it lazily only when the user actually interacts with this field.
+  const apiKeyLoaded = useRef(false);
   const [savingTranslation, setSavingTranslation] = useState(false);
   const [translationError, setTranslationError] = useState("");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -181,18 +184,12 @@ export function SettingsPanel() {
     setModel(settings.translationModel);
   }, [settings.translationBaseUrl, settings.translationModel]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadApiKeyState = useCallback(() => {
+    if (apiKeyLoaded.current) return;
+    apiKeyLoaded.current = true;
     void getTranslationApiKey()
-      .then((key) => {
-        if (!cancelled) setHasApiKey(Boolean(key));
-      })
-      .catch(() => {
-        if (!cancelled) setHasApiKey(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((key) => setHasApiKey(Boolean(key)))
+      .catch(() => setHasApiKey(false));
   }, []);
 
   const loadStorage = useCallback(async () => {
@@ -629,6 +626,7 @@ export function SettingsPanel() {
                     type="password"
                     value={apiKey}
                     onChange={(event) => setApiKey(event.target.value)}
+                    onFocus={loadApiKeyState}
                     placeholder={hasApiKey ? "留空则保留现有密钥" : browserMode ? "保存在当前浏览器（明文）" : "可选，保存在系统钥匙串"}
                     autoComplete="off"
                   />
