@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, ToSocketAddrs};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -644,66 +643,11 @@ fn android_share_text(
     Ok(())
 }
 
-/// `foxnest://` URLs handed to the app before the webview could listen.
-static LAUNCH_CLIP_URLS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
-/// Set once the webview has drained the launch queue, after which URLs can be
-/// delivered as events instead.
-static FRONTEND_READY: AtomicBool = AtomicBool::new(false);
-
-fn launch_clip_urls() -> &'static Mutex<Vec<String>> {
-    LAUNCH_CLIP_URLS.get_or_init(|| Mutex::new(Vec::new()))
-}
-
-fn queue_clip_urls(urls: Vec<String>) {
-    if urls.is_empty() {
-        return;
-    }
-    if let Ok(mut pending) = launch_clip_urls().lock() {
-        pending.extend(urls);
-    }
-}
-
-fn clip_urls_from_args(args: &[String]) -> Vec<String> {
-    args.iter()
-        .filter(|arg| arg.starts_with("foxnest://"))
-        .cloned()
-        .collect()
-}
-
-#[cfg(desktop)]
-fn emit_clip_urls(app: &AppHandle, urls: Vec<String>) {
-    use tauri::Emitter;
-    let _ = app.emit("foxnest-clip-url", urls);
-}
-
-/// Deliver URLs opened while the app runs, or queue them until the webview is up.
-#[cfg(desktop)]
-fn deliver_clip_urls(app: &AppHandle, urls: Vec<String>) {
-    if urls.is_empty() {
-        return;
-    }
-    if FRONTEND_READY.load(Ordering::SeqCst) {
-        emit_clip_urls(app, urls);
-    } else {
-        queue_clip_urls(urls);
-    }
-}
-
 #[cfg(desktop)]
 fn focus_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.set_focus();
     }
-}
-
-/// Drained by the webview once it mounts; also marks it ready for event delivery.
-#[tauri::command]
-fn take_launch_clip_urls() -> Vec<String> {
-    FRONTEND_READY.store(true, Ordering::SeqCst);
-    launch_clip_urls()
-        .lock()
-        .map(|mut pending| std::mem::take(&mut *pending))
-        .unwrap_or_default()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -712,14 +656,9 @@ pub fn run() {
 
     #[cfg(desktop)]
     {
-        builder = builder
-            .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-                // A second launch (e.g. from a `foxnest://` link) forwards its
-                // URLs to the running window instead of opening another one.
-                deliver_clip_urls(app, clip_urls_from_args(&argv));
-                focus_main_window(app);
-            }))
-            .plugin(tauri_plugin_deep_link::init());
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            focus_main_window(app);
+        }));
     }
 
     builder
@@ -732,16 +671,6 @@ pub fn run() {
                 let _ = std::fs::create_dir_all(&dir);
                 let _ = app.asset_protocol_scope().allow_directory(&dir, true);
             }
-            // Unbundled builds (tauri dev) are not registered by the installer,
-            // so register the scheme at runtime as well.
-            #[cfg(desktop)]
-            {
-                use tauri_plugin_deep_link::DeepLinkExt;
-                let _ = app.deep_link().register("foxnest");
-            }
-            // URLs the app was launched with arrive before the webview listens.
-            let argv: Vec<String> = std::env::args().collect();
-            queue_clip_urls(clip_urls_from_args(&argv));
             Ok(())
         })
         .plugin(tauri_plugin_fs::init())
@@ -764,7 +693,6 @@ pub fn run() {
             get_translation_api_key,
             delete_translation_api_key,
             share_text,
-            take_launch_clip_urls,
             android_updates::get_update_platform_info,
             android_updates::check_android_update,
             android_updates::install_android_update,
@@ -777,17 +705,5 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|app_handle, event| {
-            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
-            if let tauri::RunEvent::Opened { urls, .. } = event {
-                let urls: Vec<String> = urls.into_iter().map(|url| url.to_string()).collect();
-                #[cfg(desktop)]
-                {
-                    deliver_clip_urls(app_handle, urls);
-                    focus_main_window(app_handle);
-                }
-            }
-            #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
-            let _ = (app_handle, event);
-        });
+        .run(|_, _| {});
 }

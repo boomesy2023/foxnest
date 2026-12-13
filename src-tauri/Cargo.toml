@@ -29,7 +29,6 @@ tauri-plugin-fs = "2"
 tauri-plugin-foxnest-audio = { path = "../plugins" }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-deep-link = "2"
 tauri-plugin-single-instance = "2"
 rusqlite = { version = "0.32", features = ["bundled"] }
 sha2 = "0.10"
