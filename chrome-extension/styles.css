@@ -49,40 +49,6 @@ main {
   padding: 12px 14px 14px;
 }
 
-.config label {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.config label span {
-  display: block;
-  margin-bottom: 4px;
-  color: #4b5563;
-  font-size: 11px;
-}
-
-.config input {
-  width: 100%;
-  height: 30px;
-  padding: 0 9px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 12px;
-  outline: none;
-}
-
-.config input:focus {
-  border-color: #ea580c;
-  box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.12);
-}
-
-.row {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
 button {
   cursor: pointer;
   font: inherit;
@@ -95,33 +61,9 @@ button:disabled {
   opacity: 0.6;
 }
 
-.row button {
-  flex: 1;
-  height: 30px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #374151;
-  font-size: 12px;
-}
-
-.row button:hover {
-  border-color: #ea580c;
-  color: #c2410c;
-}
-
-.hint {
-  margin: 8px 0 0;
-  color: #6b7280;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
 .actions {
   display: grid;
   gap: 7px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #f3f4f6;
 }
 
 .actions button {

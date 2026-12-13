@@ -91,6 +91,8 @@ interface AppState {
   deleteNote: (id: string) => Promise<void>;
   addClipping: (clipping: Clipping) => Promise<void>;
   deleteClipping: (id: string) => Promise<void>;
+  /** Poll for clippings written directly by the Native Messaging host. */
+  syncClippings: () => Promise<number>;
   openNote: (id: string) => Promise<void>;
   setTheme: (theme: Settings["theme"]) => Promise<void>;
   setConvertTraditional: (enabled: boolean) => Promise<void>;
@@ -539,6 +541,25 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
     } catch (error) {
       set({ toast: `剪藏保存失败：${errorText(error)}` });
+    }
+  },
+
+  syncClippings: async () => {
+    try {
+      const latest = await listClippings();
+      const known = new Set(get().clippings.map((clipping) => clipping.id));
+      const fresh = latest.filter((clipping) => !known.has(clipping.id));
+      if (fresh.length === 0) return 0;
+      // Drop rows deleted elsewhere so the list stays in sync too.
+      set({
+        clippings: latest,
+        toast: fresh.length === 1
+          ? `已收到剪藏：${fresh[0].title || "新内容"}`
+          : `已收到 ${fresh.length} 条剪藏`,
+      });
+      return fresh.length;
+    } catch {
+      return 0;
     }
   },
 

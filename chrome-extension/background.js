@@ -1,68 +1,5 @@
-const DEFAULT_TIMEOUT_MS = 6000;
-const PDF_TIMEOUT_MS = 60000;
-const HTML_TIMEOUT_MS = 60000;
-const IMAGE_TIMEOUT_MS = 30000;
-
-function isLoopbackEndpoint(value) {
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
-      (url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]") &&
-      Boolean(url.port)
-    );
-  } catch {
-    return false;
-  }
-}
-
-function healthEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    url.pathname = "/health";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return endpoint;
-  }
-}
-
-function pdfEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    url.pathname = "/clip-pdf";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return endpoint;
-  }
-}
-
-function htmlEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    url.pathname = "/clip-html";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return endpoint;
-  }
-}
-
-function imageEndpoint(endpoint) {
-  try {
-    const url = new URL(endpoint);
-    url.pathname = "/clip-image";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return endpoint;
-  }
-}
+const NATIVE_HOST = "com.ifox.foxnest";
+const REQUEST_TIMEOUT_MS = 90000;
 
 function base64ToBytes(base64) {
   const binary = atob(base64);
@@ -80,45 +17,52 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function uploadImage(endpoint, token, dataBase64, payload) {
-  if (!isLoopbackEndpoint(endpoint)) {
-    return { ok: false, error: "接口地址必须是本机 127.0.0.1 或 localhost" };
-  }
-  if (!token) return { ok: false, error: "请先在插件中填写连接令牌" };
-  if (!dataBase64) return { ok: false, error: "截图内容为空" };
+function requestId() {
+  return `r_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
 
-  let body;
-  try {
-    body = base64ToBytes(dataBase64);
-  } catch {
-    return { ok: false, error: "截图数据格式无效" };
-  }
-  if (body.length > 20 * 1024 * 1024) {
-    return { ok: false, error: "截图超过 20 MB，请缩小选择区域" };
-  }
+/// Send one clip message to the Foxnest native host and await its reply.
+function sendClip(payload) {
+  return new Promise((resolve) => {
+    if (!chrome.runtime || typeof chrome.runtime.connectNative !== "function") {
+      resolve({ ok: false, error: "当前浏览器不支持原生消息，请使用 Chrome" });
+      return;
+    }
+    const id = requestId();
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { port.disconnect(); } catch { /* already gone */ }
+      resolve(value);
+    };
+    const timer = setTimeout(() => {
+      finish({ ok: false, error: "连接 Foxnest 超时，请确认桌面端为最新版本" });
+    }, REQUEST_TIMEOUT_MS);
 
-  let url;
-  try {
-    url = new URL(imageEndpoint(endpoint));
-    const params = new URLSearchParams();
-    params.set("title", String(payload.title || "网页截图"));
-    params.set("url", String(payload.url || ""));
-    params.set("summary", String(payload.summary || ""));
-    params.set("tags", (payload.tags || []).join(","));
-    params.set("source", String(payload.source || "chrome"));
-    url.search = params.toString();
-  } catch {
-    return { ok: false, error: "接口地址无效" };
-  }
-
-  return sendRequest(url.toString(), {
-    method: "POST",
-    headers: {
-      "Content-Type": "image/png",
-      "X-Foxnest-Token": token,
-    },
-    body,
-  }, IMAGE_TIMEOUT_MS);
+    let port;
+    try {
+      port = chrome.runtime.connectNative(NATIVE_HOST);
+    } catch {
+      clearTimeout(timer);
+      resolve({ ok: false, error: "找不到 Foxnest 桌面端，请先安装并按提示注册浏览器剪藏" });
+      return;
+    }
+    port.onMessage.addListener((message) => {
+      if (!message || message.id !== id) return;
+      finish(message);
+    });
+    port.onDisconnect.addListener(() => {
+      const detail = chrome.runtime.lastError && chrome.runtime.lastError.message;
+      if (detail && /no.*host|not.*found|specified native messaging host/i.test(detail)) {
+        finish({ ok: false, error: "未注册 Foxnest 剪藏主机，请在桌面端设置里点「安装浏览器剪藏」" });
+      } else if (!settled) {
+        finish({ ok: false, error: detail || "与 Foxnest 的连接中断" });
+      }
+    });
+    port.postMessage({ id, payload });
+  });
 }
 
 async function cropRegion(dataBase64, rect, viewport) {
@@ -159,39 +103,21 @@ function selectRegionInPage() {
 
     const overlay = document.createElement("div");
     Object.assign(overlay.style, {
-      position: "fixed",
-      left: "0",
-      top: "0",
-      right: "0",
-      bottom: "0",
-      zIndex: "2147483647",
-      background: "rgba(0,0,0,0.38)",
-      cursor: "crosshair",
-      touchAction: "none",
-      userSelect: "none",
+      position: "fixed", left: "0", top: "0", right: "0", bottom: "0",
+      zIndex: "2147483647", background: "rgba(0,0,0,0.38)",
+      cursor: "crosshair", touchAction: "none", userSelect: "none",
     });
     const box = document.createElement("div");
     Object.assign(box.style, {
-      position: "absolute",
-      border: "2px solid #f59e0b",
-      background: "rgba(245,158,11,0.14)",
-      display: "none",
-      pointerEvents: "none",
+      position: "absolute", border: "2px solid #f59e0b",
+      background: "rgba(245,158,11,0.14)", display: "none", pointerEvents: "none",
     });
     const tip = document.createElement("div");
     tip.textContent = "拖拽框选要剪藏的区域 · Esc 取消";
     Object.assign(tip.style, {
-      position: "absolute",
-      top: "16px",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(0,0,0,0.78)",
-      color: "#fff",
-      padding: "8px 14px",
-      borderRadius: "6px",
-      fontSize: "14px",
-      whiteSpace: "nowrap",
-      pointerEvents: "none",
+      position: "absolute", top: "16px", left: "50%", transform: "translateX(-50%)",
+      background: "rgba(0,0,0,0.78)", color: "#fff", padding: "8px 14px",
+      borderRadius: "6px", fontSize: "14px", whiteSpace: "nowrap", pointerEvents: "none",
     });
     overlay.appendChild(box);
     overlay.appendChild(tip);
@@ -213,7 +139,6 @@ function selectRegionInPage() {
       window.removeEventListener("wheel", blockScroll, true);
       window.removeEventListener("touchmove", blockScroll, true);
     }
-
     function onKey(event) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -271,17 +196,13 @@ async function reportSelectionResult(result) {
   const stored = { ...result, at: Date.now() };
   try {
     await chrome.storage.local.set({ foxnestSelectionResult: stored });
-  } catch {
-    // The popup may have been closed; user can still retry.
-  }
+  } catch { /* popup may be closed */ }
   try {
     await chrome.runtime.sendMessage({ type: "foxnest-selection-result", ...result });
-  } catch {
-    // No extension page is listening; the stored result is enough.
-  }
+  } catch { /* no listener */ }
 }
 
-async function runSelectionFlow(endpoint, token) {
+async function runSelectionFlow() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id || typeof tab.windowId !== "number") {
@@ -292,8 +213,7 @@ async function runSelectionFlow(endpoint, token) {
     }
 
     const injected = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: selectRegionInPage,
+      target: { tabId: tab.id }, func: selectRegionInPage,
     });
     const info = injected && injected[0] && injected[0].result;
     if (!info) throw new Error("无法在页面上启动框选，请刷新后重试");
@@ -302,7 +222,6 @@ async function runSelectionFlow(endpoint, token) {
       return;
     }
 
-    // Let the page repaint after the selection overlay is removed.
     await new Promise((resolve) => setTimeout(resolve, 80));
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
     const prefix = "data:image/png;base64,";
@@ -310,12 +229,15 @@ async function runSelectionFlow(endpoint, token) {
       throw new Error("浏览器没有返回截图内容");
     }
     const croppedBase64 = await cropRegion(dataUrl.slice(prefix.length), info.rect, info.viewport);
-    const response = await uploadImage(endpoint, token, croppedBase64, {
+    const response = await sendClip({
+      kind: "image",
       title: (info.title || "网页截图").slice(0, 200),
       url: info.url,
       summary: info.summary,
       tags: ["Chrome 剪藏", "框选截图"],
       source: "chrome",
+      fileExt: "png",
+      dataBase64: croppedBase64,
     });
     await reportSelectionResult(
       response.ok
@@ -323,39 +245,7 @@ async function runSelectionFlow(endpoint, token) {
         : { ok: false, message: `保存失败：${response.error || "未知错误"}` },
     );
   } catch (error) {
-    await reportSelectionResult({
-      ok: false,
-      message: (error && error.message) || String(error),
-    });
-  }
-}
-
-async function sendRequest(url, options, timeoutMs = DEFAULT_TIMEOUT_MS) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    const text = await response.text();
-    let data = text;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch {
-      // Keep the raw body when the endpoint does not return JSON.
-    }
-    if (!response.ok) {
-      const detail = data && typeof data === "object" && data.error ? String(data.error) : "";
-      return { ok: false, status: response.status, error: detail || `服务端返回 ${response.status}`, data };
-    }
-    return { ok: true, status: response.status, data };
-  } catch (error) {
-    let message = String((error && error.message) || error || "");
-    if (error && error.name === "AbortError") message = "连接超时";
-    if (message === "Failed to fetch") {
-      message = "无法连接 Foxnest 桥接，请确认桌面端已开启桥接、令牌正确且为最新版本";
-    }
-    return { ok: false, error: message };
-  } finally {
-    clearTimeout(timer);
+    await reportSelectionResult({ ok: false, message: (error && error.message) || String(error) });
   }
 }
 
@@ -363,171 +253,57 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message !== "object") return;
 
   if (message.type === "foxnest-health") {
-    const endpoint = String(message.endpoint || "").trim();
-    const token = String(message.token || "").trim();
-    if (!isLoopbackEndpoint(endpoint)) {
-      sendResponse({ ok: false, error: "接口地址必须是本机 127.0.0.1 或 localhost" });
+    // Ping is a no-op on the host side: round-trip proves it is reachable
+    // without inserting a clipping.
+    void sendClip({ kind: "ping" }).then((response) => {
+      sendResponse({ ok: response.ok === true, error: response.error });
+    });
+    return true;
+  }
+
+  if (message.type === "foxnest-clip") {
+    const payload = message.payload;
+    if (!payload || typeof payload !== "object") {
+      sendResponse({ ok: false, error: "剪藏内容无效" });
       return;
     }
-    void sendRequest(healthEndpoint(endpoint), {
-      method: "GET",
-      headers: { "X-Foxnest-Token": token },
+    void sendClip(payload).then(sendResponse);
+    return true;
+  }
+
+  if (message.type === "foxnest-pdf") {
+    const base64 = String(message.dataBase64 || "");
+    if (!base64) {
+      sendResponse({ ok: false, error: "PDF 内容为空" });
+      return;
+    }
+    void sendClip({
+      ...(message.payload || {}),
+      kind: "pdf",
+      fileExt: "pdf",
+      dataBase64: base64,
     }).then(sendResponse);
     return true;
   }
 
   if (message.type === "foxnest-html") {
-    const endpoint = String(message.endpoint || "").trim();
-    const token = String(message.token || "").trim();
-    const payload = message.payload || {};
     const html = String(message.html || "");
-    if (!isLoopbackEndpoint(endpoint)) {
-      sendResponse({ ok: false, error: "接口地址必须是本机 127.0.0.1 或 localhost" });
-      return;
-    }
-    if (!token) {
-      sendResponse({ ok: false, error: "请先在插件中填写连接令牌" });
-      return;
-    }
     if (!html) {
       sendResponse({ ok: false, error: "正文内容为空" });
       return;
     }
-    const body = new TextEncoder().encode(html);
-    if (body.length > 5 * 1024 * 1024) {
-      sendResponse({ ok: false, error: "正文快照超过 5 MB，请改用链接剪藏" });
-      return;
-    }
-
-    let url;
-    try {
-      url = new URL(htmlEndpoint(endpoint));
-      const params = new URLSearchParams();
-      params.set("title", String(payload.title || "网页正文快照"));
-      params.set("url", String(payload.url || ""));
-      params.set("summary", String(payload.summary || ""));
-      params.set("tags", (payload.tags || []).join(","));
-      params.set("source", String(payload.source || "chrome"));
-      url.search = params.toString();
-    } catch {
-      sendResponse({ ok: false, error: "接口地址无效" });
-      return;
-    }
-
-    void sendRequest(url.toString(), {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "X-Foxnest-Token": token,
-      },
-      body,
-    }, HTML_TIMEOUT_MS).then(sendResponse);
-    return true;
-  }
-
-  if (message.type === "foxnest-image") {
-    const endpoint = String(message.endpoint || "").trim();
-    const token = String(message.token || "").trim();
-    const dataBase64 = String(message.dataBase64 || "");
-    void uploadImage(endpoint, token, dataBase64, message.payload || {}).then(sendResponse);
+    void sendClip({
+      ...(message.payload || {}),
+      kind: "html",
+      fileExt: "html",
+      dataBase64: bytesToBase64(new TextEncoder().encode(html)),
+    }).then(sendResponse);
     return true;
   }
 
   if (message.type === "foxnest-start-selection") {
-    const endpoint = String(message.endpoint || "").trim();
-    const token = String(message.token || "").trim();
-    if (!isLoopbackEndpoint(endpoint)) {
-      sendResponse({ ok: false, error: "接口地址必须是本机 127.0.0.1 或 localhost" });
-      return;
-    }
-    if (!token) {
-      sendResponse({ ok: false, error: "请先在插件中填写连接令牌" });
-      return;
-    }
-    void runSelectionFlow(endpoint, token);
+    void runSelectionFlow();
     sendResponse({ ok: true, started: true });
     return;
-  }
-
-  if (message.type === "foxnest-pdf") {
-    const endpoint = String(message.endpoint || "").trim();
-    const token = String(message.token || "").trim();
-    const payload = message.payload || {};
-    const dataBase64 = String(message.dataBase64 || "");
-    if (!isLoopbackEndpoint(endpoint)) {
-      sendResponse({ ok: false, error: "接口地址必须是本机 127.0.0.1 或 localhost" });
-      return;
-    }
-    if (!token) {
-      sendResponse({ ok: false, error: "请先在插件中填写连接令牌" });
-      return;
-    }
-    if (!dataBase64) {
-      sendResponse({ ok: false, error: "PDF 内容为空" });
-      return;
-    }
-    let body;
-    try {
-      body = base64ToBytes(dataBase64);
-    } catch {
-      sendResponse({ ok: false, error: "PDF 数据格式无效" });
-      return;
-    }
-    if (body.length > 50 * 1024 * 1024) {
-      sendResponse({ ok: false, error: "PDF 超过 50 MB，请缩短页面或改用链接剪藏" });
-      return;
-    }
-
-    let url;
-    try {
-      url = new URL(pdfEndpoint(endpoint));
-      const params = new URLSearchParams();
-      params.set("title", String(payload.title || "网页 PDF 剪藏"));
-      params.set("url", String(payload.url || ""));
-      params.set("summary", String(payload.summary || ""));
-      params.set("tags", (payload.tags || []).join(","));
-      params.set("source", String(payload.source || "chrome"));
-      url.search = params.toString();
-    } catch {
-      sendResponse({ ok: false, error: "接口地址无效" });
-      return;
-    }
-
-    void sendRequest(url.toString(), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/pdf",
-        "X-Foxnest-Token": token,
-      },
-      body,
-    }, PDF_TIMEOUT_MS).then(sendResponse);
-    return true;
-  }
-
-  if (message.type === "foxnest-clip") {
-    const endpoint = String(message.endpoint || "").trim();
-    const token = String(message.token || "").trim();
-    const payload = message.payload;
-    if (!isLoopbackEndpoint(endpoint)) {
-      sendResponse({ ok: false, error: "接口地址必须是本机 127.0.0.1 或 localhost" });
-      return;
-    }
-    if (!token) {
-      sendResponse({ ok: false, error: "请先在插件中填写连接令牌" });
-      return;
-    }
-    if (!payload || typeof payload !== "object") {
-      sendResponse({ ok: false, error: "剪藏内容无效" });
-      return;
-    }
-    void sendRequest(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Foxnest-Token": token,
-      },
-      body: JSON.stringify(payload),
-    }).then(sendResponse);
-    return true;
   }
 });

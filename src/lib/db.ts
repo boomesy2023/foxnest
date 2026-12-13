@@ -53,6 +53,21 @@ export function deleteTranslationApiKey(): Promise<void> {
   return deleteBrowserValue(translationCredentialKey);
 }
 
+export interface NativeHostInstallResult {
+  extension_dir: string;
+  manifest_path: string;
+  instructions: string;
+  already_installed: boolean;
+}
+
+export function installNativeClipHost(): Promise<NativeHostInstallResult> {
+  return invoke("install_native_host");
+}
+
+export function nativeClipHostStatus(): Promise<boolean> {
+  return invoke("native_host_status");
+}
+
 async function migrateLegacyTokens(db: AppDatabase): Promise<void> {
   const rows = await db.select<{ id: string; api_token: string | null }[]>(
     "SELECT id, api_token FROM feeds WHERE api_token IS NOT NULL AND api_token <> ''",

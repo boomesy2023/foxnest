@@ -7,6 +7,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 mod android_updates;
 mod clipping_files;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod clip_host;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod native_host_install;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -765,7 +769,11 @@ pub fn run() {
             android_updates::check_android_update,
             android_updates::install_android_update,
             clipping_files::delete_clipping_file,
-            clipping_files::open_clipping_file
+            clipping_files::open_clipping_file,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            native_host_install::install_native_host,
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            native_host_install::native_host_status
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

@@ -1,11 +1,5 @@
-const DEFAULT_ENDPOINT = "http://127.0.0.1:27831/clip";
-
-const endpointInput = document.getElementById("endpoint");
-const tokenInput = document.getElementById("token");
 const statusBox = document.getElementById("status");
 const actionButtons = Array.from(document.querySelectorAll(".actions button"));
-
-let config = { endpoint: DEFAULT_ENDPOINT, token: "" };
 
 function setStatus(message, ok = true) {
   statusBox.textContent = message;
@@ -18,9 +12,7 @@ function clearStatus() {
 }
 
 function setBusy(busy) {
-  actionButtons.forEach((button) => {
-    button.disabled = busy;
-  });
+  actionButtons.forEach((button) => { button.disabled = busy; });
 }
 
 function collectPageData(mode) {
@@ -32,8 +24,7 @@ function collectPageData(mode) {
 
   const meta =
     document.querySelector('meta[name="description"]')?.content ||
-    document.querySelector('meta[property="og:description"]')?.content ||
-    "";
+    document.querySelector('meta[property="og:description"]')?.content || "";
 
   return {
     mode,
@@ -47,7 +38,6 @@ function collectPageData(mode) {
 
 function buildPayload(page) {
   const tags = ["Chrome 剪藏"];
-
   if (page.mode === "page") {
     return {
       kind: "link",
@@ -58,7 +48,6 @@ function buildPayload(page) {
       source: "chrome",
     };
   }
-
   if (page.mode === "selection") {
     const text = page.selection.trim();
     if (!text) throw new Error("请先在页面上选中文字或带链接的内容");
@@ -72,7 +61,6 @@ function buildPayload(page) {
       source: "chrome",
     };
   }
-
   throw new Error("未知的剪藏方式");
 }
 
@@ -80,9 +68,7 @@ async function collectActiveTab(mode) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab || !tab.id) throw new Error("没有可用的浏览器标签页");
   const results = await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: collectPageData,
-    args: [mode],
+    target: { tabId: tab.id }, func: collectPageData, args: [mode],
   });
   const page = results && results[0] && results[0].result;
   if (!page) throw new Error("无法读取当前页面，请刷新后重试");
@@ -96,14 +82,12 @@ async function extractArticleSnapshot() {
     "SMALL", "SUB", "SUP", "UL", "OL", "LI", "DL", "DT", "DD", "BLOCKQUOTE", "PRE", "CODE", "HR",
     "A", "IMG", "FIGURE", "FIGCAPTION", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD", "DIV", "SPAN",
   ]);
-
   const title = document.title || location.hostname;
   const url = location.href;
   const meta =
     document.querySelector('meta[name="description"]')?.content ||
     document.querySelector('meta[property="og:description"]')?.content || "";
 
-  // Pick the densest content root: semantic tags first, then the text-heaviest block.
   const candidates = Array.from(document.querySelectorAll("article, main, [role=main], .article-body, .post-content, .entry-content, #content"));
   let root = null;
   let best = 0;
@@ -120,12 +104,10 @@ async function extractArticleSnapshot() {
   }
   if (!root || best < 200) throw new Error("未能提取到正文，这个页面可能不是文章页");
 
-  // Strip interactive/noise nodes before serializing.
   const clone = root.cloneNode(true);
   const noise = clone.querySelectorAll("script,style,nav,header,footer,aside,form,iframe,object,embed,button,select,textarea,video,audio,svg,[class*=comment],[class*=sidebar],[class*=advert],[class*=ad-],[id*=comment]");
   noise.forEach((node) => node.remove());
 
-  // Normalize links and images, drop unsafe attributes.
   const all = clone.querySelectorAll("*");
   all.forEach((el) => {
     if (el.tagName === "A") {
@@ -133,8 +115,6 @@ async function extractArticleSnapshot() {
       if (href) {
         try {
           const normalized = new URL(href, url).href;
-          // Keep only inert link schemes; javascript:/data: could run in the
-          // offline snapshot preview even with other attributes stripped.
           if (/^(https?:|mailto:)/i.test(normalized)) el.setAttribute("href", normalized);
           else el.removeAttribute("href");
         } catch { el.removeAttribute("href"); }
@@ -160,7 +140,6 @@ async function extractArticleSnapshot() {
     }
   });
 
-  // Inline images as Base64 so the snapshot works offline. Skip oversized ones.
   const images = Array.from(clone.querySelectorAll("img[src]")).slice(0, 30);
   await Promise.all(images.map(async (img) => {
     const src = img.getAttribute("src");
@@ -177,9 +156,7 @@ async function extractArticleSnapshot() {
         reader.readAsDataURL(blob);
       });
       if (dataUrl) img.setAttribute("src", dataUrl);
-    } catch {
-      // Leave the remote URL if embedding fails.
-    }
+    } catch { /* leave remote url */ }
   }));
 
   const bodyHtml = clone.innerHTML.slice(0, 500000);
@@ -187,7 +164,7 @@ async function extractArticleSnapshot() {
   if (text.length < 80) throw new Error("正文内容过短，未生成快照");
 
   const doc = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.8;max-width:760px;margin:0 auto;padding:24px;color:#222;background:#fff}img{max-width:100%;height:auto}a{color:#b45309}p,li,blockquote{font-size:16px}pre{overflow:auto;background:#f5f5f4;padding:12px;border-radius:6px}h1,h2,h3{line-height:1.4}</style></head><body><h1>${escapeHtml(title)}</h1><p style="color:#888;font-size:13px">${escapeHtml(url)}</p>${bodyHtml}</body></html>`;
-  return { html: doc, text: text.slice(0, 2000), title, url, summary: String(meta).slice(0, 500) };
+  return { html: doc, title, url, summary: String(meta).slice(0, 500) };
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -211,16 +188,9 @@ async function printPageToPdf(tabId) {
     attached = true;
     await chrome.debugger.sendCommand({ tabId }, "Page.enable");
     const result = await chrome.debugger.sendCommand({ tabId }, "Page.printToPDF", {
-      landscape: false,
-      displayHeaderFooter: false,
-      printBackground: true,
-      scale: 1,
-      paperWidth: 8.27,
-      paperHeight: 11.69,
-      marginTop: 0.2,
-      marginBottom: 0.2,
-      marginLeft: 0.2,
-      marginRight: 0.2,
+      landscape: false, displayHeaderFooter: false, printBackground: true, scale: 1,
+      paperWidth: 8.27, paperHeight: 11.69,
+      marginTop: 0.2, marginBottom: 0.2, marginLeft: 0.2, marginRight: 0.2,
       preferCSSPageSize: false,
     });
     if (!result || !result.data) throw new Error("浏览器没有返回 PDF 内容");
@@ -233,28 +203,15 @@ async function printPageToPdf(tabId) {
     throw new Error(message || "生成 PDF 失败");
   } finally {
     if (attached) {
-      try {
-        await chrome.debugger.detach({ tabId });
-      } catch {
-        // The tab may have been closed while printing.
-      }
+      try { await chrome.debugger.detach({ tabId }); } catch { /* tab closed */ }
     }
   }
 }
 
 async function clipScreenshot() {
   clearStatus();
-  if (!tokenInput.value.trim()) {
-    setStatus("请先在 Foxnest 设置中复制连接令牌", false);
-    return;
-  }
   try {
-    await saveConfigQuiet();
-    const response = await chrome.runtime.sendMessage({
-      type: "foxnest-start-selection",
-      endpoint: config.endpoint,
-      token: config.token,
-    });
+    const response = await chrome.runtime.sendMessage({ type: "foxnest-start-selection" });
     if (!response || !response.ok) {
       setStatus(`启动失败：${(response && response.error) || "未知错误"}`, false);
       return;
@@ -266,73 +223,21 @@ async function clipScreenshot() {
   }
 }
 
-function showSelectionResult(result) {
-  if (!result || typeof result.message !== "string") return;
-  setStatus(result.message, Boolean(result.ok));
-}
-
 chrome.runtime.onMessage.addListener((message) => {
   if (message && message.type === "foxnest-selection-result") {
-    showSelectionResult(message);
+    if (typeof message.message === "string") setStatus(message.message, Boolean(message.ok));
   }
 });
 
-async function saveConfig() {
-  config = {
-    endpoint: endpointInput.value.trim() || DEFAULT_ENDPOINT,
-    token: tokenInput.value.trim(),
-  };
-  await chrome.storage.local.set(config);
-  endpointInput.value = config.endpoint;
-  tokenInput.value = config.token;
-  setStatus("配置已保存", true);
-}
-
-async function testConnection() {
-  clearStatus();
-  await saveConfigQuiet();
-  const response = await chrome.runtime.sendMessage({
-    type: "foxnest-health",
-    endpoint: config.endpoint,
-    token: config.token,
-  });
-  if (response && response.ok) {
-    setStatus("连接成功，可以开始剪藏", true);
-  } else {
-    setStatus(`连接失败：${(response && response.error) || "请确认 Foxnest 已开启桥接"}`, false);
-  }
-}
-
-async function saveConfigQuiet() {
-  config = {
-    endpoint: endpointInput.value.trim() || DEFAULT_ENDPOINT,
-    token: tokenInput.value.trim(),
-  };
-  await chrome.storage.local.set(config);
-}
-
 async function clip(mode) {
   clearStatus();
-  if (!tokenInput.value.trim()) {
-    setStatus("请先在 Foxnest 设置中复制连接令牌", false);
-    return;
-  }
   setBusy(true);
   try {
-    await saveConfigQuiet();
     const page = await collectActiveTab(mode);
     const payload = buildPayload(page);
-    const response = await chrome.runtime.sendMessage({
-      type: "foxnest-clip",
-      endpoint: config.endpoint,
-      token: config.token,
-      payload,
-    });
-    if (response && response.ok) {
-      setStatus("已发送到 Foxnest，去「收藏」页查看", true);
-    } else {
-      setStatus(`发送失败：${(response && response.error) || "未知错误"}`, false);
-    }
+    const response = await chrome.runtime.sendMessage({ type: "foxnest-clip", payload });
+    if (response && response.ok) setStatus("已保存到 Foxnest，去「收藏」页查看", true);
+    else setStatus(`保存失败：${(response && response.error) || "未知错误"}`, false);
   } catch (error) {
     setStatus((error && error.message) || String(error), false);
   } finally {
@@ -342,39 +247,25 @@ async function clip(mode) {
 
 async function clipPdf() {
   clearStatus();
-  if (!tokenInput.value.trim()) {
-    setStatus("请先在 Foxnest 设置中复制连接令牌", false);
-    return;
-  }
   setBusy(true);
   try {
-    await saveConfigQuiet();
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id) throw new Error("没有可用的浏览器标签页");
     if (/^chrome:/.test(tab.url || "")) throw new Error("浏览器内部页面不支持导出 PDF");
-
     const page = await collectActiveTab("page");
     setStatus("正在生成 PDF…", true);
     const dataBase64 = await printPageToPdf(tab.id);
-    setStatus("正在上传到 Foxnest…", true);
+    setStatus("正在保存到 Foxnest…", true);
     const response = await chrome.runtime.sendMessage({
       type: "foxnest-pdf",
-      endpoint: config.endpoint,
-      token: config.token,
       dataBase64,
       payload: {
-        title: page.title.slice(0, 200),
-        url: page.url,
-        summary: page.summary,
-        tags: ["Chrome 剪藏", "PDF"],
-        source: "chrome",
+        title: page.title.slice(0, 200), url: page.url, summary: page.summary,
+        tags: ["Chrome 剪藏", "PDF"], source: "chrome",
       },
     });
-    if (response && response.ok) {
-      setStatus("PDF 已保存到 Foxnest，断网也可查看", true);
-    } else {
-      setStatus(`保存失败：${(response && response.error) || "未知错误"}`, false);
-    }
+    if (response && response.ok) setStatus("PDF 已保存到 Foxnest，断网也可查看", true);
+    else setStatus(`保存失败：${(response && response.error) || "未知错误"}`, false);
   } catch (error) {
     setStatus((error && error.message) || String(error), false);
   } finally {
@@ -384,38 +275,24 @@ async function clipPdf() {
 
 async function clipSnapshot() {
   clearStatus();
-  if (!tokenInput.value.trim()) {
-    setStatus("请先在 Foxnest 设置中复制连接令牌", false);
-    return;
-  }
   setBusy(true);
   try {
-    await saveConfigQuiet();
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.id) throw new Error("没有可用的浏览器标签页");
     if (/^chrome:/.test(tab.url || "")) throw new Error("浏览器内部页面不支持正文快照");
-
     setStatus("正在提取正文并内嵌图片…", true);
     const page = await collectSnapshot(tab.id);
-    setStatus("正在上传到 Foxnest…", true);
+    setStatus("正在保存到 Foxnest…", true);
     const response = await chrome.runtime.sendMessage({
       type: "foxnest-html",
-      endpoint: config.endpoint,
-      token: config.token,
       html: page.html,
       payload: {
-        title: page.title.slice(0, 200),
-        url: page.url,
-        summary: page.summary,
-        tags: ["Chrome 剪藏", "正文快照"],
-        source: "chrome",
+        title: page.title.slice(0, 200), url: page.url, summary: page.summary,
+        tags: ["Chrome 剪藏", "正文快照"], source: "chrome",
       },
     });
-    if (response && response.ok) {
-      setStatus("正文快照已保存，断网也可阅读", true);
-    } else {
-      setStatus(`保存失败：${(response && response.error) || "未知错误"}`, false);
-    }
+    if (response && response.ok) setStatus("正文快照已保存，断网也可阅读", true);
+    else setStatus(`保存失败：${(response && response.error) || "未知错误"}`, false);
   } catch (error) {
     setStatus((error && error.message) || String(error), false);
   } finally {
@@ -423,12 +300,6 @@ async function clipSnapshot() {
   }
 }
 
-document.getElementById("save").addEventListener("click", () => {
-  void saveConfig();
-});
-document.getElementById("test").addEventListener("click", () => {
-  void testConnection();
-});
 actionButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const mode = button.dataset.mode;
@@ -439,17 +310,11 @@ actionButtons.forEach((button) => {
   });
 });
 
-void chrome.storage.local
-  .get({ endpoint: DEFAULT_ENDPOINT, token: "", foxnestSelectionResult: null })
-  .then((items) => {
-    config = {
-      endpoint: items.endpoint || DEFAULT_ENDPOINT,
-      token: items.token || "",
-    };
-    endpointInput.value = config.endpoint;
-    tokenInput.value = config.token;
-    if (items.foxnestSelectionResult) {
-      showSelectionResult(items.foxnestSelectionResult);
-      void chrome.storage.local.remove("foxnestSelectionResult");
-    }
-  });
+// Probe the native host on open so users see a clear message if it is missing.
+void chrome.runtime.sendMessage({ type: "foxnest-health" }).then((response) => {
+  if (!response || !response.ok) {
+    setStatus(response?.error || "未连接 Foxnest 桌面端，请先在设置里安装浏览器剪藏", false);
+  }
+}).catch(() => {
+  setStatus("未连接 Foxnest 桌面端，请先在设置里安装浏览器剪藏", false);
+});

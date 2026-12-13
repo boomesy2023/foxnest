@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bookmark, Copy, Download, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
+import { Bookmark, Copy, Download, Globe, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
-import { getTranslationApiKey, isTauri } from "../../lib/db";
+import {
+  getTranslationApiKey,
+  installNativeClipHost,
+  isTauri,
+  nativeClipHostStatus,
+  type NativeHostInstallResult,
+} from "../../lib/db";
 import {
   countCleanableArticles,
   getStorageStats,
@@ -105,6 +111,10 @@ export function SettingsPanel() {
   const desktopApp = !browserMode && !mobileDevice;
   const [apkRelease, setApkRelease] = useState<{ version: string; url: string; size: number } | null>(null);
   const [bookmarkletCopied, setBookmarkletCopied] = useState(false);
+  const [nativeHostInstalled, setNativeHostInstalled] = useState(false);
+  const [nativeHostBusy, setNativeHostBusy] = useState(false);
+  const [nativeHostResult, setNativeHostResult] = useState<NativeHostInstallResult | null>(null);
+  const [nativeHostError, setNativeHostError] = useState("");
   const [stats, setStats] = useState<StorageStats | null>(null);
   const [statsError, setStatsError] = useState("");
   const [cleanable, setCleanable] = useState<number | null>(null);
@@ -152,6 +162,11 @@ export function SettingsPanel() {
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
     return () => window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
   }, []);
+
+  useEffect(() => {
+    if (!desktopApp) return;
+    void nativeClipHostStatus().then(setNativeHostInstalled).catch(() => undefined);
+  }, [desktopApp]);
 
   useEffect(() => {
     setBaseUrl(settings.translationBaseUrl);
@@ -218,6 +233,28 @@ export function SettingsPanel() {
       await loadStorage();
     } finally {
       setImporting(false);
+    }
+  };
+
+  const installBrowserClip = async () => {
+    setNativeHostBusy(true);
+    setNativeHostError("");
+    try {
+      const result = await installNativeClipHost();
+      setNativeHostResult(result);
+      setNativeHostInstalled(true);
+    } catch (error) {
+      setNativeHostError(error instanceof Error ? error.message : "安装失败");
+    } finally {
+      setNativeHostBusy(false);
+    }
+  };
+
+  const copyExtensionPath = async (path: string) => {
+    try {
+      await navigator.clipboard.writeText(path);
+    } catch {
+      // Clipboard access can be denied; the path is still selectable.
     }
   };
 
@@ -381,6 +418,43 @@ export function SettingsPanel() {
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
                   拖拽不生效时，复制脚本后手动新建书签并粘贴到地址栏。首次点击时浏览器会询问是否打开 Foxnest，允许即可。
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {desktopApp && (
+          <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 text-[var(--accent)]"><Globe size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-medium">浏览器插件剪藏</h2>
+                  <Button size="sm" variant={nativeHostInstalled ? "ghost" : "primary"} disabled={nativeHostBusy} onClick={() => void installBrowserClip()}>
+                    {nativeHostBusy ? "安装中…" : nativeHostInstalled ? "重新安装" : "安装浏览器剪藏"}
+                  </Button>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  插件通过 Chrome 原生消息直连桌面端，点一下即可剪藏链接、选中文字、截图、PDF 与正文快照，无需令牌、无需常驻服务。安装只需一次。
+                </p>
+                {nativeHostInstalled && !nativeHostResult && (
+                  <p className="mt-2 text-[11px] text-[var(--status-success, #16a34a)]">主机已注册。若还未加载插件，可点「重新安装」查看步骤。</p>
+                )}
+                {nativeHostResult && (
+                  <div className="mt-3 space-y-2 rounded-md border border-[var(--border)] p-3">
+                    <p className="text-xs leading-relaxed">{nativeHostResult.instructions}</p>
+                    <div className="flex items-start gap-2">
+                      <code className="min-w-0 flex-1 break-all text-[11px] leading-relaxed text-[var(--muted)]">{nativeHostResult.extension_dir}</code>
+                      <Button size="sm" variant="ghost" onClick={() => void copyExtensionPath(nativeHostResult.extension_dir)}>
+                        <Copy size={12} />复制路径
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {nativeHostError && <p className="mt-2 text-xs leading-relaxed text-red-600">{nativeHostError}</p>}
+                <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
+                  安装后请完全退出并重新打开 Chrome，插件才会读到新注册的主机。
                 </p>
               </div>
             </div>

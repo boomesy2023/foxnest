@@ -99,6 +99,17 @@ export default function App() {
     };
   }, [searchActive, searchTerm]);
 
+  // The Native Messaging host writes clippings straight to SQLite even while
+  // this window is in the background. Poll lightly so they appear without a
+  // reload; no-op on the web build where there is no host.
+  useEffect(() => {
+    if (!isTauri()) return;
+    const timer = window.setInterval(() => {
+      void useAppStore.getState().syncClippings();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const start = async () => {

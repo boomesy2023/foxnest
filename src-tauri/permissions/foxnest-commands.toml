@@ -25,6 +25,8 @@ commands.allow = [
   "install_android_update",
   "delete_clipping_file",
   "open_clipping_file",
+  "install_native_host",
+  "native_host_status",
 ]
 
 [[permission]]
