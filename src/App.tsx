@@ -14,7 +14,6 @@ import { FavoritesView } from "./features/favorites/FavoritesView";
 import { ClippingEditor } from "./features/clippings/ClippingEditor";
 import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCapture";
 import { clippingFromDeepLink, parseClipDeepLink } from "./features/clippings/deepLink";
-import { subscribeBridgeClip } from "./lib/clipBridge";
 import { isTauri } from "./lib/db";
 
 /** Save every valid `foxnest://clip` link and show the clippings. */
@@ -177,23 +176,6 @@ export default function App() {
     return () => {
       cancelled = true;
       listener?.unregister();
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let unlisten: (() => void) | null = null;
-    void subscribeBridgeClip((clipping) => {
-      void useAppStore.getState().addClipping(clipping);
-      useAppStore.getState().setPage("favorites");
-      useAppStore.getState().setFavoriteTab("clippings");
-    }).then((handle) => {
-      if (cancelled) handle?.();
-      else unlisten = handle;
-    });
-    return () => {
-      cancelled = true;
-      unlisten?.();
     };
   }, []);
 

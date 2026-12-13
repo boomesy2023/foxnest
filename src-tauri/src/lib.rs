@@ -6,7 +6,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 mod android_updates;
-mod clip_bridge;
+mod clipping_files;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -764,11 +764,8 @@ pub fn run() {
             android_updates::get_update_platform_info,
             android_updates::check_android_update,
             android_updates::install_android_update,
-            clip_bridge::get_clip_bridge_status,
-            clip_bridge::start_clip_bridge,
-            clip_bridge::stop_clip_bridge,
-            clip_bridge::delete_clipping_file,
-            clip_bridge::open_clipping_file
+            clipping_files::delete_clipping_file,
+            clipping_files::open_clipping_file
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

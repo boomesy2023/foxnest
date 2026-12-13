@@ -12,7 +12,7 @@ import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
 import { parseBackup, restoreBackup } from "../features/settings/backup";
 import { makeId } from "../lib/utils";
 import { closeVerificationWindow, deleteTranslationApiKey, isFeedVerified, openVerificationWindow, saveTranslationApiKey } from "../lib/db";
-import { deleteClippingFile } from "../lib/clipBridge";
+import { deleteClippingFile } from "../lib/clippingFiles";
 
 // Guard against overlapping refreshes. Two concurrent fetches of the same feed
 // both see "no existing article" before either inserts, producing duplicates.
