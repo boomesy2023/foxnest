@@ -130,7 +130,12 @@ export function SettingsPanel() {
       .then((r) => (r.ok ? (r.json() as Promise<{ version?: string; url?: string; size?: number }>) : null))
       .then((data) => {
         if (!cancelled && data?.version && data.url) {
-          setApkRelease({ version: data.version, url: data.url, size: data.size ?? 0 });
+          // Download from this same origin: the APK ships in /downloads of the
+          // published site and is served with the session cookie. The manifest
+          // still carries the absolute CDN URL for the Android in-app updater.
+          const fileName = data.url.split("/").pop() || "";
+          const downloadUrl = fileName ? `/downloads/${fileName}` : data.url;
+          setApkRelease({ version: data.version, url: downloadUrl, size: data.size ?? 0 });
         }
       })
       .catch(() => undefined);
