@@ -1,17 +1,24 @@
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewWindow, ipc::Channel};
 
+#[cfg(target_os = "android")]
 const UPDATE_MANIFEST_URL: &str =
     "https://foxnest-vwo5bgkvtdl.qoder.zone/updates/android-arm64.json";
+#[cfg(target_os = "android")]
 const UPDATE_HOST: &str = "foxnest-vwo5bgkvtdl.qoder.zone";
+#[cfg(target_os = "android")]
 const UPDATE_PUBLIC_KEY: &str = "RWTmNywlLMko4883EpKTiTOx69dMRAMwN04Io60I+9ff/gYv3p0oNOhP";
+#[cfg(target_os = "android")]
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
+#[cfg(target_os = "android")]
 const MAX_APK_BYTES: u64 = 100 * 1024 * 1024;
 
 #[cfg(target_os = "android")]
 static PENDING_UPDATE: std::sync::Mutex<Option<AndroidUpdateManifest>> =
     std::sync::Mutex::new(None);
 
+// Part of the Android command payloads; desktop builds keep the type but never construct it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AndroidUpdateManifest {
@@ -49,6 +56,8 @@ pub struct AndroidInstallResult {
     pub status: String,
 }
 
+// Channel event type still appears in Android command signatures on desktop builds.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "event", content = "data", rename_all = "camelCase")]
 pub enum AndroidUpdateEvent {

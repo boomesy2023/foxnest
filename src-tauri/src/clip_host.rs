@@ -184,7 +184,7 @@ fn insert_clipping(payload: &ClipPayload) -> Result<String, String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("无法创建数据目录：{e}"))?;
     }
-    let mut conn = rusqlite::Connection::open(&path)
+    let conn = rusqlite::Connection::open(&path)
         .map_err(|e| format!("无法打开数据库：{e}"))?;
     // Wait for the main app if it holds a short write lock.
     let _ = conn.busy_timeout(std::time::Duration::from_secs(5));
