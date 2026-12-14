@@ -23,14 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# Cargo temp directories and build-time scratch files
-targetUXDUpy/
-target0J4wbn/
+# Cargo build directory and build-time scratch files
 target/
 _tmp_*
 
 # Release APK is published to the website, not tracked in git
 public/downloads/
-
-# Workspace lock lives at the repository root; this is a pre-workspace leftover
-src-tauri/Cargo.lock

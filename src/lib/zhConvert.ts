@@ -8,15 +8,6 @@ import { Converter } from "opencc-js/t2cn";
  */
 const toSimplified = Converter({ from: "tw", to: "cn" });
 
-/**
- * Normalize text for internal comparisons (clustering, anchors, labels).
- * Always simplified regardless of the display setting, so a Traditional
- * Chinese source can match the same story from a Simplified Chinese source.
- */
-export function simplifyText(text: string | null | undefined): string {
-  return text ? toSimplified(text) : "";
-}
-
 export function displayText(text: string | null | undefined, convert: boolean): string {
   if (!text) return "";
   return convert ? toSimplified(text) : text;
