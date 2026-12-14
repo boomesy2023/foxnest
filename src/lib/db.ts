@@ -174,28 +174,12 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
       created_at INTEGER NOT NULL
     )`,
     "CREATE INDEX IF NOT EXISTS idx_clippings_created ON clippings(created_at DESC)",
-    `CREATE TABLE IF NOT EXISTS topics (
-      id TEXT PRIMARY KEY,
-      label TEXT NOT NULL,
-      representative_title TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL,
-      is_manual INTEGER NOT NULL DEFAULT 0
-    )`,
-    `CREATE TABLE IF NOT EXISTS topic_articles (
-      topic_id TEXT NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
-      article_id TEXT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
-      added_at INTEGER NOT NULL,
-      PRIMARY KEY (topic_id, article_id)
-    )`,
     `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )`,
     "UPDATE articles SET entities = '[]' WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key = 'entityExtractorVersion' AND value = '2')",
     "INSERT INTO settings (key, value) VALUES ('entityExtractorVersion', '2') ON CONFLICT(key) DO UPDATE SET value = '2'",
-    "DELETE FROM topic_articles WHERE topic_id IN (SELECT id FROM topics WHERE is_manual = 0)",
-    "DELETE FROM topics WHERE is_manual = 0",
     ...missingFeedColumns.map((column) => `ALTER TABLE feeds ADD COLUMN ${column}`),
     ...missingColumns.map((column) => `ALTER TABLE articles ADD COLUMN ${column}`),
     "DELETE FROM articles WHERE fingerprint = ''",
@@ -203,7 +187,6 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
        WHERE id NOT IN (
            SELECT MIN(id) FROM articles GROUP BY fingerprint
          )`,
-    "DELETE FROM topic_articles WHERE article_id NOT IN (SELECT id FROM articles)",
     "DELETE FROM notes WHERE article_id NOT IN (SELECT id FROM articles)",
     "DROP INDEX IF EXISTS idx_articles_fingerprint",
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_articles_fingerprint

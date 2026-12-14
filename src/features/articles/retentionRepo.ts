@@ -3,19 +3,12 @@ import { getDb } from "../../lib/db";
 const DAY_MS = 86_400_000;
 
 /**
- * Articles considered disposable: read, unstarred, note-free and outside any
- * manual topic. Automatic topics are rebuilt from scratch, so their members
- * need no protection.
+ * Articles considered disposable: read, unstarred and note-free.
  */
 const DISPOSABLE = `
   is_read = 1
   AND is_starred = 0
   AND id NOT IN (SELECT article_id FROM notes)
-  AND id NOT IN (
-    SELECT ta.article_id FROM topic_articles ta
-    JOIN topics t ON t.id = ta.topic_id
-    WHERE t.is_manual = 1
-  )
 `;
 
 /** retentionDays <= 0 means "no age limit" (manual cleanup of everything disposable). */
@@ -90,7 +83,6 @@ export async function cleanupArticles(retentionDays: number): Promise<number> {
   if (removable === 0) return 0;
   const { where, params } = disposableFilter(retentionDays);
   await db.execute(`DELETE FROM articles WHERE ${where}`, params);
-  await db.execute("DELETE FROM topic_articles WHERE article_id NOT IN (SELECT id FROM articles)");
   await db.execute("DELETE FROM notes WHERE article_id NOT IN (SELECT id FROM articles)");
   return removable;
 }

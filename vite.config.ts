@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: "Foxnest",
         short_name: "Foxnest",
-        description: "本地优先的 RSS 阅读器，支持话题归集、划词笔记与离线翻译。",
+        description: "本地优先的 RSS / 播客阅读器，支持全文阅读、划词笔记、网页剪藏与离线翻译。",
         lang: "zh-CN",
         start_url: "/",
         scope: "/",

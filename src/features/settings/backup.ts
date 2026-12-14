@@ -6,11 +6,6 @@ const BACKUP_FORMAT = "foxnest-backup";
 const BACKUP_VERSION = 1;
 const BACKUP_FILTERS = [{ name: "JSON", extensions: ["json"] }];
 
-interface TopicLinkRow {
-  topic_id: string;
-  article_id: string;
-}
-
 type Row = Record<string, unknown>;
 
 export interface BackupPayload {
@@ -21,7 +16,6 @@ export interface BackupPayload {
   articles: Row[];
   notes: Row[];
   clippings: Row[];
-  manualTopics: (Row & { articleIds: string[] })[];
   settings: Row;
 }
 
@@ -30,7 +24,6 @@ export interface RestoreSummary {
   articles: number;
   notes: number;
   clippings: number;
-  topics: number;
 }
 
 /**
@@ -39,7 +32,7 @@ export interface RestoreSummary {
  */
 export async function exportBackupJson(): Promise<string> {
   const db = await getDb();
-  const [feeds, articles, notes, clippings, topics, links, settingRows] = await Promise.all([
+  const [feeds, articles, notes, clippings, settingRows] = await Promise.all([
     db.select<unknown[]>(
       `SELECT id, title, url, kind, folder, api_base, last_fetched_at, last_error,
               collapsed_in_list, created_at
@@ -48,20 +41,10 @@ export async function exportBackupJson(): Promise<string> {
     db.select<unknown[]>("SELECT * FROM articles"),
     db.select<unknown[]>("SELECT * FROM notes"),
     db.select<unknown[]>("SELECT * FROM clippings"),
-    db.select<Record<string, unknown>[]>("SELECT * FROM topics WHERE is_manual = 1"),
-    db.select<TopicLinkRow[]>("SELECT topic_id, article_id FROM topic_articles"),
     // Raw rows, so playback progress and other internal keys travel too.
     db.select<{ key: string; value: string }[]>("SELECT key, value FROM settings"),
   ]);
 
-  const linksByTopic = new Map<string, string[]>();
-  for (const link of links) {
-    linksByTopic.set(link.topic_id, [...(linksByTopic.get(link.topic_id) ?? []), link.article_id]);
-  }
-  const manualTopics = topics.map((topic) => ({
-    ...topic,
-    articleIds: linksByTopic.get(String(topic.id)) ?? [],
-  }));
   const settings = Object.fromEntries(settingRows.map((row) => [row.key, row.value]));
 
   return JSON.stringify(
@@ -73,7 +56,6 @@ export async function exportBackupJson(): Promise<string> {
       articles,
       notes,
       clippings,
-      manualTopics,
       settings,
     },
     null,
@@ -156,10 +138,6 @@ export function parseBackup(text: string): BackupPayload {
     articles: asArray(raw.articles),
     notes: asArray(raw.notes),
     clippings: asArray(raw.clippings),
-    manualTopics: asArray(raw.manualTopics).map((topic) => ({
-      ...topic,
-      articleIds: asArray(topic.articleIds).map((id) => String(id)),
-    })),
     settings: (raw.settings && typeof raw.settings === "object" ? raw.settings : {}) as Row,
   };
 }
@@ -186,7 +164,7 @@ function num(value: unknown, fallback = 0): number {
  */
 export async function restoreBackup(payload: BackupPayload): Promise<RestoreSummary> {
   const db = await getDb();
-  const summary: RestoreSummary = { feeds: 0, articles: 0, notes: 0, clippings: 0, topics: 0 };
+  const summary: RestoreSummary = { feeds: 0, articles: 0, notes: 0, clippings: 0 };
 
   for (const feed of payload.feeds) {
     const id = text(feed.id);
@@ -309,33 +287,6 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
       ],
     );
     summary.clippings += 1;
-  }
-
-  for (const topic of payload.manualTopics) {
-    const id = text(topic.id);
-    if (!id) continue;
-    await db.execute(
-      `INSERT INTO topics (id, label, representative_title, created_at, updated_at, is_manual)
-       VALUES (?, ?, ?, ?, ?, 1)
-       ON CONFLICT(id) DO UPDATE SET
-         label = excluded.label, representative_title = excluded.representative_title,
-         created_at = excluded.created_at, updated_at = excluded.updated_at, is_manual = 1`,
-      [
-        id,
-        text(topic.label),
-        text(topic.representative_title),
-        num(topic.created_at),
-        num(topic.updated_at),
-      ],
-    );
-    for (const articleId of topic.articleIds) {
-      if (!articleIds.has(articleId)) continue;
-      await db.execute(
-        "INSERT OR IGNORE INTO topic_articles (topic_id, article_id, added_at) VALUES (?, ?, ?)",
-        [id, articleId, num(topic.updated_at)],
-      );
-    }
-    summary.topics += 1;
   }
 
   for (const [key, value] of Object.entries(payload.settings)) {
