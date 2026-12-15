@@ -12,18 +12,18 @@ export interface RecommendedFeed {
 }
 
 /**
- * Sources are tried in order. The GitHub contents API reads the file on main
- * directly, so a merged change reaches installed apps on next launch without a
- * new build or site republish. The remaining sources are fallbacks for when
- * GitHub is unreachable or rate-limited.
+ * Sources are tried in order. The WorkBuddy-hosted copy is first: it is the
+ * fast, reliable distribution channel in mainland China (~1s) and is refreshed
+ * from the GitHub source whenever a maintainer republishes the site. GitHub is
+ * a fallback for when the hosted copy is stale, jsDelivr a last resort.
  */
 const REMOTE_SOURCES = {
+  workbuddy:
+    "https://foxnest-reader.app.workbuddy.host/recommendedFeeds.json?sharecode=J47IRRWZLB",
   githubApi:
     "https://api.github.com/repos/boomesy2023/foxnest/contents/src/data/recommendedFeeds.json",
   jsDelivr:
     "https://cdn.jsdelivr.net/gh/boomesy2023/foxnest@main/src/data/recommendedFeeds.json",
-  workbuddy:
-    "https://foxnest-reader.app.workbuddy.host/recommendedFeeds.json?sharecode=J47IRRWZLB",
 } as const;
 
 function parseRecommendedFeeds(value: unknown): RecommendedFeed[] | null {
@@ -81,7 +81,15 @@ async function fetchJson(url: string, timeoutSecs: number): Promise<unknown | nu
 
 /** Fetch the remote list. Returns null on any network/validation error so the caller keeps its fallback. */
 export async function fetchRemoteRecommendedFeeds(): Promise<RecommendedFeed[] | null> {
-  // 1. GitHub contents API — reads main directly, no build or site republish needed.
+  // 1. WorkBuddy-hosted copy — fast and reliable in mainland China. A maintainer
+  // republishes the site after merging a GitHub change to refresh this copy.
+  const hostedPayload = await fetchJson(REMOTE_SOURCES.workbuddy, 12);
+  if (hostedPayload) {
+    const feeds = parseRecommendedFeeds(hostedPayload);
+    if (feeds) return feeds;
+  }
+
+  // 2. GitHub contents API — reads main directly, catches stale hosted copies.
   const apiPayload = await fetchJson(REMOTE_SOURCES.githubApi, 12);
   if (apiPayload && typeof apiPayload === "object" && "content" in apiPayload) {
     const content = (apiPayload as { content?: unknown }).content;
@@ -95,17 +103,10 @@ export async function fetchRemoteRecommendedFeeds(): Promise<RecommendedFeed[] |
     }
   }
 
-  // 2. jsDelivr mirror — may lag behind GitHub due to CDN caching.
-  const cdnPayload = await fetchJson(REMOTE_SOURCES.jsDelivr, 20);
+  // 3. jsDelivr mirror — last resort; slow in mainland China, short timeout.
+  const cdnPayload = await fetchJson(REMOTE_SOURCES.jsDelivr, 8);
   if (cdnPayload) {
     const feeds = parseRecommendedFeeds(cdnPayload);
-    if (feeds) return feeds;
-  }
-
-  // 3. Previously published WorkBuddy copy.
-  const hostedPayload = await fetchJson(REMOTE_SOURCES.workbuddy, 12);
-  if (hostedPayload) {
-    const feeds = parseRecommendedFeeds(hostedPayload);
     if (feeds) return feeds;
   }
 

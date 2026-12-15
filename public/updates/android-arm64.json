@@ -1,10 +1,10 @@
 {
-  "version": "0.1.17",
-  "versionCode": 1017,
-  "notes": "推荐订阅源扩充至 49 个并改为 GitHub 仓库可维护的 JSON 清单；新增订阅源动态更新，发现好源改 JSON 即可生效，无需重装应用。",
-  "pubDate": "2026-12-15T06:58:09Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.17-android-arm64.apk?sharecode=J47IRRWZLB",
+  "version": "0.1.18",
+  "versionCode": 1018,
+  "notes": "推荐源分发改为 WorkBuddy 站点优先，境内拉取更快更稳；GitHub 作为维护源与兜底。",
+  "pubDate": "2026-12-15T07:25:27Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.18-android-arm64.apk?sharecode=J47IRRWZLB",
   "size": 14442367,
-  "sha256": "a03e6756c5373adf56380622c6013b4252d02986c616d20c7c97a7a7bea579e3",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko415jS6bnmikWK2auo1lfF+69m3cxBxsT2Nz9sOT4WQ4KegYEZ23h8pikcosDS3TKbY8DlcjFKfSwGQ4cA9SheQ4=\ntrusted comment: timestamp:1797317815\tfile:foxnest-0.1.17-android-arm64.apk\tversion:0.1.17\nHZaINr8l87irCqqfm1bX6nLw3rG+Qd2jtfEip+jfJ4JfZJZJj+Xa5YXHgOVVwARXeHq8ZrT+kEHL4cQfTVnhAQ==\n"
+  "sha256": "4b884ca669a2519676c6ff751d343b2193f62e5d2c79024dcbabb28e3979f0b7",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4x7A4X7HJ0D6p6OLtAc7wI1tcuNHmgaEmXfLW/K3lXQBfIoBWqT+Ik2G5HGQxqR6yc4dnoQEVcVNR1chHzUWjQY=\ntrusted comment: timestamp:1797319514\tfile:foxnest-0.1.18-android-arm64.apk\tversion:0.1.18\nmuhcMRlOwN7f1znh8Ybk5f4AliurPCLcMah4aL1YlT2eK/zO0f7Iyy5v6XZX/cCXyYCqEhL9wVuDTaNFfWDFAQ==\n"
 }
