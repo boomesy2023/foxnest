@@ -1,10 +1,10 @@
 {
-  "version": "0.1.14",
-  "versionCode": 1014,
-  "notes": "订阅源新增“列表中折叠”配置，可按需收起高频更新的内容。\n文章列表移除话题集合行，改为按订阅源折叠和展开。",
-  "pubDate": "2026-12-09T01:09:57Z",
-  "url": "https://foxnest-vwo5bgkvtdl.qoder.zone/downloads/foxnest-0.1.14-android-arm64.apk",
-  "size": 14450503,
-  "sha256": "930841ca68147e6b179912e006af9e4aff9c180f904e629c271b1f57959eb725",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4z7Fo4bAWcClPNtUbxTor1SbR9ZPIsxfpuhHbnLOYrj3YLtNtbwvnOf6x4BRhzBO8WiSkpK0KVYxXZ87KlmRRgA=\ntrusted comment: timestamp:1796778579\tfile:foxnest-0.1.14-android-arm64.apk\tversion:0.1.14\nUEC47wKaLreGg9gsLNXuWYKB6Pk+lab3d112z0FmerMjfTcgWAmCwD1f6LCkgZtyFOqA6enrUbx2Ac/zRs9zBQ==\n"
+  "version": "0.1.15",
+  "versionCode": 1015,
+  "notes": "修复 Android 系统分享剪藏的图片/视频无法预览与打开；播放播客时按需申请通知权限，恢复通知栏播控。",
+  "pubDate": "2026-12-15T01:53:05Z",
+  "url": "https://foxnest-vwo5bgkvtdl.qoder.zone/downloads/foxnest-0.1.15-android-arm64.apk",
+  "size": 14438271,
+  "sha256": "53f2dba38cf8721ba536c18736e75467e463b1303719bc85c9b764c2c3db41ea",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4yessl4ocXOclx8h6M+iLyKS0tg+C85v2QYAy1f1daZUt6IuxqaYJmdzp/bnFTOZTYav+4/aEu1ypv9GqZRrPwk=\ntrusted comment: timestamp:1797299567\tfile:foxnest-0.1.15-android-arm64.apk\tversion:0.1.15\nJE5QgTu+phXfJxh48LqrORSvqRJLnA0c2QZyyjwwwj2oXINjbSiOh9tQz8yNBNYNWBSvas8Vh1UXIwziby2mBA==\n"
 }
