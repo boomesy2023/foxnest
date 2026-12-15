@@ -6,26 +6,8 @@ import { Input } from "../../shared/ui/Input";
 import { isTauri } from "../../lib/db";
 import { cn } from "../../lib/cn";
 import type { Feed } from "../../types";
-import recommendedFeedData from "../../data/recommendedFeeds.json";
+import { FEED_CATEGORIES, type FeedCategory, type RecommendedFeed } from "../../features/feeds/recommendedFeeds";
 import { pickOpmlFile, saveOpmlFile } from "./opmlFile";
-
-const FEED_CATEGORIES = ["科技", "开发", "设计", "科学", "新闻", "播客"] as const;
-type FeedCategory = (typeof FEED_CATEGORIES)[number];
-
-interface RecommendedFeed {
-  title: string;
-  url: string;
-  category: FeedCategory;
-  description: string;
-}
-
-/** 推荐源清单维护在 src/data/recommendedFeeds.json，这里只做分类校验。 */
-const RECOMMENDED_FEEDS: RecommendedFeed[] = recommendedFeedData.map((feed) => {
-  if (!FEED_CATEGORIES.includes(feed.category as FeedCategory)) {
-    throw new Error(`推荐订阅源分类无效：${feed.title}（${feed.category}）`);
-  }
-  return { ...feed, category: feed.category as FeedCategory };
-});
 
 const CATEGORY_ICONS: Record<FeedCategory, typeof Cpu> = {
   科技: Cpu,
@@ -46,6 +28,7 @@ function normalizeFeedUrl(url: string): string {
 
 export function FeedManager() {
   const feeds = useAppStore((s) => s.feeds);
+  const recommendedFeeds = useAppStore((s) => s.recommendedFeeds);
   const busy = useAppStore((s) => s.busy);
   const refreshingFeedId = useAppStore((s) => s.refreshingFeedId);
   const setFeedFolder = useAppStore((s) => s.setFeedFolder);
@@ -355,7 +338,7 @@ export function FeedManager() {
           <div className="divide-y divide-[var(--border)]">
             {FEED_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category];
-              const categoryFeeds = RECOMMENDED_FEEDS.filter((feed) => feed.category === category);
+              const categoryFeeds = recommendedFeeds.filter((feed) => feed.category === category);
               return (
                 <div key={category}>
                   <div className="flex items-center gap-2 bg-[var(--accent-soft)]/25 px-4 py-2 text-[var(--accent)]">

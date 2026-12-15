@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { rmSync } from "node:fs";
+import { copyFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
@@ -39,9 +39,9 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,json,png,svg,wasm,txt}"],
-        // The update manifest must always be fetched fresh; precaching it would
-        // serve stale version info until the service worker itself updates.
-        globIgnores: ["updates/android-arm64.json"],
+        // These must always be fetched fresh; precaching them would serve
+        // stale version info / recommended feeds until the worker updates.
+        globIgnores: ["updates/android-arm64.json", "recommendedFeeds.json"],
         // Without a denylist the SPA navigation fallback answers download link
         // clicks with index.html, corrupting browser APK downloads.
         navigateFallbackDenylist: [/^\/downloads\//, /^\/updates\//],
@@ -60,6 +60,17 @@ export default defineConfig(({ mode }) => ({
       },
       devOptions: { enabled: false },
     }),
+    // Publish the community-maintained source list at the deployed site root
+    // so already-installed apps can refresh it without a new release.
+    {
+      name: "copy-recommended-feeds",
+      closeBundle() {
+        copyFileSync(
+          fileURLToPath(new URL("./src/data/recommendedFeeds.json", import.meta.url)),
+          fileURLToPath(new URL("./dist/recommendedFeeds.json", import.meta.url)),
+        );
+      },
+    },
     // Tauri bundles the whole frontendDist. The APK is only useful on the
     // deployed PWA/site, so strip it from app builds to avoid a 32MB penalty.
     ...(mode === "app"

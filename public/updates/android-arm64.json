@@ -1,10 +1,10 @@
 {
-  "version": "0.1.16",
-  "versionCode": 1016,
-  "notes": "应用内更新源切换至 WorkBuddy 站点；修复 Android 系统分享剪藏图片/视频无法预览与打开；补齐 Android 13+ 通知权限，恢复播客通知栏播控。",
-  "pubDate": "2026-12-15T02:22:50Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.16-android-arm64.apk?sharecode=J47IRRWZLB",
-  "size": 14438271,
-  "sha256": "5d10e90422ca6583c0842853e5fc4eca9f9496f94c915236888694cb1f3fb266",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4+DhMUMkJDaTpl3P23bi/cYNNNbXelDgs6T+yYX3qYUayDDkX63YZ2yhjWVR8weNpdtDkZwbHs35jfQj8H3jkQM=\ntrusted comment: timestamp:1797301364\tfile:foxnest-0.1.16-android-arm64.apk\tversion:0.1.16\nXY8N3894IoRh5aFAvPG9rCDqwrqdPugv3FdglkxTdh9lrDx1USd1x3CcbBFFHURJ3O2c+rso2aWTdYmRSo0CAw==\n"
+  "version": "0.1.17",
+  "versionCode": 1017,
+  "notes": "推荐订阅源扩充至 49 个并改为 GitHub 仓库可维护的 JSON 清单；新增订阅源动态更新，发现好源改 JSON 即可生效，无需重装应用。",
+  "pubDate": "2026-12-15T06:58:09Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.17-android-arm64.apk?sharecode=J47IRRWZLB",
+  "size": 14442367,
+  "sha256": "a03e6756c5373adf56380622c6013b4252d02986c616d20c7c97a7a7bea579e3",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko415jS6bnmikWK2auo1lfF+69m3cxBxsT2Nz9sOT4WQ4KegYEZ23h8pikcosDS3TKbY8DlcjFKfSwGQ4cA9SheQ4=\ntrusted comment: timestamp:1797317815\tfile:foxnest-0.1.17-android-arm64.apk\tversion:0.1.17\nHZaINr8l87irCqqfm1bX6nLw3rG+Qd2jtfEip+jfJ4JfZJZJj+Xa5YXHgOVVwARXeHq8ZrT+kEHL4cQfTVnhAQ==\n"
 }

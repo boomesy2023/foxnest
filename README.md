@@ -97,7 +97,9 @@
 - `category`：只能是「科技、开发、设计、科学、新闻、播客」之一
 - `description`：一行简短说明
 
-提交修改前请确认 JSON 格式合法，例如运行 `python3 -m json.tool src/data/recommendedFeeds.json > /dev/null`。有写权限时可以直接在 GitHub 网页点击编辑该文件，其他贡献者可以 Fork 后提交 Pull Request。若需要新增分类，还要同步修改 `src/features/feeds/FeedManager.tsx` 中的 `FEED_CATEGORIES` 与图标映射。
+提交修改前请确认 JSON 格式合法，例如运行 `python3 -m json.tool src/data/recommendedFeeds.json > /dev/null`。有写权限时可以直接在 GitHub 网页点击编辑该文件，其他贡献者可以 Fork 后提交 Pull Request。若需要新增分类，还要同步修改 `src/features/feeds/recommendedFeeds.ts` 中的 `FEED_CATEGORIES` 与 `FeedManager.tsx` 中的图标映射。
+
+应用启动时先使用打包进去的清单，然后在后台按以下顺序拉取远程清单：GitHub Contents API（直接读取 main 分支上的 `src/data/recommendedFeeds.json`）→ jsDelivr CDN → WorkBuddy 站点。任一来源返回合法清单即覆盖本次会话，全部失败时静默回退到内置清单。因此贡献者把修改合并到 main 后，已安装用户下次启动即可拿到新源，无需重新打包或重新发布站点。
 
 ## 开源协议
 

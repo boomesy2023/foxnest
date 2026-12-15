@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
+import { BUNDLED_RECOMMENDED_FEEDS, fetchRemoteRecommendedFeeds, type RecommendedFeed } from "../features/feeds/recommendedFeeds";
 import { getArticle, listArticles, setArticleRead, setArticleStarred } from "../features/articles/articleRepo";
 import { cleanupArticles } from "../features/articles/retentionRepo";
 import { deleteNote, insertNote, listNotes, updateNote as repoUpdateNote } from "../features/notes/noteRepo";
@@ -51,6 +52,7 @@ interface RefreshReport {
 
 interface AppState {
   feeds: Feed[];
+  recommendedFeeds: RecommendedFeed[];
   articles: Article[];
   notes: NoteWithArticle[];
   clippings: Clipping[];
@@ -68,6 +70,7 @@ interface AppState {
   reports: RefreshReport[];
 
   initialize: () => Promise<void>;
+  loadRecommendedFeeds: () => Promise<void>;
   setPage: (page: Page) => void;
   setFilter: (filter: ArticleFilter) => void;
   selectArticle: (id: string | null) => void;
@@ -108,6 +111,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set, get) => ({
   feeds: [],
+  recommendedFeeds: BUNDLED_RECOMMENDED_FEEDS,
   articles: [],
   notes: [],
   clippings: [],
@@ -152,11 +156,18 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...(cleanedUp > 0 ? { toast: `已按保留策略清理 ${cleanedUp} 篇旧文章` } : {}),
       });
       applyTheme(settings.theme);
+      // Keep startup fast: refresh the recommended list silently in the background.
+      void get().loadRecommendedFeeds();
     } catch (error) {
       set({ toast: `初始化失败：${errorText(error)}` });
     } finally {
       set({ loading: false });
     }
+  },
+
+  loadRecommendedFeeds: async () => {
+    const remote = await fetchRemoteRecommendedFeeds();
+    if (remote && remote.length > 0) set({ recommendedFeeds: remote });
   },
 
   setPage: (page) => {

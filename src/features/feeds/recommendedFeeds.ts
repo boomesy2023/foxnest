@@ -1,0 +1,113 @@
+import bundledRecommendedFeeds from "../../data/recommendedFeeds.json";
+import { fetchUrl } from "../../lib/db";
+
+export const FEED_CATEGORIES = ["科技", "开发", "设计", "科学", "新闻", "播客"] as const;
+export type FeedCategory = (typeof FEED_CATEGORIES)[number];
+
+export interface RecommendedFeed {
+  title: string;
+  url: string;
+  category: FeedCategory;
+  description: string;
+}
+
+/**
+ * Sources are tried in order. The GitHub contents API reads the file on main
+ * directly, so a merged change reaches installed apps on next launch without a
+ * new build or site republish. The remaining sources are fallbacks for when
+ * GitHub is unreachable or rate-limited.
+ */
+const REMOTE_SOURCES = {
+  githubApi:
+    "https://api.github.com/repos/boomesy2023/foxnest/contents/src/data/recommendedFeeds.json",
+  jsDelivr:
+    "https://cdn.jsdelivr.net/gh/boomesy2023/foxnest@main/src/data/recommendedFeeds.json",
+  workbuddy:
+    "https://foxnest-reader.app.workbuddy.host/recommendedFeeds.json?sharecode=J47IRRWZLB",
+} as const;
+
+function parseRecommendedFeeds(value: unknown): RecommendedFeed[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 500) return null;
+
+  const feeds: RecommendedFeed[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "object" || entry === null) return null;
+    const record = entry as Record<string, unknown>;
+    const { title, url, category, description } = record;
+    if (typeof title !== "string" || !title.trim()) return null;
+    if (typeof description !== "string") return null;
+    if (typeof url !== "string" || !url.trim()) return null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    } catch {
+      return null;
+    }
+    if (typeof category !== "string" || !FEED_CATEGORIES.includes(category as FeedCategory)) return null;
+    feeds.push({
+      title: title.trim(),
+      url: url.trim(),
+      category: category as FeedCategory,
+      description: description.trim(),
+    });
+  }
+  return feeds;
+}
+
+/** Always valid: a malformed bundled file should fail loudly at development time. */
+export const BUNDLED_RECOMMENDED_FEEDS: RecommendedFeed[] = (() => {
+  const parsed = parseRecommendedFeeds(bundledRecommendedFeeds);
+  if (!parsed) throw new Error("内置推荐订阅源清单格式无效");
+  return parsed;
+})();
+
+/** Decode the base64 `content` field returned by the GitHub contents API. */
+function decodeBase64Utf8(base64: string): string {
+  const normalized = base64.replace(/\s/g, "");
+  const binary = atob(normalized);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+async function fetchJson(url: string, timeoutSecs: number): Promise<unknown | null> {
+  try {
+    const response = await fetchUrl(url, { Accept: "application/json" }, timeoutSecs);
+    if (response.status !== 200) return null;
+    return JSON.parse(response.body);
+  } catch {
+    return null;
+  }
+}
+
+/** Fetch the remote list. Returns null on any network/validation error so the caller keeps its fallback. */
+export async function fetchRemoteRecommendedFeeds(): Promise<RecommendedFeed[] | null> {
+  // 1. GitHub contents API — reads main directly, no build or site republish needed.
+  const apiPayload = await fetchJson(REMOTE_SOURCES.githubApi, 12);
+  if (apiPayload && typeof apiPayload === "object" && "content" in apiPayload) {
+    const content = (apiPayload as { content?: unknown }).content;
+    if (typeof content === "string") {
+      try {
+        const feeds = parseRecommendedFeeds(JSON.parse(decodeBase64Utf8(content)));
+        if (feeds) return feeds;
+      } catch {
+        // Malformed base64/JSON — fall through to the next source.
+      }
+    }
+  }
+
+  // 2. jsDelivr mirror — may lag behind GitHub due to CDN caching.
+  const cdnPayload = await fetchJson(REMOTE_SOURCES.jsDelivr, 20);
+  if (cdnPayload) {
+    const feeds = parseRecommendedFeeds(cdnPayload);
+    if (feeds) return feeds;
+  }
+
+  // 3. Previously published WorkBuddy copy.
+  const hostedPayload = await fetchJson(REMOTE_SOURCES.workbuddy, 12);
+  if (hostedPayload) {
+    const feeds = parseRecommendedFeeds(hostedPayload);
+    if (feeds) return feeds;
+  }
+
+  return null;
+}
