@@ -39,7 +39,7 @@
 - 文章内嵌播客卡片，正文里的时间戳可直接跳到对应播放位置
 - 收听进度自动保存，下次打开可从上次位置续播
 - 切换页面或文章不中断播放；Android 端切到后台或锁屏后仍可继续播放，通知栏可直接控制
-- 内置 7 个精选播客源：故事FM、随机波动、声东击西、没理想编辑部、今日无事发生、Hard Fork、Planet Money
+- 内置多个精选播客源：故事FM、随机波动、声东击西、看理想圆桌等
 
 ### 划词笔记与翻译
 
@@ -66,7 +66,7 @@
 - 支持 OPML 文件导入与导出，按分组保留订阅层级，自动跳过重复地址
 - 桌面端遇到站点人机验证时，可在内置窗口完成验证后自动抓取
 - 支持部分只提供网页的订阅源，并对早报、标题合集类文章做了排版优化
-- 内置分类推荐源：科技、开发、设计、科学、新闻、播客，一键添加
+- 内置分类推荐源：科技、开发、设计、科学、新闻、播客，一键添加；清单在仓库中开放维护（见下文）
 
 ### 自动刷新
 
@@ -87,6 +87,17 @@
 ## 安装
 
 各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，Android 端也可在应用内检查更新。
+
+## 维护推荐订阅源
+
+推荐源清单保存在 [`src/data/recommendedFeeds.json`](src/data/recommendedFeeds.json)，每条记录包含：
+
+- `title`：应用中显示的名称
+- `url`：RSS / Atom / JSON Feed 订阅地址
+- `category`：只能是「科技、开发、设计、科学、新闻、播客」之一
+- `description`：一行简短说明
+
+提交修改前请确认 JSON 格式合法，例如运行 `python3 -m json.tool src/data/recommendedFeeds.json > /dev/null`。有写权限时可以直接在 GitHub 网页点击编辑该文件，其他贡献者可以 Fork 后提交 Pull Request。若需要新增分类，还要同步修改 `src/features/feeds/FeedManager.tsx` 中的 `FEED_CATEGORIES` 与图标映射。
 
 ## 开源协议
 

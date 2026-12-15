@@ -6,9 +6,11 @@ import { Input } from "../../shared/ui/Input";
 import { isTauri } from "../../lib/db";
 import { cn } from "../../lib/cn";
 import type { Feed } from "../../types";
+import recommendedFeedData from "../../data/recommendedFeeds.json";
 import { pickOpmlFile, saveOpmlFile } from "./opmlFile";
 
-type FeedCategory = "科技" | "开发" | "设计" | "科学" | "新闻" | "播客";
+const FEED_CATEGORIES = ["科技", "开发", "设计", "科学", "新闻", "播客"] as const;
+type FeedCategory = (typeof FEED_CATEGORIES)[number];
 
 interface RecommendedFeed {
   title: string;
@@ -17,31 +19,13 @@ interface RecommendedFeed {
   description: string;
 }
 
-const RECOMMENDED_FEEDS: RecommendedFeed[] = [
-  { title: "少数派", url: "https://sspai.com/feed", category: "科技", description: "高效工作、数字生活与效率工具的中文评测和教程。" },
-  { title: "36氪", url: "https://www.36kr.com/feed", category: "科技", description: "关注科技创业、商业趋势、产品与投资动态。" },
-  { title: "极客公园", url: "https://www.geekpark.net/rss", category: "科技", description: "报道科技创新、明星产品与商业变化。" },
-  { title: "爱范儿", url: "https://www.ifanr.com/feed", category: "科技", description: "消费科技、数字产品与未来生活方式报道。" },
-  { title: "The Verge", url: "https://www.theverge.com/rss/index.xml", category: "科技", description: "科技、科学、娱乐与文化的交叉报道。" },
-  { title: "GitHub Blog", url: "https://github.blog/feed/", category: "开发", description: "GitHub 官方博客：开源、开发者工具与平台更新。" },
-  { title: "CSS-Tricks", url: "https://css-tricks.com/feed/", category: "开发", description: "CSS、前端开发和现代 Web 实用技巧。" },
-  { title: "web.dev", url: "https://web.dev/feed.xml", category: "开发", description: "Google Web 平台团队的 Web 标准、性能与最佳实践。" },
-  { title: "React Blog", url: "https://react.dev/rss.xml", category: "开发", description: "React 官方版本、功能与生态动态。" },
-  { title: "Smashing Magazine", url: "https://www.smashingmagazine.com/feed", category: "设计", description: "Web 设计、前端开发、UX 与可访问性深度文章。" },
-  { title: "A List Apart", url: "https://alistapart.com/main/feed/", category: "设计", description: "探索 Web 标准、设计与内容策略。" },
-  { title: "NASA News", url: "https://www.nasa.gov/news-release/feed/", category: "科学", description: "NASA 官方新闻、任务进展与太空发现。" },
-  { title: "Science News", url: "https://www.sciencenews.org/feed", category: "科学", description: "覆盖生命、地球、健康与宇宙的科学研究新闻。" },
-  { title: "Nature", url: "https://www.nature.com/nature.rss", category: "科学", description: "《自然》期刊文章与全球科研动态。" },
-  { title: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", category: "新闻", description: "BBC 国际新闻与全球热点报道。" },
-  { title: "The Guardian World", url: "https://www.theguardian.com/world/rss", category: "新闻", description: "《卫报》国际新闻、分析与现场报道。" },
-  { title: "故事FM", url: "https://feeds.storyfm.cn/storyfm.xml", category: "播客", description: "用真实声音讲述中国人故事的纪实播客，周更。" },
-  { title: "随机波动", url: "https://feeds.fireside.fm/stovol/rss", category: "播客", description: "三位女性媒体人主持的泛文化对话播客，周更。" },
-  { title: "声东击西", url: "https://feeds.fireside.fm/shengdongjixi/rss", category: "播客", description: "以记者视角观察社会变迁的深度访谈播客。" },
-  { title: "没理想编辑部", url: "https://api.vistopia.com.cn/rss/program/116.xml", category: "播客", description: "从流行文化切入讨论当代生活的中文播客。" },
-  { title: "今日无事发生", url: "https://feeds.fireside.fm/goodnews/rss", category: "播客", description: "中文精品播客的资讯简报，不定期更新。" },
-  { title: "Hard Fork", url: "https://feeds.simplecast.com/l2i9YnTd", category: "播客", description: "《纽约时报》科技播客，解读科技与商业热点。" },
-  { title: "Planet Money", url: "https://feeds.npr.org/510289/podcast.xml", category: "播客", description: "NPR 经济播客，用故事讲清世界经济。" },
-];
+/** 推荐源清单维护在 src/data/recommendedFeeds.json，这里只做分类校验。 */
+const RECOMMENDED_FEEDS: RecommendedFeed[] = recommendedFeedData.map((feed) => {
+  if (!FEED_CATEGORIES.includes(feed.category as FeedCategory)) {
+    throw new Error(`推荐订阅源分类无效：${feed.title}（${feed.category}）`);
+  }
+  return { ...feed, category: feed.category as FeedCategory };
+});
 
 const CATEGORY_ICONS: Record<FeedCategory, typeof Cpu> = {
   科技: Cpu,
@@ -369,7 +353,7 @@ export function FeedManager() {
             <p className="border-b border-red-500/20 bg-red-500/5 px-4 py-2 text-xs text-red-600">{addError}</p>
           )}
           <div className="divide-y divide-[var(--border)]">
-            {(["科技", "开发", "设计", "科学", "新闻", "播客"] as const).map((category) => {
+            {FEED_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category];
               const categoryFeeds = RECOMMENDED_FEEDS.filter((feed) => feed.category === category);
               return (
