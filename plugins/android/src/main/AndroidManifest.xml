@@ -30,7 +30,7 @@
         <!-- Grant temporary read access to saved clipping attachments so the
              system can open a content:// URI instead of an unreadable file path. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name="com.plugin.foxnest_audio.ClippingFileProvider"
             android:authorities="${applicationId}.foxnest-clippings"
             android:exported="false"
             android:grantUriPermissions="true">
