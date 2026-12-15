@@ -26,7 +26,6 @@ function metaContent(html: string, property: string): string {
 export function ClippingEditor({ draft, onClose }: Props) {
   const addClipping = useAppStore((s) => s.addClipping);
   const setPage = useAppStore((s) => s.setPage);
-  const setFavoriteTab = useAppStore((s) => s.setFavoriteTab);
   const [form, setForm] = useState<ClippingDraft | null>(draft);
   const [tags, setTags] = useState("");
 
@@ -75,7 +74,6 @@ export function ClippingEditor({ draft, onClose }: Props) {
       createdAt: Date.now(),
     });
     setPage("favorites");
-    setFavoriteTab("clippings");
     onClose();
   };
 

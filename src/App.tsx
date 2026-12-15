@@ -133,7 +133,6 @@ export default function App() {
     void subscribeShare((draft) => {
       setShareDraft(draft);
       useAppStore.getState().setPage("favorites");
-      useAppStore.getState().setFavoriteTab("clippings");
     }).then((handle) => {
       if (cancelled) handle?.unregister();
       else listener = handle;

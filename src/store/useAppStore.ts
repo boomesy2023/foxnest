@@ -41,7 +41,6 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 export type Page = "reader" | "notes" | "favorites" | "feeds" | "settings";
-export type FavoriteTab = "articles" | "clippings";
 
 interface RefreshReport {
   feedTitle: string;
@@ -57,7 +56,6 @@ interface AppState {
   clippings: Clipping[];
   settings: Settings;
   page: Page;
-  favoriteTab: FavoriteTab;
   activeFilter: ArticleFilter;
   selectedArticleId: string | null;
   /** Articles already read during the current unread-filter session. */
@@ -71,7 +69,6 @@ interface AppState {
 
   initialize: () => Promise<void>;
   setPage: (page: Page) => void;
-  setFavoriteTab: (tab: FavoriteTab) => void;
   setFilter: (filter: ArticleFilter) => void;
   selectArticle: (id: string | null) => void;
   loadFullText: (id: string, force?: boolean) => Promise<void>;
@@ -116,7 +113,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   clippings: [],
   settings: DEFAULT_SETTINGS,
   page: "reader",
-  favoriteTab: "articles",
   activeFilter: { type: "all" },
   selectedArticleId: null,
   unreadSessionReadIds: new Set<string>(),
@@ -169,7 +165,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (page !== "feeds") verificationController?.abort();
     set({ page });
   },
-  setFavoriteTab: (favoriteTab) => set({ favoriteTab }),
   setFilter: (filter) =>
     set({ activeFilter: filter, selectedArticleId: null, unreadSessionReadIds: new Set<string>() }),
   selectArticle: (id) => {
