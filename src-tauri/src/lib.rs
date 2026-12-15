@@ -667,9 +667,19 @@ pub fn run() {
             // stored clipping files (screenshots, PDF, HTML, video) from the
             // runtime app data directory. The config scope uses $APPDATA, but
             // registering the resolved path here also covers custom data dirs.
-            if let Ok(dir) = app.path().app_data_dir().map(|p| p.join("clippings")) {
+            // Android's share handler writes under filesDir, which is one level
+            // below app_data_dir(), so register that path on mobile too.
+            if let Ok(base) = app.path().app_data_dir() {
+                let dir = base.join("clippings");
                 let _ = std::fs::create_dir_all(&dir);
                 let _ = app.asset_protocol_scope().allow_directory(&dir, true);
+
+                #[cfg(target_os = "android")]
+                {
+                    let share_dir = base.join("files").join("clippings");
+                    let _ = std::fs::create_dir_all(&share_dir);
+                    let _ = app.asset_protocol_scope().allow_directory(&share_dir, true);
+                }
             }
             Ok(())
         })

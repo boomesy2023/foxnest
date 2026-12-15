@@ -66,4 +66,12 @@ impl<R: Runtime> FoxnestAudio<R> {
             .run_mobile_plugin("takePendingShare", ())
             .map_err(Into::into)
     }
+
+    /// Open a clipping attachment through the app's FileProvider.
+    pub fn open_clipping(&self, payload: OpenClippingRequest) -> crate::Result<()> {
+        self
+            .0
+            .run_mobile_plugin("openClipping", payload)
+            .map_err(Into::into)
+    }
 }

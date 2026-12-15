@@ -48,4 +48,8 @@ impl<R: Runtime> FoxnestAudio<R> {
     pub fn take_pending_share(&self) -> crate::Result<Option<ShareSnapshot>> {
         Ok(None)
     }
+
+    pub fn open_clipping(&self, _payload: OpenClippingRequest) -> crate::Result<()> {
+        unsupported()
+    }
 }

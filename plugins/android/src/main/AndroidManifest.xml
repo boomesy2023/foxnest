@@ -27,5 +27,16 @@
             android:name="com.plugin.foxnest_audio.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Grant temporary read access to saved clipping attachments so the
+             system can open a content:// URI instead of an unreadable file path. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.foxnest-clippings"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/foxnest_clipping_paths" />
+        </provider>
     </application>
 </manifest>

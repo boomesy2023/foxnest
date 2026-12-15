@@ -8,11 +8,18 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 fn clipping_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app
+    let base = app
         .path()
         .app_data_dir()
-        .map_err(|e| format!("failed to resolve app data directory: {e}"))?
-        .join("clippings");
+        .map_err(|e| format!("failed to resolve app data directory: {e}"))?;
+    // On Android the Kotlin share handler writes to `filesDir/clippings`.
+    // Tauri's app_data_dir() resolves to dataDir, so append `files` there to
+    // keep the share-sheet, preview and delete paths pointing at one folder.
+    // Desktop keeps the historical `app_data_dir()/clippings` location.
+    #[cfg(target_os = "android")]
+    let dir = base.join("files").join("clippings");
+    #[cfg(not(target_os = "android"))]
+    let dir = base.join("clippings");
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("failed to create clipping directory: {e}"))?;
     Ok(dir)
@@ -60,10 +67,15 @@ pub fn open_clipping_file(
 
     #[cfg(target_os = "android")]
     {
-        use tauri_plugin_opener::OpenerExt;
+        // The opener plugin turns a bare path into a file:// URL, which Android
+        // forbids sharing across apps. Use our plugin's FileProvider instead so
+        // the viewer receives a temporary content:// URI.
+        use tauri_plugin_foxnest_audio::{FoxnestAudioExt, OpenClippingRequest};
         return app
-            .opener()
-            .open_path(target.to_string_lossy().to_string(), None::<&str>)
+            .foxnest_audio()
+            .open_clipping(OpenClippingRequest {
+                path: target.to_string_lossy().into_owned(),
+            })
             .map_err(|e| format!("无法用系统应用打开文件：{e}"));
     }
 

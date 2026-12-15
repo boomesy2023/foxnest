@@ -31,6 +31,13 @@ pub struct RateRequest {
     pub rate: f64,
 }
 
+/// Path of a locally stored clipping attachment to open with a system viewer.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenClippingRequest {
+    pub path: String,
+}
+
 /// A share-sheet capture waiting to be handled by the frontend.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

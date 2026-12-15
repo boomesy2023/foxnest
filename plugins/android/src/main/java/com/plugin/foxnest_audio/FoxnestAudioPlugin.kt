@@ -1,12 +1,16 @@
 package com.plugin.foxnest_audio
 
+import android.Manifest
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
@@ -40,6 +44,11 @@ class SkipArgs {
 @InvokeArg
 class RateArgs {
   var rate: Double = 1.0
+}
+
+@InvokeArg
+class OpenClippingArgs {
+  lateinit var path: String
 }
 
 @TauriPlugin
@@ -136,12 +145,61 @@ class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
     if (webView != null) trigger("share", payload)
   }
 
+  /**
+   * Open a saved clipping attachment with the system viewer. The path must
+   * stay inside filesDir/clippings, and is handed over as a content:// URI so
+   * the receiving app does not need access to this app's private files.
+   */
+  @Command
+  fun openClipping(invoke: Invoke) {
+    val args = invoke.parseArgs(OpenClippingArgs::class.java)
+    try {
+      val root = File(activity.filesDir, "clippings").canonicalPath
+      val file = File(args.path).canonicalFile
+      if (!file.path.startsWith(root + File.separator)) {
+        invoke.reject("拒绝打开剪藏目录之外的文件")
+        return
+      }
+      if (!file.isFile) {
+        invoke.reject("文件不存在")
+        return
+      }
+      val authority = "${activity.applicationContext.packageName}.foxnest-clippings"
+      val uri = FileProvider.getUriForFile(activity.applicationContext, authority, file)
+      val extension = file.extension.lowercase()
+      val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "*/*"
+      val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      activity.startActivity(intent)
+      invoke.resolve()
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "无法打开文件")
+    }
+  }
+
   /** JS calls this once on startup so cold-launch shares are not lost. */
   @Command
   fun takePendingShare(invoke: Invoke) {
     val payload = pendingShare
     pendingShare = null
     if (payload == null) invoke.resolve() else invoke.resolve(payload)
+  }
+
+  /** Android 13+ requires a runtime grant before playback notifications appear. */
+  private fun ensureNotificationPermission() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    if (ContextCompat.checkSelfPermission(
+        activity,
+        Manifest.permission.POST_NOTIFICATIONS,
+      ) == PackageManager.PERMISSION_GRANTED
+    ) return
+    ActivityCompat.requestPermissions(
+      activity,
+      arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+      REQUEST_POST_NOTIFICATIONS,
+    )
   }
 
   private fun ensureService(): Boolean {
@@ -164,6 +222,7 @@ class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
   @Command
   fun play(invoke: Invoke) {
     val args = invoke.parseArgs(PlayArgs::class.java)
+    ensureNotificationPermission()
     if (!ensureService()) {
       invoke.reject("无法启动后台播放服务")
       return
@@ -241,5 +300,9 @@ class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
       return
     }
     invoke.resolve(service.state())
+  }
+
+  companion object {
+    private const val REQUEST_POST_NOTIFICATIONS = 1001
   }
 }
