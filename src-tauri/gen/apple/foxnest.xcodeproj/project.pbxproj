@@ -1,0 +1,469 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2CE2EC67D8B23766A94486D4 /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BFED851A61DFBC5581244BDF /* MetalKit.framework */; };
+		428FD4FF1AEADF18F93742CB /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 121E7C9D6670BE72C17D3FD3 /* CoreGraphics.framework */; };
+		445378D1BE40D04B034414D2 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11A21FC2260B9CB49A054B3D /* UIKit.framework */; };
+		4586294D6D12910704EC66DE /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A6D159D4A4D8364312E7161 /* QuartzCore.framework */; };
+		48486793FC14FEC33436C0EC /* assets in Resources */ = {isa = PBXBuildFile; fileRef = F00EB82445475320CEA42D56 /* assets */; };
+		5B11B9D7B4E16E6FDD404925 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D805479EE03CAE0211FE778 /* Assets.xcassets */; };
+		76BFFFB5296212DB66454C4D /* libPods-foxnest_iOS.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B91DE1154B84E2D76C72327A /* libPods-foxnest_iOS.a */; };
+		7B916F1C0B5AD61F90E3C260 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A8B3A7B8A2A2365545AE039D /* Metal.framework */; };
+		B093CF36F6CA675505BC90C9 /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = FE23AA8147E99D5D306A376C /* libapp.a */; };
+		CEEC5557D481E5F0E7DEF80E /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = A7B7EC955180BDAA17627C24 /* main.mm */; };
+		DD797344BEAA7632A74368E8 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 186644BD298F3246FA2BCFBE /* Security.framework */; };
+		FB9E84DCAA39C03BCF4D3722 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 67AA239D4649B7FE9EF5585A /* WebKit.framework */; };
+		FCFFCB6FAEC4469412C552E4 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 0B98115E5D35ADA7539359A5 /* LaunchScreen.storyboard */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		04B4A5BF0FDCD652E0A1784B /* bindings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bindings.h; sourceTree = "<group>"; };
+		0B98115E5D35ADA7539359A5 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		11A21FC2260B9CB49A054B3D /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		121E7C9D6670BE72C17D3FD3 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		186644BD298F3246FA2BCFBE /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		2260379A3593361777F5AE76 /* foxnest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = foxnest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3A6D159D4A4D8364312E7161 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
+		4D805479EE03CAE0211FE778 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		67AA239D4649B7FE9EF5585A /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		740E2846CBFC10B451017A33 /* clip_host.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = clip_host.rs; sourceTree = "<group>"; };
+		8ACAB04ADACA35F42707B0C3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		98CA2246F2A868D1AEA2C26A /* Pods-foxnest_iOS.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-foxnest_iOS.release.xcconfig"; path = "Target Support Files/Pods-foxnest_iOS/Pods-foxnest_iOS.release.xcconfig"; sourceTree = "<group>"; };
+		A7B7EC955180BDAA17627C24 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		A8B3A7B8A2A2365545AE039D /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		B622692A4B2766748B82BA0D /* native_host_install.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = native_host_install.rs; sourceTree = "<group>"; };
+		B91DE1154B84E2D76C72327A /* libPods-foxnest_iOS.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-foxnest_iOS.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		BFED851A61DFBC5581244BDF /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
+		C946B213149FF2B477354F6B /* lib.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = lib.rs; sourceTree = "<group>"; };
+		DFC08B51E8488E68AA236484 /* foxnest_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = foxnest_iOS.entitlements; sourceTree = "<group>"; };
+		E9CAD6FE078A7F7B5DB74E49 /* Pods-foxnest_iOS.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-foxnest_iOS.debug.xcconfig"; path = "Target Support Files/Pods-foxnest_iOS/Pods-foxnest_iOS.debug.xcconfig"; sourceTree = "<group>"; };
+		EC53471AD5ADD7B1C8C51247 /* main.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = main.rs; sourceTree = "<group>"; };
+		F00EB82445475320CEA42D56 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = assets; sourceTree = SOURCE_ROOT; };
+		F58D8106ABFB2E318B8E84FF /* android_updates.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = android_updates.rs; sourceTree = "<group>"; };
+		F991CDCD1E9972E9C8D1FE02 /* clipping_files.rs */ = {isa = PBXFileReference; lastKnownFileType = text; path = clipping_files.rs; sourceTree = "<group>"; };
+		FE23AA8147E99D5D306A376C /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E5F8AD451D28DE0A97AACC50 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B093CF36F6CA675505BC90C9 /* libapp.a in Frameworks */,
+				428FD4FF1AEADF18F93742CB /* CoreGraphics.framework in Frameworks */,
+				7B916F1C0B5AD61F90E3C260 /* Metal.framework in Frameworks */,
+				2CE2EC67D8B23766A94486D4 /* MetalKit.framework in Frameworks */,
+				4586294D6D12910704EC66DE /* QuartzCore.framework in Frameworks */,
+				DD797344BEAA7632A74368E8 /* Security.framework in Frameworks */,
+				445378D1BE40D04B034414D2 /* UIKit.framework in Frameworks */,
+				FB9E84DCAA39C03BCF4D3722 /* WebKit.framework in Frameworks */,
+				76BFFFB5296212DB66454C4D /* libPods-foxnest_iOS.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0C7EF1BE889DAA6AECAA25C7 /* bindings */ = {
+			isa = PBXGroup;
+			children = (
+				04B4A5BF0FDCD652E0A1784B /* bindings.h */,
+			);
+			path = bindings;
+			sourceTree = "<group>";
+		};
+		0DD79B7434EE20A75C82D474 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2260379A3593361777F5AE76 /* foxnest.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1B0DFB019A916EB4A7C2DAAF /* foxnest */ = {
+			isa = PBXGroup;
+			children = (
+				A7B7EC955180BDAA17627C24 /* main.mm */,
+				0C7EF1BE889DAA6AECAA25C7 /* bindings */,
+			);
+			path = foxnest;
+			sourceTree = "<group>";
+		};
+		244EBA33FE54F83F82327954 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				1B0DFB019A916EB4A7C2DAAF /* foxnest */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		2D4EDF28FEF70741486F0407 /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				E9CAD6FE078A7F7B5DB74E49 /* Pods-foxnest_iOS.debug.xcconfig */,
+				98CA2246F2A868D1AEA2C26A /* Pods-foxnest_iOS.release.xcconfig */,
+			);
+			path = Pods;
+			sourceTree = "<group>";
+		};
+		83492BF1A9DBFD81D03BE206 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				F58D8106ABFB2E318B8E84FF /* android_updates.rs */,
+				740E2846CBFC10B451017A33 /* clip_host.rs */,
+				F991CDCD1E9972E9C8D1FE02 /* clipping_files.rs */,
+				C946B213149FF2B477354F6B /* lib.rs */,
+				EC53471AD5ADD7B1C8C51247 /* main.rs */,
+				B622692A4B2766748B82BA0D /* native_host_install.rs */,
+			);
+			name = src;
+			path = ../../src;
+			sourceTree = "<group>";
+		};
+		9DD14A366B66F924F38E0ED6 /* Externals */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Externals;
+			sourceTree = "<group>";
+		};
+		AD4778C45BEBE208839D2935 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				121E7C9D6670BE72C17D3FD3 /* CoreGraphics.framework */,
+				FE23AA8147E99D5D306A376C /* libapp.a */,
+				A8B3A7B8A2A2365545AE039D /* Metal.framework */,
+				BFED851A61DFBC5581244BDF /* MetalKit.framework */,
+				3A6D159D4A4D8364312E7161 /* QuartzCore.framework */,
+				186644BD298F3246FA2BCFBE /* Security.framework */,
+				11A21FC2260B9CB49A054B3D /* UIKit.framework */,
+				67AA239D4649B7FE9EF5585A /* WebKit.framework */,
+				B91DE1154B84E2D76C72327A /* libPods-foxnest_iOS.a */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		BEA956543A82C5BBBE819F05 = {
+			isa = PBXGroup;
+			children = (
+				F00EB82445475320CEA42D56 /* assets */,
+				4D805479EE03CAE0211FE778 /* Assets.xcassets */,
+				0B98115E5D35ADA7539359A5 /* LaunchScreen.storyboard */,
+				9DD14A366B66F924F38E0ED6 /* Externals */,
+				CA938F758B79026C87FD7EAE /* foxnest_iOS */,
+				244EBA33FE54F83F82327954 /* Sources */,
+				83492BF1A9DBFD81D03BE206 /* src */,
+				AD4778C45BEBE208839D2935 /* Frameworks */,
+				0DD79B7434EE20A75C82D474 /* Products */,
+				2D4EDF28FEF70741486F0407 /* Pods */,
+			);
+			sourceTree = "<group>";
+		};
+		CA938F758B79026C87FD7EAE /* foxnest_iOS */ = {
+			isa = PBXGroup;
+			children = (
+				DFC08B51E8488E68AA236484 /* foxnest_iOS.entitlements */,
+				8ACAB04ADACA35F42707B0C3 /* Info.plist */,
+			);
+			path = foxnest_iOS;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		152E1D71F2A7C97DDE0B39FB /* foxnest_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3BA47335F38428ADCBE39769 /* Build configuration list for PBXNativeTarget "foxnest_iOS" */;
+			buildPhases = (
+				3E7934BD1ABB686B518D5EB9 /* [CP] Check Pods Manifest.lock */,
+				EE0AA223EF54E0C1468123F0 /* Build Rust Code */,
+				F82A5D427CA47184D90D9D99 /* Sources */,
+				3D345E5246577FD2C78C82C6 /* Resources */,
+				E5F8AD451D28DE0A97AACC50 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = foxnest_iOS;
+			productName = foxnest_iOS;
+			productReference = 2260379A3593361777F5AE76 /* foxnest.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CE1496A1EEF133546D6CA1D0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = 0E7716E52719B533A2EBA2FC /* Build configuration list for PBXProject "foxnest" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = BEA956543A82C5BBBE819F05;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0DD79B7434EE20A75C82D474 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				152E1D71F2A7C97DDE0B39FB /* foxnest_iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3D345E5246577FD2C78C82C6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5B11B9D7B4E16E6FDD404925 /* Assets.xcassets in Resources */,
+				FCFFCB6FAEC4469412C552E4 /* LaunchScreen.storyboard in Resources */,
+				48486793FC14FEC33436C0EC /* assets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		3E7934BD1ABB686B518D5EB9 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-foxnest_iOS-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		EE0AA223EF54E0C1468123F0 /* Build Rust Code */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust Code";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a",
+				"$(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "export PATH=\"/Users/ifox/.nvm/versions/node/v26.13.0/bin:/Users/ifox/.cargo/bin:/opt/homebrew/bin:$PATH\"\n/Users/ifox/.nvm/versions/node/v26.13.0/bin/pnpm tauri ios xcode-script -v --platform \"${PLATFORM_DISPLAY_NAME:?}\" --sdk-root \"${SDKROOT:?}\" --framework-search-paths \"${FRAMEWORK_SEARCH_PATHS:?}\" --header-search-paths \"${HEADER_SEARCH_PATHS:?}\" --gcc-preprocessor-definitions \"${GCC_PREPROCESSOR_DEFINITIONS:-}\" --configuration \"${CONFIGURATION:?}\" ${FORCE_COLOR} ${ARCHS:?}\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F82A5D427CA47184D90D9D99 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CEEC5557D481E5F0E7DEF80E /* main.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		80B777DA96CFD83A3FCFE93E /* debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEVELOPMENT_TEAM = 23BUTDTYNA;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+			};
+			name = debug;
+		};
+		A17A9B22CDD441521513F4B7 /* debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E9CAD6FE078A7F7B5DB74E49 /* Pods-foxnest_iOS.debug.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = foxnest_iOS/foxnest_iOS.entitlements;
+				DEVELOPMENT_TEAM = 23BUTDTYNA;
+				ENABLE_BITCODE = NO;
+				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				INFOPLIST_FILE = foxnest_iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ifox.foxnest;
+				PRODUCT_NAME = "foxnest";
+				VALID_ARCHS = arm64;
+			};
+			name = debug;
+		};
+		C2B54DBDBE820E6FA77F4E62 /* release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEVELOPMENT_TEAM = 23BUTDTYNA;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+			};
+			name = release;
+		};
+		F53CB1FA2C6D1D06BAEF5911 /* release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 98CA2246F2A868D1AEA2C26A /* Pods-foxnest_iOS.release.xcconfig */;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = foxnest_iOS/foxnest_iOS.entitlements;
+				DEVELOPMENT_TEAM = 23BUTDTYNA;
+				ENABLE_BITCODE = NO;
+				"EXCLUDED_ARCHS[sdk=iphoneos*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				INFOPLIST_FILE = foxnest_iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION)",
+					"$(SDKROOT)/usr/lib/swift",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)",
+					"$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ifox.foxnest;
+				PRODUCT_NAME = "foxnest";
+				VALID_ARCHS = arm64;
+			};
+			name = release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0E7716E52719B533A2EBA2FC /* Build configuration list for PBXProject "foxnest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				80B777DA96CFD83A3FCFE93E /* debug */,
+				C2B54DBDBE820E6FA77F4E62 /* release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = debug;
+		};
+		3BA47335F38428ADCBE39769 /* Build configuration list for PBXNativeTarget "foxnest_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A17A9B22CDD441521513F4B7 /* debug */,
+				F53CB1FA2C6D1D06BAEF5911 /* release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = CE1496A1EEF133546D6CA1D0 /* Project object */;
+}
