@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -87,6 +88,14 @@ export default defineConfig(({ mode }) => ({
         ]
       : []),
   ],
+
+  // Minimal unit tests for pure logic; jsdom supplies DOMParser/document and
+  // works with DOMPurify (happy-dom 21 breaks DOMPurify 3.5 sanitization).
+  test: {
+    environment: "jsdom",
+    globals: false,
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

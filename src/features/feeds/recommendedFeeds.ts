@@ -26,7 +26,7 @@ const REMOTE_SOURCES = {
     "https://cdn.jsdelivr.net/gh/boomesy2023/foxnest@main/src/data/recommendedFeeds.json",
 } as const;
 
-function parseRecommendedFeeds(value: unknown): RecommendedFeed[] | null {
+export function parseRecommendedFeeds(value: unknown): RecommendedFeed[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 500) return null;
 
   const feeds: RecommendedFeed[] = [];
