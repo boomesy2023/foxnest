@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, NotebookPen, ListFilter, Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, NotebookPen, ListFilter } from "lucide-react";
 import { useAppStore } from "./store/useAppStore";
 import { leaveArticle, useArticleHistory } from "./features/articles/readerHistory";
-import type { ArticleFilter } from "./types";
+import type { Article, ArticleFilter } from "./types";
 import { cn } from "./lib/cn";
 import { ArticleList } from "./features/articles/ArticleList";
-import { searchArticles, type SearchHit } from "./features/articles/searchRepo";
+import { FloatingSearchButton } from "./features/search/FloatingSearchButton";
+import { SearchPanel } from "./features/search/SearchPanel";
+import { useSearchShortcut } from "./features/search/useSearchShortcut";
 import { ArticleReader } from "./features/articles/ArticleReader";
 import { FeedManager } from "./features/feeds/FeedManager";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
@@ -44,44 +46,20 @@ export default function App() {
     [articles, activeFilter.type, unreadSessionReadIds],
   );
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchHits, setSearchHits] = useState<SearchHit[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const searchTerm = searchQuery.trim();
-  const searchActive = searchTerm.length >= 2;
-  const searchResults = useMemo(() => (searchHits ?? []).map((hit) => hit.article), [searchHits]);
-  const searchSnippets = useMemo(
-    () => Object.fromEntries((searchHits ?? []).map((hit) => [hit.article.id, hit.snippet])),
-    [searchHits],
-  );
+  const [searchOpen, setSearchOpen] = useState(false);
+  /** Result list kept as the reading queue after opening a search hit. */
+  const [searchQueue, setSearchQueue] = useState<Article[] | null>(null);
 
-  useEffect(() => {
-    if (!searchActive) {
-      setSearchHits(null);
-      setSearching(false);
-      return;
-    }
-    let cancelled = false;
-    setSearching(true);
-    const timer = window.setTimeout(() => {
-      void searchArticles(searchTerm)
-        .then((hits) => {
-          if (cancelled) return;
-          setSearchHits(hits);
-          setSearching(false);
-        })
-        .catch((error) => {
-          if (cancelled) return;
-          setSearchHits([]);
-          setSearching(false);
-          useAppStore.getState().showToast(`搜索失败：${error instanceof Error ? error.message : String(error)}`);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [searchActive, searchTerm]);
+  // Cmd/Ctrl+F opens the in-app search panel instead of the browser find bar.
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  useSearchShortcut(openSearch);
+
+  const openSearchHit = (article: Article, queue: Article[]) => {
+    setSearchQueue(queue);
+    setSearchOpen(false);
+    if (page !== "reader") setPage("reader");
+    selectArticle(article.id);
+  };
 
   // The Native Messaging host writes clippings straight to SQLite even while
   // this window is in the background. Poll lightly so they appear without a
@@ -221,27 +199,6 @@ export default function App() {
           <NavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label="设置" />
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <div className="relative">
-            <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              onFocus={() => setPage("reader")}
-              placeholder="搜索本地文章…"
-              aria-label="搜索本地文章"
-              className="w-32 rounded-md border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-8 pr-7 text-xs outline-none focus:border-[var(--accent)] sm:w-56"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--text)]"
-                aria-label="清除搜索"
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
           <button
             type="button"
             onClick={() => setFiltersOpen((value) => !value)}
@@ -255,7 +212,7 @@ export default function App() {
 
       <main className="min-h-0 flex-1 overflow-hidden">
         {page === "reader" && (
-          <div className="relative flex h-full">
+          <div className="relative mx-auto flex h-full w-full max-w-[1600px]">
             {filtersOpen && (
               <button
                 type="button"
@@ -341,23 +298,26 @@ export default function App() {
               "flex min-w-0 flex-1 flex-col border-[var(--border)] md:w-[320px] md:flex-none md:border-r",
               selectedArticleId && "hidden md:flex",
             )}>
-              {searchActive && (
-                <p className="shrink-0 border-b border-[var(--border)] px-4 py-2 text-[11px] text-[var(--muted)]">
-                  {searching ? "搜索中…" : `找到 ${searchResults.length} 篇匹配「${searchTerm}」的文章`}
-                </p>
-              )}
               <div className="min-h-0 flex-1">
                 <ArticleList
-                  articles={searchActive ? searchResults : visibleArticles}
-                  collapseFeeds={!searchActive}
-                  snippets={searchActive ? searchSnippets : undefined}
-                  emptyText={searchActive ? (searching ? "搜索中…" : "没有匹配的文章") : undefined}
+                  articles={visibleArticles}
+                  collapseFeeds
+                  onSelect={(id) => {
+                    setSearchQueue(null);
+                    selectArticle(id);
+                  }}
                 />
               </div>
             </div>
 
             <div className={cn("min-w-0 flex-1", selectedArticleId ? "block" : "hidden md:block")}>
-              <ArticleReader queue={searchActive ? searchResults : visibleArticles} onBack={() => leaveArticle(() => selectArticle(null))} />
+              <ArticleReader
+                queue={searchQueue && searchQueue.some((a) => a.id === selectedArticleId) ? searchQueue : visibleArticles}
+                onBack={() => {
+                  setSearchQueue(null);
+                  leaveArticle(() => selectArticle(null));
+                }}
+              />
             </div>
           </div>
         )}
@@ -375,9 +335,18 @@ export default function App() {
         <MobileNavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
       </nav>
 
+      <FloatingSearchButton onClick={() => setSearchOpen(true)} hasPlayer={hasPlayer} />
+
       <PodcastPlayer />
 
       <ClippingEditor draft={shareDraft} onClose={() => setShareDraft(null)} />
+
+      {searchOpen && (
+        <SearchPanel
+          onClose={() => setSearchOpen(false)}
+          onSelectArticle={openSearchHit}
+        />
+      )}
 
       {toast && (
         <div className={cn(

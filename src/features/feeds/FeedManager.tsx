@@ -141,7 +141,7 @@ export function FeedManager() {
       <datalist id="feed-folders">
         {existingFolders.map((name) => <option key={name} value={name} />)}
       </datalist>
-      <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[minmax(340px,0.82fr)_minmax(0,1.18fr)] lg:items-start">
+      <div className="mx-auto grid max-w-[1600px] gap-5 lg:grid-cols-[minmax(340px,0.82fr)_minmax(0,1.18fr)] lg:items-start">
         <section className="min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
           <div className="border-b border-[var(--border)]">
             <div className="flex items-center justify-end gap-1 px-4 pt-3 md:hidden">

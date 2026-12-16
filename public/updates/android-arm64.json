@@ -1,10 +1,10 @@
 {
-  "version": "0.1.18",
-  "versionCode": 1018,
-  "notes": "推荐源分发改为 WorkBuddy 站点优先，境内拉取更快更稳；GitHub 作为维护源与兜底。",
-  "pubDate": "2026-12-15T07:25:27Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.18-android-arm64.apk?sharecode=J47IRRWZLB",
-  "size": 14442367,
-  "sha256": "4b884ca669a2519676c6ff751d343b2193f62e5d2c79024dcbabb28e3979f0b7",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4x7A4X7HJ0D6p6OLtAc7wI1tcuNHmgaEmXfLW/K3lXQBfIoBWqT+Ik2G5HGQxqR6yc4dnoQEVcVNR1chHzUWjQY=\ntrusted comment: timestamp:1797319514\tfile:foxnest-0.1.18-android-arm64.apk\tversion:0.1.18\nmuhcMRlOwN7f1znh8Ybk5f4AliurPCLcMah4aL1YlT2eK/zO0f7Iyy5v6XZX/cCXyYCqEhL9wVuDTaNFfWDFAQ==\n"
+  "version": "0.1.19",
+  "versionCode": 1019,
+  "notes": "搜索改为可拖拽悬浮按钮并支持 Cmd/Ctrl+F；收藏页与各页面排版统一，宽屏留白优化。",
+  "pubDate": "2026-12-16T03:27:53Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.19-android-arm64.apk?sharecode=J47IRRWZLB",
+  "size": 14446463,
+  "sha256": "b1126142f41c323fffcd2ce7b6726f06d5562bce46f3fd3bda29c3f558af81f6",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko492bNK0V5cr6qckmaUa2Z/TUfuvIetbDlLN7a+rAzW3gvYe058EcGUQkVhmDFGg+Cyh369Qjz9ekWUM9rJ49vQg=\ntrusted comment: timestamp:1797391286\tfile:foxnest-0.1.19-android-arm64.apk\tversion:0.1.19\ngKES9MvSQSoqPVJuSy3njdhuGn33arvVHqrNRC9NZcvXpfQn4QxpWcSYR4t24saHkEGk3Q5TaSzY3UmWAc7WCg==\n"
 }

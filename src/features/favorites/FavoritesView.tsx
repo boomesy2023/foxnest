@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
-import { Check, ExternalLink, FileText, Plus, Rss, Star, Trash2 } from "lucide-react";
+import { Check, ExternalLink, FileText, Plus, Rss, Search, Star, Trash2, X } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
 import { displayText } from "../../lib/zhConvert";
 import { openExternalUrl } from "../../lib/db";
 import { safeJsonArray } from "../../lib/utils";
 import type { Article, Clipping, ClippingKind } from "../../types";
-import { Input } from "../../shared/ui/Input";
 import { Button } from "../../shared/ui/Button";
 import { ClippingEditor } from "../clippings/ClippingEditor";
 import { emptyClippingDraft, type ClippingDraft } from "../clippings/shareCapture";
@@ -92,18 +91,33 @@ export function FavoritesView() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 space-y-3 border-b border-[var(--border)] px-4 pb-3 pt-[env(safe-area-inset-top)] md:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div>
-            <h1 className="text-base font-medium">收藏</h1>
-            <p className="mt-1 text-xs text-[var(--muted)]">收藏的文章与剪藏按时间排列在一起</p>
+      <div className="shrink-0 border-b border-[var(--border)] px-4 pb-3 pt-5 md:px-8 md:pt-7">
+        <div className="mx-auto max-w-[1600px] space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索收藏的文章与剪藏…"
+                aria-label="搜索收藏"
+                className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-8 pr-7 text-xs outline-none focus:border-[var(--accent)]"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--text)]"
+                  aria-label="清除搜索"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <Button variant="primary" size="sm" onClick={() => setDraft(emptyClippingDraft())}>
+              <Plus size={14} /> 添加剪藏
+            </Button>
           </div>
-          <Button variant="primary" size="sm" onClick={() => setDraft(emptyClippingDraft())}>
-            <Plus size={14} /> 添加剪藏
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索收藏" className="max-w-[200px]" />
           <div className="flex flex-wrap gap-1">
             {FILTERS.map((item) => (
               <button
@@ -130,7 +144,7 @@ export function FavoritesView() {
             <p className="text-xs text-[var(--muted)]">在阅读列表点星标收藏文章，或用右上角按钮添加剪藏</p>
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <div className="mx-auto max-w-[1600px] divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
             {visible.map((item) =>
               item.type === "article" ? (
                 <FavoriteArticleRow

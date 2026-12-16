@@ -327,7 +327,7 @@ export function SettingsPanel() {
 
   return (
     <div className="h-full overflow-y-auto px-4 py-5 md:px-8 md:py-7">
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-[1600px]">
         {browserMode && (
           <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="flex items-start gap-3">
