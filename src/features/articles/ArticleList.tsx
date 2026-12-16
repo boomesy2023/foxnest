@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type PointerEvent } from "react";
-import { Check, ChevronDown, ChevronRight, Headphones, Pause, Play, Rss, Star } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Check, ChevronDown, ChevronRight, ChevronUp, Headphones, Pause, Play, Rss, Star } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
 import { displayText } from "../../lib/zhConvert";
@@ -225,7 +225,9 @@ function FeedCollapseRow({
       <button
         className={cn(
           "flex w-full items-start gap-3 px-4 py-4 text-left",
-          expanded ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--accent-soft)]/50",
+          expanded
+            ? "sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--accent-soft)]"
+            : "hover:bg-[var(--accent-soft)]/50",
         )}
         onClick={onToggle}
       >
@@ -273,6 +275,12 @@ function FeedCollapseRow({
               nested
             />
           ))}
+          <button
+            onClick={onToggle}
+            className="flex w-full items-center justify-center gap-1.5 py-3 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)]/60 hover:text-[var(--text)]"
+          >
+            <ChevronUp size={13} /> 收起此订阅源
+          </button>
         </div>
       )}
     </div>
@@ -284,6 +292,32 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
   const activeFilter = useAppStore((s) => s.activeFilter);
   const feeds = useAppStore((s) => s.feeds);
   const [expandedFeeds, setExpandedFeeds] = useState<string[]>([]);
+
+  // 展开前记录滚动位置，收起时恢复，避免折叠行收起后列表停在错位的深处。
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const expandScrollTop = useRef<Map<string, number>>(new Map());
+  const pendingScrollTop = useRef<number | null>(null);
+
+  const toggleFeed = (feedId: string) => {
+    const isExpanded = expandedFeeds.includes(feedId);
+    if (isExpanded) {
+      pendingScrollTop.current = expandScrollTop.current.get(feedId) ?? null;
+      expandScrollTop.current.delete(feedId);
+    } else {
+      expandScrollTop.current.set(feedId, scrollerRef.current?.scrollTop ?? 0);
+    }
+    setExpandedFeeds((ids) =>
+      isExpanded ? ids.filter((id) => id !== feedId) : [...ids, feedId],
+    );
+  };
+
+  // 在 DOM 因展开/收起重排后同步恢复滚动位置，用户不会看到跳动。
+  useLayoutEffect(() => {
+    if (pendingScrollTop.current !== null && scrollerRef.current) {
+      scrollerRef.current.scrollTop = pendingScrollTop.current;
+      pendingScrollTop.current = null;
+    }
+  }, [expandedFeeds]);
 
   const sorted = useMemo(
     () => [...articles].sort((a, b) => b.publishedAt - a.publishedAt),
@@ -330,7 +364,7 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
 
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-[var(--muted)]">
             {emptyText ?? "暂无文章，可在「订阅源」中逐个刷新"}
@@ -351,13 +385,7 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
                 feedTitle={row.feedTitle}
                 members={row.articles}
                 expanded={expandedFeeds.includes(row.feedId)}
-                onToggle={() =>
-                  setExpandedFeeds((ids) =>
-                    ids.includes(row.feedId)
-                      ? ids.filter((id) => id !== row.feedId)
-                      : [...ids, row.feedId],
-                  )
-                }
+                onToggle={() => toggleFeed(row.feedId)}
                 selectedArticleId={selectedArticleId}
                 onSelect={onSelect}
               />

@@ -335,7 +335,9 @@ export default function App() {
         <MobileNavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
       </nav>
 
-      <FloatingSearchButton onClick={() => setSearchOpen(true)} hasPlayer={hasPlayer} />
+      {page === "reader" && (
+        <FloatingSearchButton onClick={() => setSearchOpen(true)} hasPlayer={hasPlayer} />
+      )}
 
       <PodcastPlayer />
 
