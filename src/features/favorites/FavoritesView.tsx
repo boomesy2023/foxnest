@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Check, ExternalLink, FileText, Plus, Rss, Search, Star, Trash2, X } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
-import { displayText } from "../../lib/zhConvert";
+import { displayText } from "../../lib/textDisplay";
 import { openExternalUrl } from "../../lib/db";
 import { safeJsonArray } from "../../lib/utils";
 import type { Article, Clipping, ClippingKind } from "../../types";
@@ -49,7 +49,6 @@ export function FavoritesView() {
   const setPage = useAppStore((s) => s.setPage);
   const selectArticle = useAppStore((s) => s.selectArticle);
   const deleteClipping = useAppStore((s) => s.deleteClipping);
-  const convert = useAppStore((s) => s.settings.convertTraditional);
 
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -150,7 +149,6 @@ export function FavoritesView() {
                 <FavoriteArticleRow
                   key={item.id}
                   article={item.article}
-                  convert={convert}
                   onOpen={() => {
                     selectArticle(item.article.id);
                     setPage("reader");
@@ -184,11 +182,9 @@ export function FavoritesView() {
 
 function FavoriteArticleRow({
   article,
-  convert,
   onOpen,
 }: {
   article: Article;
-  convert: boolean;
   onOpen: () => void;
 }) {
   const toggleRead = useAppStore((s) => s.toggleRead);
@@ -203,11 +199,11 @@ function FavoriteArticleRow({
       </button>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <p className={cn("truncate text-[13px] font-medium", article.isRead ? "text-[var(--muted)]" : "")}>
-          {displayText(article.title, convert)}
+          {displayText(article.title)}
         </p>
         <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
-          {displayText(article.feedTitle, convert)} · {timeLabel(article.publishedAt)}
-          {excerpt ? ` · ${displayText(excerpt, convert)}` : ""}
+          {displayText(article.feedTitle)} · {timeLabel(article.publishedAt)}
+          {excerpt ? ` · ${displayText(excerpt)}` : ""}
         </p>
       </button>
       <div className="flex shrink-0 items-center gap-0.5">

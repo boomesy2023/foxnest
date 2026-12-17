@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { Article } from "../../types";
-import { displayText } from "../../lib/zhConvert";
+import { displayText } from "../../lib/textDisplay";
 import { useAppStore } from "../../store/useAppStore";
 import { searchArticles, type SearchHit } from "../articles/searchRepo";
 
@@ -20,7 +20,6 @@ export function SearchPanel({ onClose, onSelectArticle }: SearchPanelProps) {
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const convert = useAppStore((s) => s.settings.convertTraditional);
 
   const term = query.trim();
   const active = term.length >= 2;
@@ -153,10 +152,10 @@ export function SearchPanel({ onClose, onSelectArticle }: SearchPanelProps) {
                     className="block w-full border-b border-[var(--border)] px-4 py-3 text-left hover:bg-[var(--accent-soft)]/50"
                   >
                     <p className="text-[13px] font-medium leading-snug text-[var(--text)]">
-                      {displayText(article.title, convert)}
+                      {displayText(article.title)}
                     </p>
                     <p className="mt-1 text-[10px] text-[var(--muted)]">
-                      {displayText(article.feedTitle, convert)}
+                      {displayText(article.feedTitle)}
                     </p>
                     {snippets[article.id] && (
                       <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[var(--muted)]">

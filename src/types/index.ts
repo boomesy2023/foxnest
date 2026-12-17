@@ -108,8 +108,6 @@ export type TranslationEngine = "dictionary" | "openai" | "ollama";
 
 export interface Settings {
   theme: "light" | "dark" | "system";
-  /** Convert Traditional Chinese to Simplified when displaying articles. */
-  convertTraditional: boolean;
   /** Automatic refresh interval in minutes; 0 disables startup and periodic refresh. */
   autoRefreshMinutes: number;
   translationEnabled: boolean;
@@ -125,7 +123,6 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  convertTraditional: true,
   autoRefreshMinutes: 30,
   translationEnabled: true,
   translationEngine: "dictionary",

@@ -4,7 +4,7 @@ import { formatDistanceToNow } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
-import { displayText } from "../../lib/zhConvert";
+import { displayText } from "../../lib/textDisplay";
 import { exportNotes } from "./noteExport";
 
 export function NotesView() {
@@ -13,7 +13,6 @@ export function NotesView() {
   const deleteNote = useAppStore((s) => s.deleteNote);
   const openNote = useAppStore((s) => s.openNote);
   const showToast = useAppStore((s) => s.showToast);
-  const convert = useAppStore((s) => s.settings.convertTraditional);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -102,15 +101,15 @@ export function NotesView() {
                       />
                     ) : (
                       <blockquote className="whitespace-pre-wrap border-l-2 border-[var(--accent)] pl-3 text-[14px] leading-[1.8]">
-                        {displayText(note.quote, convert)}
+                        {displayText(note.quote)}
                       </blockquote>
                     )}
                     <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--muted)]">
                       <span className="max-w-full truncate font-medium text-[var(--text)]">
-                        {displayText(note.articleTitle, convert)}
+                        {displayText(note.articleTitle)}
                       </span>
                       <span>·</span>
-                      <span className="max-w-[240px] truncate">{displayText(note.feedTitle, convert)}</span>
+                      <span className="max-w-[240px] truncate">{displayText(note.feedTitle)}</span>
                       <span>·</span>
                       <span>{formatDistanceToNow(note.createdAt, { addSuffix: true, locale: zhCN })}</span>
                     </div>

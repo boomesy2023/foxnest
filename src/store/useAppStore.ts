@@ -108,7 +108,6 @@ interface AppState {
   syncClippings: () => Promise<number>;
   openNote: (id: string) => Promise<void>;
   setTheme: (theme: Settings["theme"]) => Promise<void>;
-  setConvertTraditional: (enabled: boolean) => Promise<void>;
   setAutoRefreshMinutes: (minutes: number) => Promise<void>;
   setTranslationEnabled: (enabled: boolean) => Promise<void>;
   setTranslationEngine: (engine: TranslationEngine) => Promise<void>;
@@ -695,16 +694,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ settings });
     } catch (error) {
       set({ toast: `主题设置失败：${errorText(error)}` });
-    }
-  },
-
-  setConvertTraditional: async (enabled) => {
-    const settings = { ...get().settings, convertTraditional: enabled };
-    try {
-      await saveSettings(settings);
-      set({ settings, toast: enabled ? "已开启繁体转简体显示" : "已恢复原文显示" });
-    } catch (error) {
-      set({ toast: `设置繁体转换失败：${errorText(error)}` });
     }
   },
 

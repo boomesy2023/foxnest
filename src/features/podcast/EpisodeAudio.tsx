@@ -1,6 +1,5 @@
 import { Headphones, Play } from "lucide-react";
-import { displayText } from "../../lib/zhConvert";
-import { useAppStore } from "../../store/useAppStore";
+import { displayText } from "../../lib/textDisplay";
 import type { Article } from "../../types";
 import { formatClock, formatSize } from "./format";
 import { ProgressBar, RateButton, TransportButtons } from "./PlayerControls";
@@ -12,13 +11,12 @@ export function EpisodeAudio({ article }: { article: Article }) {
   const currentId = usePlayerStore((s) => s.episode?.id);
   const audio = usePlayerStore((s) => s.audio);
   const playEpisode = usePlayerStore((s) => s.playEpisode);
-  const convert = useAppStore((s) => s.settings.convertTraditional);
 
   const active = currentId === article.id;
   const details = [
     article.audioDurationSecs > 0 ? formatClock(article.audioDurationSecs) : "时长未知",
     formatSize(article.audioSize),
-    displayText(article.feedTitle, convert),
+    displayText(article.feedTitle),
   ]
     .filter(Boolean)
     .join(" · ");

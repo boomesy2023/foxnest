@@ -1,6 +1,5 @@
 import { Headphones, X } from "lucide-react";
-import { displayText } from "../../lib/zhConvert";
-import { useAppStore } from "../../store/useAppStore";
+import { displayText } from "../../lib/textDisplay";
 import { ProgressBar, RateButton, TransportButtons } from "./PlayerControls";
 import { usePlayerStore } from "./playerStore";
 
@@ -9,7 +8,6 @@ export function PodcastPlayer() {
   const episode = usePlayerStore((s) => s.episode);
   const audio = usePlayerStore((s) => s.audio);
   const stop = usePlayerStore((s) => s.stop);
-  const convert = useAppStore((s) => s.settings.convertTraditional);
 
   if (!episode) return null;
 
@@ -19,9 +17,9 @@ export function PodcastPlayer() {
         <Headphones size={17} />
       </span>
       <div className="min-w-0 flex-1 md:w-44 md:flex-none">
-        <p className="truncate text-[12px] font-medium">{displayText(episode.title, convert)}</p>
+        <p className="truncate text-[12px] font-medium">{displayText(episode.title)}</p>
         <p className={`mt-0.5 truncate text-[10px] ${audio.error ? "text-red-500" : "text-[var(--muted)]"}`}>
-          {audio.error ?? displayText(episode.feedTitle, convert)}
+          {audio.error ?? displayText(episode.feedTitle)}
         </p>
       </div>
       <TransportButtons compact />

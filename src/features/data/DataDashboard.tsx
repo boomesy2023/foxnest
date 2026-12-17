@@ -7,10 +7,12 @@ import {
   FileText,
   Headphones,
   NotebookPen,
+  RefreshCw,
   Rss,
   Sparkles,
   Star,
   Tag,
+  Trash2,
 } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
@@ -21,8 +23,17 @@ import { exportLibraryMarkdown } from "./libraryExport";
 import { exportBackupJson, saveBackupFile, pickBackupFile } from "../settings/backup";
 import { saveOpmlFile } from "../feeds/opmlFile";
 import { exportNotes } from "../notes/noteExport";
+import { countCleanableArticles } from "../articles/retentionRepo";
 
 const MONTH_LABELS = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+
+const RETENTION_OPTIONS = [
+  { value: 0, label: "关闭" },
+  { value: 30, label: "30 天" },
+  { value: 90, label: "90 天" },
+  { value: 180, label: "180 天" },
+  { value: 365, label: "365 天" },
+];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -122,29 +133,56 @@ export function DataDashboard() {
   const importBackup = useAppStore((s) => s.importBackup);
   const exportFeedsToOpml = useAppStore((s) => s.exportFeedsToOpml);
   const notes = useAppStore((s) => s.notes);
+  const retentionDays = useAppStore((s) => s.settings.retentionDays);
+  const setRetentionDays = useAppStore((s) => s.setRetentionDays);
+  const cleanupArticlesNow = useAppStore((s) => s.cleanupArticlesNow);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [reviewArticles, setReviewArticles] = useState<Awaited<ReturnType<typeof loadReviewArticles>>>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [cleanable, setCleanable] = useState<number | null>(null);
+  const [confirmCleanup, setConfirmCleanup] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [nextStats, articles] = await Promise.all([
+      const [nextStats, articles, cleanableCount] = await Promise.all([
         loadDashboardStats(),
         loadReviewArticles(),
+        countCleanableArticles(retentionDays),
       ]);
       setStats(nextStats);
       setReviewArticles(articles);
+      setCleanable(cleanableCount);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }, []);
+  }, [retentionDays]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    setConfirmCleanup(false);
+  }, [retentionDays]);
+
+  const changeRetention = (days: number) => {
+    void setRetentionDays(days).then(() => load());
+  };
+
+  const runCleanup = async () => {
+    setCleaning(true);
+    try {
+      await cleanupArticlesNow();
+    } finally {
+      setCleaning(false);
+      setConfirmCleanup(false);
+      await load();
+    }
+  };
 
   const review = useMemo(() => buildReadingReview(reviewArticles), [reviewArticles]);
   useEffect(() => {
@@ -323,6 +361,66 @@ export function DataDashboard() {
               <Button size="sm" disabled={busy || notes.length === 0} onClick={() => void runExport("笔记", () => exportNotes(notes))}>
                 <Download size={14} /> 导出笔记
               </Button>
+            </div>
+          </div>
+        </section>
+
+        <section className="mb-7">
+          <h2 className="mb-1 text-sm font-medium">存储与清理</h2>
+          <p className="mb-3 text-xs leading-relaxed text-[var(--muted)]">
+            自动清理只删除「已读、未收藏、无笔记」的文章，且达到下方保留期，清理后无法恢复，建议先导出备份。
+          </p>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-[var(--muted)]">自动清理保留期（启动时执行一次）</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {RETENTION_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => changeRetention(option.value)}
+                  className={cn(
+                    "rounded-md border px-3 py-1.5 text-xs",
+                    retentionDays === option.value
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--border)] hover:border-[var(--accent)]/50",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
+              <p className="text-xs leading-relaxed text-[var(--muted)]">
+                {retentionDays > 0
+                  ? `当前策略可清理 ${cleanable ?? "…"} 篇超过 ${retentionDays} 天的文章`
+                  : `不限时间，可清理 ${cleanable ?? "…"} 篇符合条件的文章`}
+              </p>
+              {confirmCleanup ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={cleaning || busy}
+                    onClick={() => void runCleanup()}
+                  >
+                    <Trash2 size={13} />
+                    {cleaning ? "清理中…" : `确认清理 ${cleanable ?? 0} 篇`}
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={cleaning} onClick={() => setConfirmCleanup(false)}>
+                    取消
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  disabled={!cleanable || busy}
+                  onClick={() => setConfirmCleanup(true)}
+                >
+                  <RefreshCw size={13} />
+                  立即清理
+                </Button>
+              )}
             </div>
           </div>
         </section>

@@ -6,7 +6,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { formatDistanceToNow } from "date-fns";
 import { zhCN } from "date-fns/locale";
-import { displayHtml, displayText } from "../../lib/zhConvert";
+import { displayText } from "../../lib/textDisplay";
 import { formatArticleHtml, stripHtml, truncate } from "../../lib/utils";
 import { isPodcastEpisode, type Article } from "../../types";
 import { EpisodeAudio } from "../podcast/EpisodeAudio";
@@ -31,7 +31,6 @@ interface TranslationView {
 
 export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: () => void }) {
   const settings = useAppStore((s) => s.settings);
-  const convert = settings.convertTraditional;
   const selectedId = useAppStore((s) => s.selectedArticleId);
   const selectArticle = useAppStore((s) => s.selectArticle);
   const articles = useAppStore((s) => s.articles);
@@ -194,7 +193,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
 
   const handleShare = async () => {
     if (!article.link || sharing) return;
-    const title = displayText(article.title, convert);
+    const title = displayText(article.title);
     const summary = truncate(stripHtml(article.summary || article.content).replace(/\s+/g, " ").trim(), 240);
     setSharing(true);
     try {
@@ -294,7 +293,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationError("");
     setTranslationProgress("0 / 1");
     try {
-      const translatedTitle = await translateFullText(displayText(article.title, convert), settings);
+      const translatedTitle = await translateFullText(displayText(article.title), settings);
       if (useAppStore.getState().selectedArticleId !== article.id) return;
       const translatedBody = await translateFullText(body.innerText.trim(), settings, (completed, total) => {
         setTranslationProgress(`${completed} / ${total}`);
@@ -329,12 +328,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                   : "digest-body"
           }
           onClick={handleBodyClick}
-          dangerouslySetInnerHTML={{ __html: formatArticleHtml(displayHtml(article.contentHtml, convert)) }}
+          dangerouslySetInnerHTML={{ __html: formatArticleHtml(article.contentHtml) }}
         />
       );
     }
     if (excerpt) {
-      return <p className="article-body whitespace-pre-wrap">{displayText(excerpt, convert)}</p>;
+      return <p className="article-body whitespace-pre-wrap">{displayText(excerpt)}</p>;
     }
     return (
       <p className="article-body text-[var(--muted)]">
@@ -454,16 +453,16 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         </div>
       )}
       <h1 className="text-[24px] font-semibold leading-[1.35] tracking-tight md:text-[30px] md:leading-[1.3]">
-        {translationView?.title ?? displayText(article.title, convert)}
+        {translationView?.title ?? displayText(article.title)}
       </h1>
       <div className="mb-3 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-[var(--muted)]">
         <span>{formatDistanceToNow(article.publishedAt, { addSuffix: true, locale: zhCN })}</span>
         <span>·</span>
-        <span>{displayText(article.feedTitle, convert)}</span>
+        <span>{displayText(article.feedTitle)}</span>
         {article.author && (
           <>
             <span>·</span>
-            <span>{displayText(article.author, convert)}</span>
+            <span>{displayText(article.author)}</span>
           </>
         )}
         {(hasDigest || hasFull || isEpisode) && (
@@ -573,7 +572,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               <div className="min-w-0">
                 <p className="mb-1 text-[12px] font-medium text-[var(--accent)]">全文</p>
                 <h2 className="line-clamp-2 text-[17px] font-semibold leading-snug md:text-xl">
-                  {displayText(article.title, convert)}
+                  {displayText(article.title)}
                 </h2>
               </div>
               <button
@@ -595,11 +594,11 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 <div
                   className="article-body"
                   onClick={handleBodyClick}
-                  dangerouslySetInnerHTML={{ __html: formatArticleHtml(displayHtml(article.fullContentHtml, convert)) }}
+                  dangerouslySetInnerHTML={{ __html: formatArticleHtml(article.fullContentHtml) }}
                 />
               ) : (
                 <p className="whitespace-pre-wrap text-[16px] leading-[1.9] md:text-[17px]">
-                  {displayText(article.fullContent, convert)}
+                  {displayText(article.fullContent)}
                 </p>
               )}
               </div>

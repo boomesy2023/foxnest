@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "r
 import { Check, ChevronDown, ChevronRight, ChevronUp, Headphones, Pause, Play, Rss, Star } from "lucide-react";
 import { useAppStore, type MarkReadMode } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
-import { displayText } from "../../lib/zhConvert";
+import { displayText } from "../../lib/textDisplay";
 import type { Article } from "../../types";
 import { formatClock } from "../podcast/format";
 import { usePlayerStore } from "../podcast/playerStore";
@@ -36,7 +36,6 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
   const selectArticle = useAppStore((s) => s.selectArticle);
   const toggleRead = useAppStore((s) => s.toggleRead);
   const toggleStarred = useAppStore((s) => s.toggleStarred);
-  const convert = useAppStore((s) => s.settings.convertTraditional);
   const playingId = usePlayerStore((s) => s.episode?.id);
   const paused = usePlayerStore((s) => s.audio.paused);
 
@@ -128,15 +127,15 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
               ? "font-normal text-[var(--muted)]"
               : "font-semibold text-[var(--text)]",
           )}>
-            {displayText(article.title, convert)}
+            {displayText(article.title)}
           </h3>
           {snippet ? (
             <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[var(--muted)] md:text-[14px]">
-              {displayText(snippet, convert)}
+              {displayText(snippet)}
             </p>
           ) : article.summary && (
             <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[var(--muted)] md:text-[14px]">
-              {displayText(article.summary.replace(/\s+/g, " ").trim(), convert)}
+              {displayText(article.summary.replace(/\s+/g, " ").trim())}
             </p>
           )}
           <div className="mt-3 flex items-center justify-between gap-3">
@@ -144,7 +143,7 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
               "flex min-w-0 items-center gap-2 text-xs md:text-[13px]",
               article.isRead ? "text-[var(--muted)] opacity-70" : "text-[var(--muted)]",
             )}>
-              <span className="truncate">{displayText(article.feedTitle, convert)}</span>
+              <span className="truncate">{displayText(article.feedTitle)}</span>
               <span>·</span>
               <span className="shrink-0">{timeLabel(article.publishedAt)}</span>
               {article.audioUrl && (
@@ -220,7 +219,6 @@ function FeedCollapseRow({
   selectedArticleId: string | null;
   onSelect?: (id: string) => void;
 }) {
-  const convert = useAppStore((s) => s.settings.convertTraditional);
   const latest = members[0];
   const unread = members.filter((article) => !article.isRead).length;
 
@@ -246,12 +244,12 @@ function FeedCollapseRow({
             <div className="flex items-start gap-2">
               <Rss size={15} className="mt-1 shrink-0 text-[var(--accent)]" />
               <h3 className="line-clamp-2 text-[16px] font-semibold leading-relaxed text-[var(--text)] md:text-[17px]">
-                {displayText(feedTitle, convert)}
+                {displayText(feedTitle)}
               </h3>
             </div>
             {latest && (
               <p className="mt-1 line-clamp-1 text-[13px] leading-relaxed text-[var(--muted)]">
-                {displayText(latest.title, convert)}
+                {displayText(latest.title)}
               </p>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)] md:text-[13px]">

@@ -21,7 +21,6 @@ export async function loadSettings(): Promise<Settings> {
 
   return {
     theme: (map.get("theme") ?? DEFAULT_SETTINGS.theme) as Settings["theme"],
-    convertTraditional: map.get("convertTraditional") !== "false",
     autoRefreshMinutes: num("autoRefreshMinutes", DEFAULT_SETTINGS.autoRefreshMinutes),
     translationEnabled: map.get("translationEnabled") !== "false",
     translationEngine: ["dictionary", "openai", "ollama"].includes(translationEngine)
