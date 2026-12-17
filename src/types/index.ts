@@ -50,6 +50,14 @@ export interface Article {
   audioMime: string;
   /** Enclosure length in bytes (0 when unknown). */
   audioSize: number;
+  /** Cached AI-generated summary (empty until generated). */
+  aiSummary: string;
+  /** Style used for the cached summary: tldr | bullets | structured. */
+  aiSummaryStyle: string;
+  /** Engine/model that produced the cached summary. */
+  aiSummaryModel: string;
+  /** Timestamp of the last summary generation (0 = never). */
+  aiSummaryAt: number;
 }
 
 /** A piece of content captured from outside the reader (link, image, video or note). */

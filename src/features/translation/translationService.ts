@@ -75,7 +75,7 @@ export async function translateSelection(text: string, settings: Settings): Prom
   return requestTranslation(text, settings);
 }
 
-function splitForTranslation(text: string, limit = 3500): string[] {
+export function splitForTranslation(text: string, limit = 3500): string[] {
   const chunks: string[] = [];
   let current = "";
   for (const paragraph of text.split(/\n{2,}/)) {

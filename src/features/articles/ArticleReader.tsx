@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, StickyNote, Languages, Share2, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X } from "lucide-react";
 import { openExternalUrl } from "../../lib/db";
 import { shareArticle, copyText } from "../../lib/share";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
+import { SummaryCard } from "../../shared/ui/SummaryCard";
+import {
+  SUMMARY_STYLES,
+  summarizeArticle,
+  type SummaryStyle,
+} from "../translation/summaryService";
 import { formatDistanceToNow } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { displayText } from "../../lib/textDisplay";
@@ -39,8 +45,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const fullTextLoadingId = useAppStore((s) => s.fullTextLoadingId);
   const loadFullText = useAppStore((s) => s.loadFullText);
   const addNote = useAppStore((s) => s.addNote);
+  const saveArticleSummary = useAppStore((s) => s.saveArticleSummary);
   const showToast = useAppStore((s) => s.showToast);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const fullBodyRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<HTMLElement>(null);
   const translationCache = useRef(new Map<string, TranslationView>());
   const [selectionNote, setSelectionNote] = useState<{ quote: string; x: number; y: number } | null>(null);
@@ -49,6 +57,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [translating, setTranslating] = useState(false);
   const [translationProgress, setTranslationProgress] = useState("");
   const [translationError, setTranslationError] = useState("");
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [fullSummaryOpen, setFullSummaryOpen] = useState(false);
+  const [summaryStyle, setSummaryStyle] = useState<SummaryStyle>("tldr");
+  const [summarizing, setSummarizing] = useState(false);
+  const [summaryProgress, setSummaryProgress] = useState("");
+  const [summaryError, setSummaryError] = useState("");
   const [fullTextOpen, setFullTextOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
   // Set while the pointer is down on the selection toolbar so the selectionchange
@@ -68,6 +82,19 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationError("");
     setFullTextOpen(false);
     setTranslationView(selectedId ? translationCache.current.get(selectedId) ?? null : null);
+    setSummaryOpen(false);
+    setFullSummaryOpen(false);
+    setSummaryError("");
+    setSummarizing(false);
+    setSummaryProgress("");
+    const cached = selectedId
+      ? useAppStore.getState().articles.find((item) => item.id === selectedId)
+      : undefined;
+    setSummaryStyle(
+      cached?.aiSummaryStyle && SUMMARY_STYLES.includes(cached.aiSummaryStyle as SummaryStyle)
+        ? (cached.aiSummaryStyle as SummaryStyle)
+        : "tldr",
+    );
   }, [selectedId]);
 
   useEffect(() => {
@@ -311,6 +338,46 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     }
   };
 
+  const handleGenerateSummary = async (source: "reader" | "full" = "reader") => {
+    if (!article || summarizing) return;
+    const sourceText =
+      source === "full"
+        ? fullBodyRef.current?.innerText.trim() ||
+          (hasFullHtml ? stripHtml(article.fullContentHtml) : displayText(article.fullContent)).trim()
+        : bodyRef.current?.innerText.trim() ||
+          displayText(article.content) ||
+          displayText(article.summary);
+    if (!sourceText) {
+      setSummaryError("这篇文章没有可摘要的正文");
+      return;
+    }
+    if (source === "full") setFullSummaryOpen(true);
+    else setSummaryOpen(true);
+    setSummarizing(true);
+    setSummaryError("");
+    setSummaryProgress("");
+    const articleId = article.id;
+    try {
+      const result = await summarizeArticle(sourceText, summaryStyle, settings, (completed, total) => {
+        setSummaryProgress(`${completed} / ${total}`);
+      });
+      if (useAppStore.getState().selectedArticleId !== articleId) return;
+      const modelLabel = `${settings.translationEngine}:${settings.translationModel.trim()}`;
+      await saveArticleSummary(articleId, result, summaryStyle, modelLabel);
+    } catch (error) {
+      if (useAppStore.getState().selectedArticleId !== articleId) return;
+      setSummaryError(error instanceof Error ? error.message : "生成摘要失败");
+    } finally {
+      setSummarizing(false);
+      setSummaryProgress("");
+    }
+  };
+
+  const handleStyleChange = (next: SummaryStyle) => {
+    setSummaryStyle(next);
+    setSummaryError("");
+  };
+
   const renderBody = () => {
     if (translationView) {
       return <div className="article-body whitespace-pre-wrap">{translationView.body}</div>;
@@ -495,6 +562,21 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             {translating ? `翻译中 ${translationProgress}` : translationView ? "显示原文" : "全文翻译"}
           </Button>
         )}
+        <Button
+          size="sm"
+          className="min-h-9 text-[13px]"
+          variant={summaryOpen ? "primary" : "ghost"}
+          disabled={settings.translationEngine === "dictionary" || !settings.translationModel.trim()}
+          onClick={() => setSummaryOpen((open) => !open)}
+          title={
+            settings.translationEngine === "dictionary" || !settings.translationModel.trim()
+              ? "AI 摘要需要先在设置中配置 AI 引擎和模型"
+              : undefined
+          }
+        >
+          <Sparkles size={14} />
+          {summarizing ? `摘要中 ${summaryProgress}` : "AI 摘要"}
+        </Button>
         <Button size="sm" className="min-h-9 text-[13px]" variant="ghost" onClick={() => void toggleRead(article.id)}>
           {article.isRead ? "标为未读" : "标为已读"}
         </Button>
@@ -524,6 +606,22 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           </Button>
         )}
       </div>
+      {summaryOpen && (
+        <SummaryCard
+          summary={article.aiSummary}
+          style={summaryStyle}
+          summaryStyle={article.aiSummaryStyle}
+          model={article.aiSummaryModel}
+          generatedAt={article.aiSummaryAt}
+          loading={summarizing}
+          progress={summaryProgress}
+          error={summaryError}
+          onStyleChange={handleStyleChange}
+          onGenerate={() => void handleGenerateSummary()}
+          onClose={() => setSummaryOpen(false)}
+          onToast={showToast}
+        />
+      )}
       {isEpisode && <EpisodeAudio article={article} />}
       <div className="mt-5 border-t border-[var(--border)] pt-5">
         {translationError && <p className="mb-4 text-[13px] text-red-600">{translationError}</p>}
@@ -588,8 +686,44 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             {loadingFull && (
               <p className="border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--muted)] md:px-7">正在抓取原文正文…</p>
             )}
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-5 py-2 md:px-7">
+              <Button
+                size="sm"
+                variant={fullSummaryOpen ? "primary" : "ghost"}
+                disabled={settings.translationEngine === "dictionary" || !settings.translationModel.trim()}
+                onClick={() => setFullSummaryOpen((open) => !open)}
+                title={
+                  settings.translationEngine === "dictionary" || !settings.translationModel.trim()
+                    ? "AI 摘要需要先在设置中配置 AI 引擎和模型"
+                    : undefined
+                }
+              >
+                <Sparkles size={14} />
+                {summarizing ? `摘要中 ${summaryProgress}` : "AI 摘要"}
+              </Button>
+            </div>
+            {fullSummaryOpen && (
+              <div className="border-b border-[var(--border)] px-5 py-3 md:px-7">
+                <div className="mx-auto w-full max-w-[44rem]">
+                  <SummaryCard
+                    summary={article.aiSummary}
+                    style={summaryStyle}
+                    summaryStyle={article.aiSummaryStyle}
+                    model={article.aiSummaryModel}
+                    generatedAt={article.aiSummaryAt}
+                    loading={summarizing}
+                    progress={summaryProgress}
+                    error={summaryError}
+                    onStyleChange={handleStyleChange}
+                    onGenerate={() => void handleGenerateSummary("full")}
+                    onClose={() => setFullSummaryOpen(false)}
+                    onToast={showToast}
+                  />
+                </div>
+              </div>
+            )}
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-8">
-              <div className="mx-auto w-full max-w-[44rem]">
+              <div ref={fullBodyRef} className="mx-auto w-full max-w-[44rem]">
               {hasFullHtml ? (
                 <div
                   className="article-body"

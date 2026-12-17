@@ -24,6 +24,10 @@ export interface ArticleRow {
   audio_duration_secs: number;
   audio_mime: string;
   audio_size: number;
+  ai_summary: string;
+  ai_summary_style: string;
+  ai_summary_model: string;
+  ai_summary_at: number;
 }
 
 export function toArticle(row: ArticleRow): Article {
@@ -50,6 +54,10 @@ export function toArticle(row: ArticleRow): Article {
     audioDurationSecs: row.audio_duration_secs ?? 0,
     audioMime: row.audio_mime ?? "",
     audioSize: row.audio_size ?? 0,
+    aiSummary: row.ai_summary ?? "",
+    aiSummaryStyle: row.ai_summary_style ?? "",
+    aiSummaryModel: row.ai_summary_model ?? "",
+    aiSummaryAt: row.ai_summary_at ?? 0,
   };
 }
 
@@ -176,5 +184,21 @@ export async function setArticleFullContent(
   await db.execute(
     "UPDATE articles SET full_content = ?, full_content_html = ?, full_content_fetched_at = ? WHERE id = ?",
     [fullContent, fullContentHtml, fetchedAt, id],
+  );
+}
+
+export async function setArticleSummary(
+  id: string,
+  summary: string,
+  style: string,
+  model: string,
+  generatedAt: number,
+): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `UPDATE articles
+        SET ai_summary = ?, ai_summary_style = ?, ai_summary_model = ?, ai_summary_at = ?
+      WHERE id = ?`,
+    [summary, style, model, generatedAt, id],
   );
 }

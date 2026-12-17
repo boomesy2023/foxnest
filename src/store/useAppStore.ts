@@ -5,7 +5,7 @@ import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from 
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
 import { BUNDLED_RECOMMENDED_FEEDS, fetchRemoteRecommendedFeeds, type RecommendedFeed } from "../features/feeds/recommendedFeeds";
-import { getArticle, listArticles, setArticleRead, setArticlesRead, setArticleStarred } from "../features/articles/articleRepo";
+import { getArticle, listArticles, setArticleRead, setArticlesRead, setArticleStarred, setArticleSummary } from "../features/articles/articleRepo";
 import { selectReadTargets, type MarkReadMode } from "../features/articles/batchRead";
 export type { MarkReadMode } from "../features/articles/batchRead";
 import { cleanupArticles } from "../features/articles/retentionRepo";
@@ -86,6 +86,7 @@ interface AppState {
   setFilter: (filter: ArticleFilter) => void;
   selectArticle: (id: string | null) => void;
   loadFullText: (id: string, force?: boolean) => Promise<void>;
+  saveArticleSummary: (id: string, summary: string, style: string, model: string) => Promise<void>;
   refreshAll: () => Promise<void>;
   refreshOne: (id: string) => Promise<void>;
   verifyFeed: (id: string) => Promise<void>;
@@ -274,6 +275,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     } finally {
       set({ fullTextLoadingId: null });
     }
+  },
+
+  saveArticleSummary: async (id, summary, style, model) => {
+    const generatedAt = Date.now();
+    await setArticleSummary(id, summary, style, model, generatedAt);
+    set({
+      articles: get().articles.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              aiSummary: summary,
+              aiSummaryStyle: style,
+              aiSummaryModel: model,
+              aiSummaryAt: generatedAt,
+            }
+          : item,
+      ),
+    });
   },
 
   refreshAll: async () => {

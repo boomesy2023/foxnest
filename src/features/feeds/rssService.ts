@@ -688,6 +688,10 @@ export async function refreshRssFeed(feed: Feed): Promise<RefreshResult> {
         fullContentFetchedAt: 0,
         fullContentHtml: "",
         ...item.audio,
+        aiSummary: "",
+        aiSummaryStyle: "",
+        aiSummaryModel: "",
+        aiSummaryAt: 0,
       };
       await insertArticle(article);
       added += 1;

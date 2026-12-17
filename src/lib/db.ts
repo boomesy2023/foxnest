@@ -112,6 +112,10 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
       "audio_duration_secs INTEGER NOT NULL DEFAULT 0",
       "audio_mime TEXT NOT NULL DEFAULT ''",
       "audio_size INTEGER NOT NULL DEFAULT 0",
+      "ai_summary TEXT NOT NULL DEFAULT ''",
+      "ai_summary_style TEXT NOT NULL DEFAULT ''",
+      "ai_summary_model TEXT NOT NULL DEFAULT ''",
+      "ai_summary_at INTEGER NOT NULL DEFAULT 0",
     ].filter((column) => !existing.has(column.split(" ")[0]));
   }
 
@@ -150,7 +154,11 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
       audio_url TEXT NOT NULL DEFAULT '',
       audio_duration_secs INTEGER NOT NULL DEFAULT 0,
       audio_mime TEXT NOT NULL DEFAULT '',
-      audio_size INTEGER NOT NULL DEFAULT 0
+      audio_size INTEGER NOT NULL DEFAULT 0,
+      ai_summary TEXT NOT NULL DEFAULT '',
+      ai_summary_style TEXT NOT NULL DEFAULT '',
+      ai_summary_model TEXT NOT NULL DEFAULT '',
+      ai_summary_at INTEGER NOT NULL DEFAULT 0
     )`,
     "CREATE INDEX IF NOT EXISTS idx_articles_published ON articles(published_at DESC)",
     `CREATE TABLE IF NOT EXISTS notes (

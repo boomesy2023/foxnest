@@ -53,6 +53,10 @@ async function persist(articles: SavedArticle[], feed: Feed): Promise<{ added: n
       audioDurationSecs: 0,
       audioMime: "",
       audioSize: 0,
+      aiSummary: "",
+      aiSummaryStyle: "",
+      aiSummaryModel: "",
+      aiSummaryAt: 0,
     };
     await insertArticle(article);
     added += 1;
