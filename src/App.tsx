@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, NotebookPen, ListFilter } from "lucide-react";
+import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, NotebookPen, ListFilter, Database } from "lucide-react";
 import { useAppStore } from "./store/useAppStore";
 import { leaveArticle, useArticleHistory } from "./features/articles/readerHistory";
 import type { Article, ArticleFilter } from "./types";
@@ -11,6 +11,7 @@ import { useSearchShortcut } from "./features/search/useSearchShortcut";
 import { ArticleReader } from "./features/articles/ArticleReader";
 import { FeedManager } from "./features/feeds/FeedManager";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
+import { DataDashboard } from "./features/data/DataDashboard";
 import { NotesView } from "./features/notes/NotesView";
 import { FavoritesView } from "./features/favorites/FavoritesView";
 import { ClippingEditor } from "./features/clippings/ClippingEditor";
@@ -197,6 +198,7 @@ export default function App() {
           <NavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={15} />} label="笔记" />
           <NavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={15} />} label="收藏" />
           <NavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={15} />} label="订阅源" />
+          <NavButton active={page === "data"} onClick={() => setPage("data")} icon={<Database size={15} />} label="数据" />
           <NavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label="设置" />
         </div>
         <div className="ml-auto flex items-center gap-1">
@@ -325,6 +327,7 @@ export default function App() {
         {page === "notes" && <NotesView />}
         {page === "favorites" && <FavoritesView />}
         {page === "feeds" && <FeedManager />}
+        {page === "data" && <DataDashboard />}
         {page === "settings" && <SettingsPanel />}
       </main>
 
@@ -333,7 +336,7 @@ export default function App() {
         <MobileNavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={18} />} label="笔记" />
         <MobileNavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={18} />} label="收藏" />
         <MobileNavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={18} />} label="订阅源" />
-        <MobileNavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
+        <MobileNavButton active={page === "settings" || page === "data"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
       </nav>
 
       {page === "reader" && (

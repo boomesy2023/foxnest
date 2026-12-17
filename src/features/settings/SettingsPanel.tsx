@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Download, Globe, MessageCircle, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Copy, Database, Download, Globe, MessageCircle, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
@@ -76,6 +76,7 @@ function StatItem({ label, value }: { label: string; value: string }) {
 
 export function SettingsPanel() {
   const settings = useAppStore((s) => s.settings);
+  const setPage = useAppStore((s) => s.setPage);
   const setTheme = useAppStore((s) => s.setTheme);
   const setConvertTraditional = useAppStore((s) => s.setConvertTraditional);
   const setAutoRefreshMinutes = useAppStore((s) => s.setAutoRefreshMinutes);
@@ -336,6 +337,28 @@ export function SettingsPanel() {
   return (
     <div className="h-full overflow-y-auto px-4 py-5 md:px-8 md:py-7">
       <div className="mx-auto max-w-[1600px]">
+        <button
+          type="button"
+          onClick={() => setPage("data")}
+          className="mb-7 flex w-full items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition-colors hover:bg-[var(--accent-soft)]"
+        >
+          <span className="shrink-0 rounded-lg bg-[var(--accent-soft)] p-2.5 text-[var(--accent)]">
+            <Database size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="text-sm font-medium">数据主控台</span>
+              <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-medium text-white">NEW</span>
+            </span>
+            <span className="mt-0.5 block text-xs text-[var(--muted)]">
+              {stats
+                ? `查看 ${stats.articleCount} 篇文章、${stats.noteCount} 条笔记的数据资产，导出备份与阅读回顾`
+                : "查看数据资产、回顾阅读轨迹，导出备份与归档"}
+            </span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-[var(--muted)]" />
+        </button>
+
         {browserMode && (
           <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <div className="flex items-start gap-3">
