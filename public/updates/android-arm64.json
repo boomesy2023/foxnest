@@ -1,10 +1,10 @@
 {
-  "version": "0.1.20",
-  "versionCode": 1020,
-  "notes": "修复悬浮搜索按钮出现在非首页页面的问题。",
-  "pubDate": "2026-12-17T00:56:45Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.20-android-arm64.apk?sharecode=J47IRRWZLB",
-  "size": 14446463,
-  "sha256": "9547b38e286d78c9af5b887429f74a3de162434b7ca90c5c134491faf16dfb59",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko41FPPJpEuxF+sRy3ybJubRHPE9l/Qv7B+Yk3BLNLd0kK7C6/jCMv8TPR6gdGSpWi2S+X+cmHSxB+lZBzbbht/Ag=\ntrusted comment: timestamp:1797468982\tfile:foxnest-0.1.20-android-arm64.apk\tversion:0.1.20\n9GFsQXSJhF/jfRyoEnFzrCWRuuV5Rtdu0pyjoZ+2dj3sGbdCeu3/Bu7/Yd2Fd+H0trdtPmNJcn9LTOAmaM7ADA==\n"
+  "version": "0.1.21",
+  "versionCode": 1021,
+  "notes": "新增翻译目标语言设置：文章已是目标语言时自动跳过翻译。",
+  "pubDate": "2026-12-17T07:25:58.488Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.21-android-arm64.apk?sharecode=J47IRRWZLB",
+  "size": 14409599,
+  "sha256": "34cf61f40b3dec08b828842b3b9807f38dd60dd6f549b23c1ea7324cd0411792",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko485Wn78sZ/c9WmzKStQhqGIIaHVQ6kp78VXtL1qiwerk/7+KpSwtbijC0G87N34vg0BJ0fVbArKlrq2esxj3sQQ=\ntrusted comment: timestamp:1797492350\tfile:foxnest-0.1.21-android-arm64.apk\tversion:0.1.21\nsKhLX4UsqNFnDfwpo9sySGXNy/diJ5OEZAotQbjpOzilDXkV9pEUGZv4H72Tz748eL8p5Ld9qEK/l1h8ZDSZDQ==\n"
 }
