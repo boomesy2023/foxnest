@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Minus, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, LogOut, Minus, Plus, SlidersHorizontal } from "lucide-react";
 import { cn } from "../../lib/cn";
 import type { ReadingSettings, ReadingTone } from "../../types";
 import {
@@ -70,8 +70,25 @@ function Stepper({
 
 /** Floating typography controls for immersive reading. */
 export function ImmersivePanel({ settings, onChange, onClose }: ImmersivePanelProps) {
-  const [expanded, setExpanded] = useState(true);
+  // Collapsed by default: a small hint button so reading stays distraction-free.
+  const [expanded, setExpanded] = useState(false);
   const safe = normalizeReadingSettings(settings);
+
+  if (!expanded) {
+    return (
+      <button
+        type="button"
+        data-immersive-panel
+        aria-label="打开阅读排版设置"
+        title="阅读排版设置"
+        onClick={() => setExpanded(true)}
+        className="fixed bottom-5 right-5 z-[80] flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3 text-[12px] text-[var(--muted)] shadow-xl backdrop-blur transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--text)]"
+      >
+        <SlidersHorizontal size={15} />
+        排版
+      </button>
+    );
+  }
 
   return (
     <div
@@ -81,24 +98,25 @@ export function ImmersivePanel({ settings, onChange, onClose }: ImmersivePanelPr
       <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => setExpanded(false)}
           className="flex items-center gap-1.5 text-[12px] font-medium"
+          title="收起排版面板"
         >
           <SlidersHorizontal size={14} />
           阅读排版
         </button>
         <button
           type="button"
-          aria-label="退出沉浸式阅读"
-          onClick={onClose}
+          aria-label="收起排版面板"
+          title="收起排版面板"
+          onClick={() => setExpanded(false)}
           className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--accent-soft)]"
         >
-          <X size={14} />
+          <ChevronDown size={14} />
         </button>
       </div>
 
-      {expanded && (
-        <div className="mt-3 space-y-3">
+      <div className="mt-3 space-y-3">
           <Stepper
             label="字号"
             value={safe.readingFontSize}
@@ -147,8 +165,17 @@ export function ImmersivePanel({ settings, onChange, onClose }: ImmersivePanelPr
               ))}
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border)] py-1.5 text-[12px] text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--text)]"
+          >
+            <LogOut size={13} />
+            退出沉浸
+            <span className="text-[10px] opacity-60">Esc</span>
+          </button>
         </div>
-      )}
     </div>
   );
 }

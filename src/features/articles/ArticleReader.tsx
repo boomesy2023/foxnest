@@ -460,7 +460,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         {immersiveAllowed && !immersive && (
           <Button
             size="sm"
-            variant="ghost"
+            variant="outline"
             className="shadow-sm"
             onClick={() => setImmersive(true)}
             title="进入沉浸式阅读（快捷键 I）"
