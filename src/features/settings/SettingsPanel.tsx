@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Download, Globe, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
+import { Copy, Download, Globe, MessageCircle, RefreshCw, Smartphone, Trash2, Upload } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
 import { cn } from "../../lib/cn";
@@ -25,6 +25,7 @@ import {
   type AndroidUpdateInfo,
   type UpdatePlatformInfo,
 } from "../../lib/updater";
+import { openFeedbackIssue } from "./feedback";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -324,6 +325,13 @@ export function SettingsPanel() {
   };
 
   const formatUpdateSize = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+  const giveFeedback = () => {
+    void openFeedbackIssue().catch(() => {
+      // Browser blocked the popup or the system opener failed; let the user
+      // fall back to typing the URL manually, shown alongside the button.
+    });
+  };
 
   return (
     <div className="h-full overflow-y-auto px-4 py-5 md:px-8 md:py-7">
@@ -738,6 +746,22 @@ export function SettingsPanel() {
               </Button>
             )}
           </div>
+        </section>
+
+        <section className="mt-7 pb-6">
+          <h2 className="text-sm font-medium">反馈与建议</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+            遇到问题或有功能建议？会在 GitHub 新建 Issue，并自动带上当前版本和平台信息。你的订阅内容、文章和剪藏不会被发送。
+          </p>
+          <div className="mt-3">
+            <Button size="sm" variant="primary" onClick={giveFeedback}>
+              <MessageCircle size={13} />
+              提交反馈
+            </Button>
+          </div>
+          <p className="mt-2 break-all text-[11px] leading-relaxed text-[var(--muted)]">
+            如未自动打开，可访问 github.com/boomesy2023/foxnest/issues 手动提交。
+          </p>
         </section>
       </div>
     </div>

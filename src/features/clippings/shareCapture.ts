@@ -1,6 +1,11 @@
-import { addPluginListener, invoke, type PluginListener } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../lib/db";
 import type { ClippingKind } from "../../types";
+
+/** Minimal handle returned to callers so they can stop the share poller. */
+export interface ShareSubscription {
+  unregister: () => void;
+}
 
 export interface ClippingDraft {
   kind: ClippingKind;
@@ -52,27 +57,59 @@ function toDraft(payload: SharePayload): ClippingDraft {
   };
 }
 
-/** Listen for Android share-sheet captures from the native plugin. */
+/**
+ * Poll the native plugin for Android share-sheet captures.
+ *
+ * We deliberately do NOT use addPluginListener here: the plugin's `share`
+ * event is delivered through the plugin's own `register_listener` command,
+ * which is gated by a `foxnest-audio:allow-register-listener` ACL permission
+ * that was never granted. That call fails silently inside addPluginListener,
+ * so the share event never reaches JS. `take_pending_share` is already
+ * permitted and hands back the exact queued payload, so polling it is both
+ * reliable and needs no ACL changes.
+ *
+ * The command is a cheap in-memory read on the native side and shares are
+ * low-frequency, so a short initial burst plus a slow steady cadence keeps a
+ * share visible within ~1s without meaningful overhead. Dedup by id in
+ * deliver() prevents the same share opening the editor twice.
+ */
 export async function subscribeShare(
   onShare: (draft: ClippingDraft) => void,
-): Promise<PluginListener | null> {
+): Promise<ShareSubscription | null> {
   if (!isTauri()) return null;
-  let listener: PluginListener | null = null;
+
+  let stopped = false;
   const deliver = (payload: SharePayload) => {
-    if (!payload.id || payload.id === lastShareId) return;
+    if (!payload?.id || payload.id === lastShareId) return;
     lastShareId = payload.id;
     onShare(toDraft(payload));
   };
-  try {
-    listener = await addPluginListener<SharePayload>("foxnest-audio", "share", deliver);
-    // The event may fire before the JS listener attaches on a cold launch.
-    const pending = await invoke<SharePayload | null>("plugin:foxnest-audio|take_pending_share");
-    if (pending) deliver(pending);
-    return listener;
-  } catch {
-    listener?.unregister();
-    return null;
+  const take = async () => {
+    if (stopped) return;
+    try {
+      const payload = await invoke<SharePayload | null>("plugin:foxnest-audio|take_pending_share");
+      if (payload) deliver(payload);
+    } catch {
+      // Plugin unavailable (e.g. non-Android) — stop polling to avoid noise.
+      stopped = true;
+    }
+  };
+
+  // Cold launches may queue the share before JS is ready; check immediately,
+  // then a few times quickly (background media copy can finish slightly later),
+  // then settle into a slow poll that stays live for the whole session.
+  void take();
+  for (const delay of [300, 800, 1600, 3000]) {
+    window.setTimeout(() => { void take(); }, delay);
   }
+  const timer = window.setInterval(() => { void take(); }, 1200);
+
+  return {
+    unregister() {
+      stopped = true;
+      window.clearInterval(timer);
+    },
+  };
 }
 
 export function emptyClippingDraft(kind: ClippingKind = "link"): ClippingDraft {

@@ -2,6 +2,7 @@ package com.plugin.foxnest_audio
 
 import android.Manifest
 import android.app.Activity
+import android.util.Log
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -76,29 +77,45 @@ class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
     val action = intent.action
     if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
 
-    val mime = intent.type ?: ""
+    val mime = (intent.type ?: "").lowercase()
     val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
     val title = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+    // Some apps (WeChat, galleries) put the media URI in EXTRA_STREAM, others
+    // only in clipData. Collect from both so image/video shares are not lost.
     val uri: Uri? = if (action == Intent.ACTION_SEND) {
       @Suppress("DEPRECATION")
       intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        ?: intent.clipData?.let { if (it.itemCount > 0) it.getItemAt(0).uri else null }
     } else {
       intent.clipData?.let { if (it.itemCount > 0) it.getItemAt(0).uri else null }
     }
+    Log.d(TAG, "handleShareIntent action=$action mime=$mime hasUri=${uri != null} textLen=${text.length}")
 
-    if (mime.startsWith("image/") && uri != null) {
-      copyMedia(uri, mime) { path -> emitShare("image", title, "", "", path, mime) }
+    if (uri != null && (mime.startsWith("image/") || mime.startsWith("video/"))) {
+      val kind = if (mime.startsWith("video/")) "video" else "image"
+      copyMedia(uri, mime) { path -> emitShare(kind, title, "", "", path, mime) }
       return
     }
-    if (mime.startsWith("video/") && uri != null) {
-      copyMedia(uri, mime) { path -> emitShare("video", title, "", "", path, mime) }
-      return
+    // Apps that share a file URI with a generic/unknown MIME: probe the actual
+    // type from the content resolver so image/video shares still land.
+    if (uri != null && (mime.isEmpty() || mime == "*/*" || mime == "application/octet-stream")) {
+      val resolved = activity.contentResolver.getType(uri)?.lowercase().orEmpty()
+      Log.d(TAG, "resolved share mime=$resolved")
+      when {
+        resolved.startsWith("image/") || resolved.startsWith("video/") -> {
+          val kind = if (resolved.startsWith("video/")) "video" else "image"
+          copyMedia(uri, resolved) { path -> emitShare(kind, title, "", "", path, resolved) }
+          return
+        }
+      }
     }
     if (text.isNotEmpty()) {
       val kind = if (isWebUrl(text)) "link" else "note"
       val url = if (kind == "link") text else ""
       val summary = if (kind == "note") text else ""
       emitShare(kind, title, url, summary, "", "")
+    } else {
+      Log.w(TAG, "share ignored: no usable text or media (mime=$mime, hasUri=${uri != null})")
     }
   }
 
@@ -110,16 +127,36 @@ class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
   private fun copyMedia(uri: Uri, mime: String, onCopied: (String) -> Unit) {
     Thread {
       try {
-        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
+        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
+          ?: when {
+            mime.startsWith("image/") -> mime.removePrefix("image/").substringBefore(';').takeIf { it.isNotBlank() && it != "*" } ?: "jpg"
+            mime.startsWith("video/") -> mime.removePrefix("video/").substringBefore(';').takeIf { it.isNotBlank() && it != "*" } ?: "mp4"
+            else -> "bin"
+          }
         val dir = File(activity.filesDir, "clippings")
         dir.mkdirs()
         val file = File(dir, "${UUID.randomUUID()}.$extension")
-        activity.contentResolver.openInputStream(uri)?.use { input ->
-          FileOutputStream(file).use { output -> input.copyTo(output) }
-        } ?: return@Thread
+        val input = activity.contentResolver.openInputStream(uri)
+        if (input == null) {
+          Log.w(TAG, "copyMedia: cannot open stream for $uri")
+          activity.runOnUiThread { onCopied("") }
+          return@Thread
+        }
+        input.use { source ->
+          FileOutputStream(file).use { output -> source.copyTo(output) }
+        }
+        if (file.length() == 0L) {
+          Log.w(TAG, "copyMedia: empty file copied from $uri")
+          activity.runOnUiThread { onCopied("") }
+          return@Thread
+        }
+        Log.d(TAG, "copyMedia: saved ${file.length()} bytes to ${file.name}")
         activity.runOnUiThread { onCopied(file.absolutePath) }
       } catch (e: Exception) {
-        // Ignore shares we cannot read; the app stays usable.
+        Log.w(TAG, "copyMedia: failed to copy $uri: ${e.message}")
+        // Still surface the share so the user sees the editor instead of a
+        // silent no-op; the editor handles an empty media path gracefully.
+        activity.runOnUiThread { onCopied("") }
       }
     }.start()
   }
@@ -303,6 +340,7 @@ class FoxnestAudioPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   companion object {
+    private const val TAG = "FoxnestShare"
     private const val REQUEST_POST_NOTIFICATIONS = 1001
   }
 }
