@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Check, ChevronDown, ChevronRight, ChevronUp, Headphones, Pause, Play, Rss, Star } from "lucide-react";
-import { useAppStore } from "../../store/useAppStore";
+import { useAppStore, type MarkReadMode } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
 import { displayText } from "../../lib/zhConvert";
 import type { Article } from "../../types";
@@ -201,11 +201,14 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
 }
 
 /** 订阅源折叠条：该源在当前混合时间流中的文章收成一行，可临时展开。 */
+const KEEP_RECENT_COUNT = 5;
+
 function FeedCollapseRow({
   feedTitle,
   members,
   expanded,
   onToggle,
+  onMarkRead,
   selectedArticleId,
   onSelect,
 }: {
@@ -213,6 +216,7 @@ function FeedCollapseRow({
   members: Article[];
   expanded: boolean;
   onToggle: () => void;
+  onMarkRead: (mode: MarkReadMode) => void;
   selectedArticleId: string | null;
   onSelect?: (id: string) => void;
 }) {
@@ -222,50 +226,73 @@ function FeedCollapseRow({
 
   return (
     <div className="border-b border-[var(--border)]">
-      <button
+      <div
         className={cn(
           "flex w-full items-start gap-3 px-4 py-4 text-left",
           expanded
             ? "sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--accent-soft)]"
             : "hover:bg-[var(--accent-soft)]/50",
         )}
-        onClick={onToggle}
       >
-        <span className="mt-1 shrink-0 text-[var(--accent)]">
-          {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2">
-            <Rss size={15} className="mt-1 shrink-0 text-[var(--accent)]" />
-            <h3 className="line-clamp-2 text-[16px] font-semibold leading-relaxed text-[var(--text)] md:text-[17px]">
-              {displayText(feedTitle, convert)}
-            </h3>
-          </div>
-          {latest && (
-            <p className="mt-1 line-clamp-1 text-[13px] leading-relaxed text-[var(--muted)]">
-              {displayText(latest.title, convert)}
-            </p>
-          )}
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)] md:text-[13px]">
-            <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
-              {members.length} 篇文章
-            </span>
-            {unread > 0 && (
-              <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
-                {unread} 未读
-              </span>
-            )}
+        <button
+          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+          onClick={onToggle}
+          aria-expanded={expanded}
+        >
+          <span className="mt-1 shrink-0 text-[var(--accent)]">
+            {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start gap-2">
+              <Rss size={15} className="mt-1 shrink-0 text-[var(--accent)]" />
+              <h3 className="line-clamp-2 text-[16px] font-semibold leading-relaxed text-[var(--text)] md:text-[17px]">
+                {displayText(feedTitle, convert)}
+              </h3>
+            </div>
             {latest && (
-              <>
-                <span>·</span>
-                <span className="shrink-0">{timeLabel(latest.publishedAt)}</span>
-              </>
+              <p className="mt-1 line-clamp-1 text-[13px] leading-relaxed text-[var(--muted)]">
+                {displayText(latest.title, convert)}
+              </p>
             )}
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)] md:text-[13px]">
+              <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
+                {members.length} 篇文章
+              </span>
+              {unread > 0 && (
+                <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
+                  {unread} 未读
+                </span>
+              )}
+              {latest && (
+                <>
+                  <span>·</span>
+                  <span className="shrink-0">{timeLabel(latest.publishedAt)}</span>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      </button>
+        </button>
+        {unread > 0 && (
+          <button
+            className="mt-0.5 flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs text-[var(--muted)] hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
+            title="把该订阅源当前所有未读标为已读"
+            onClick={() => onMarkRead({ type: "all" })}
+          >
+            <Check size={14} /> 全部已读
+          </button>
+        )}
+      </div>
       {expanded && (
         <div className="ml-4 border-l-2 border-[var(--accent)]/50 bg-[var(--accent-soft)]/25">
+          {unread > KEEP_RECENT_COUNT && (
+            <button
+              className="flex w-full items-center justify-center gap-1.5 border-b border-[var(--border)] py-2.5 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)]/60 hover:text-[var(--text)]"
+              title={`保留最近 ${KEEP_RECENT_COUNT} 篇未读，把更早的未读标为已读`}
+              onClick={() => onMarkRead({ type: "keepRecent", keep: KEEP_RECENT_COUNT })}
+            >
+              <Check size={13} /> 清除较早的未读（保留最近 {KEEP_RECENT_COUNT} 篇）
+            </button>
+          )}
           {members.map((article) => (
             <ArticleRow
               key={article.id}
@@ -291,6 +318,7 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
   const selectedArticleId = useAppStore((s) => s.selectedArticleId);
   const activeFilter = useAppStore((s) => s.activeFilter);
   const feeds = useAppStore((s) => s.feeds);
+  const markFeedRead = useAppStore((s) => s.markFeedRead);
   const [expandedFeeds, setExpandedFeeds] = useState<string[]>([]);
 
   // 展开前记录滚动位置，收起时恢复，避免折叠行收起后列表停在错位的深处。
@@ -386,6 +414,13 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
                 members={row.articles}
                 expanded={expandedFeeds.includes(row.feedId)}
                 onToggle={() => toggleFeed(row.feedId)}
+                onMarkRead={(mode) =>
+                  void markFeedRead(
+                    row.feedId,
+                    row.articles.map((article) => article.id),
+                    mode,
+                  )
+                }
                 selectedArticleId={selectedArticleId}
                 onSelect={onSelect}
               />

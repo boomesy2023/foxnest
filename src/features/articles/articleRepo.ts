@@ -150,6 +150,17 @@ export async function setArticleRead(id: string, isRead: boolean): Promise<void>
   await db.execute("UPDATE articles SET is_read = ? WHERE id = ?", [isRead ? 1 : 0, id]);
 }
 
+/** 批量标记已读状态，用于折叠源的批量未读处理。空数组直接返回。 */
+export async function setArticlesRead(ids: string[], isRead: boolean): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  const placeholders = ids.map(() => "?").join(",");
+  await db.execute(
+    `UPDATE articles SET is_read = ? WHERE id IN (${placeholders})`,
+    [isRead ? 1 : 0, ...ids],
+  );
+}
+
 export async function setArticleStarred(id: string, isStarred: boolean): Promise<void> {
   const db = await getDb();
   await db.execute("UPDATE articles SET is_starred = ? WHERE id = ?", [isStarred ? 1 : 0, id]);

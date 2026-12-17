@@ -33,6 +33,7 @@ export default function App() {
   const refreshAll = useAppStore((s) => s.refreshAll);
   const loading = useAppStore((s) => s.loading);
   const toast = useAppStore((s) => s.toast);
+  const toastAction = useAppStore((s) => s.toastAction);
   const clearToast = useAppStore((s) => s.clearToast);
   const autoRefreshMinutes = useAppStore((s) => s.settings.autoRefreshMinutes);
   const unreadSessionReadIds = useAppStore((s) => s.unreadSessionReadIds);
@@ -352,12 +353,21 @@ export default function App() {
 
       {toast && (
         <div className={cn(
-          "pointer-events-none fixed left-1/2 z-50 -translate-x-1/2 rounded-md bg-[var(--text)] px-4 py-2 text-xs text-[var(--surface)] shadow-lg",
+          "fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-md bg-[var(--text)] px-4 py-2 text-xs text-[var(--surface)] shadow-lg",
+          toastAction && toastAction.toast === toast ? "pointer-events-auto" : "pointer-events-none",
           hasPlayer
             ? "bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-20"
             : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5",
         )}>
-          {toast}
+          <span>{toast}</span>
+          {toastAction && toastAction.toast === toast && (
+            <button
+              className="shrink-0 font-medium underline underline-offset-2 hover:opacity-80"
+              onClick={toastAction.onClick}
+            >
+              {toastAction.label}
+            </button>
+          )}
         </div>
       )}
     </div>

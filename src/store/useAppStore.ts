@@ -5,7 +5,9 @@ import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from 
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
 import { BUNDLED_RECOMMENDED_FEEDS, fetchRemoteRecommendedFeeds, type RecommendedFeed } from "../features/feeds/recommendedFeeds";
-import { getArticle, listArticles, setArticleRead, setArticleStarred } from "../features/articles/articleRepo";
+import { getArticle, listArticles, setArticleRead, setArticlesRead, setArticleStarred } from "../features/articles/articleRepo";
+import { selectReadTargets, type MarkReadMode } from "../features/articles/batchRead";
+export type { MarkReadMode } from "../features/articles/batchRead";
 import { cleanupArticles } from "../features/articles/retentionRepo";
 import { deleteNote, insertNote, listNotes, updateNote as repoUpdateNote } from "../features/notes/noteRepo";
 import { deleteClipping as repoDeleteClipping, insertClipping, listClippings } from "../features/clippings/clippingRepo";
@@ -43,6 +45,14 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
 
 export type Page = "reader" | "notes" | "favorites" | "feeds" | "settings";
 
+/** Toast 上可选的操作按钮，例如批量标记已读后的「撤销」。 */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+  /** 该操作所属的 toast 文本；文本变化后操作自动失效，避免残留到新 toast。 */
+  toast: string;
+}
+
 interface RefreshReport {
   feedTitle: string;
   added: number;
@@ -67,6 +77,7 @@ interface AppState {
   refreshingFeedId: string | null;
   fullTextLoadingId: string | null;
   toast: string | null;
+  toastAction: ToastAction | null;
   reports: RefreshReport[];
 
   initialize: () => Promise<void>;
@@ -85,6 +96,8 @@ interface AppState {
   importFeedsFromOpml: (xml: string) => Promise<void>;
   exportFeedsToOpml: () => Promise<string>;
   toggleRead: (id: string) => Promise<void>;
+  /** 批量标记单个订阅源的文章已读，返回是否实际改动了文章。 */
+  markFeedRead: (feedId: string, ids: string[], mode: MarkReadMode) => Promise<boolean>;
   toggleStarred: (id: string) => Promise<void>;
   addNote: (articleId: string, quote: string) => Promise<void>;
   updateNote: (id: string, quote: string) => Promise<void>;
@@ -105,7 +118,7 @@ interface AppState {
   updateTranslationConfig: (input: { baseUrl: string; model: string }) => Promise<void>;
   saveTranslationKey: (key: string) => Promise<void>;
   clearTranslationKey: () => Promise<void>;
-  showToast: (message: string) => void;
+  showToast: (message: string, action?: Omit<ToastAction, "toast"> | null) => void;
   clearToast: () => void;
 }
 
@@ -125,6 +138,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshingFeedId: null,
   fullTextLoadingId: null,
   toast: null,
+  toastAction: null,
   reports: [],
 
   initialize: async () => {
@@ -493,6 +507,65 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  markFeedRead: async (feedId, ids, mode) => {
+    const byId = new Map(get().articles.map((item) => [item.id, item]));
+    // 调用方按发布时间倒序传入 ids；keepRecent 依赖这个顺序保留最新的 N 篇。
+    const candidates = ids
+      .map((id) => byId.get(id))
+      .filter((item): item is NonNullable<typeof item> =>
+        !!item && item.feedId === feedId && !item.isRead,
+      );
+    const targetIds = selectReadTargets(candidates, mode);
+    if (targetIds.length === 0) return false;
+
+    const changedIds = new Set(targetIds);
+    try {
+      await setArticlesRead(targetIds, true);
+      const retained = new Set(get().unreadSessionReadIds);
+      targetIds.forEach((id) => retained.add(id));
+      set({
+        articles: get().articles.map((item) =>
+          changedIds.has(item.id) ? { ...item, isRead: 1 } : item,
+        ),
+        unreadSessionReadIds: retained,
+      });
+
+      const label =
+        mode.type === "all" ? "全部已读" : `已清除较早的 ${targetIds.length} 篇未读`;
+      get().showToast(
+        mode.type === "all"
+          ? `已将 ${targetIds.length} 篇标为已读`
+          : label,
+        {
+          label: "撤销",
+          onClick: () => {
+            void setArticlesRead(targetIds, false)
+              .then(() => {
+                const restored = new Set(get().unreadSessionReadIds);
+                targetIds.forEach((id) => restored.delete(id));
+                set({
+                  articles: get().articles.map((item) =>
+                    changedIds.has(item.id) ? { ...item, isRead: 0 } : item,
+                  ),
+                  unreadSessionReadIds: restored,
+                });
+                get().clearToast();
+                get().showToast("已撤销");
+              })
+              .catch((error) => {
+                get().clearToast();
+                get().showToast(`撤销失败：${errorText(error)}`);
+              });
+          },
+        },
+      );
+      return true;
+    } catch (error) {
+      set({ toast: `批量标记已读失败：${errorText(error)}`, toastAction: null });
+      return false;
+    }
+  },
+
   toggleStarred: async (id) => {
     const article = get().articles.find((item) => item.id === id);
     if (!article) return;
@@ -745,8 +818,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  showToast: (message) => set({ toast: message }),
-  clearToast: () => set({ toast: null }),
+  showToast: (message, action) =>
+    set({ toast: message, toastAction: action ? { ...action, toast: message } : null }),
+  clearToast: () => set({ toast: null, toastAction: null }),
 }));
 
 let themeMediaQuery: MediaQueryList | null = null;
