@@ -553,7 +553,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           <Button
             size="sm"
             className="min-h-9 text-[13px]"
-            variant={translationView ? "primary" : "ghost"}
+            variant={translationView ? "primary" : "outline"}
             disabled={translating || (!translationView && settings.translationEngine === "dictionary")}
             onClick={() => void toggleFullTranslation()}
             title={!translationView && settings.translationEngine === "dictionary" ? "全文翻译需要先配置翻译引擎" : undefined}
@@ -565,7 +565,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         <Button
           size="sm"
           className="min-h-9 text-[13px]"
-          variant={summaryOpen ? "primary" : "ghost"}
+          variant={summaryOpen ? "primary" : "outline"}
           disabled={settings.translationEngine === "dictionary" || !settings.translationModel.trim()}
           onClick={() => setSummaryOpen((open) => !open)}
           title={
@@ -577,7 +577,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           <Sparkles size={14} />
           {summarizing ? `摘要中 ${summaryProgress}` : "AI 摘要"}
         </Button>
-        <Button size="sm" className="min-h-9 text-[13px]" variant="ghost" onClick={() => void toggleRead(article.id)}>
+        <Button size="sm" className="min-h-9 text-[13px]" variant="outline" onClick={() => void toggleRead(article.id)}>
           {article.isRead ? "标为未读" : "标为已读"}
         </Button>
         {article.link && (
@@ -689,7 +689,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-5 py-2 md:px-7">
               <Button
                 size="sm"
-                variant={fullSummaryOpen ? "primary" : "ghost"}
+                variant={fullSummaryOpen ? "primary" : "outline"}
                 disabled={settings.translationEngine === "dictionary" || !settings.translationModel.trim()}
                 onClick={() => setFullSummaryOpen((open) => !open)}
                 title={
