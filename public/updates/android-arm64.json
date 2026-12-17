@@ -1,10 +1,10 @@
 {
-  "version": "0.1.19",
-  "versionCode": 1019,
-  "notes": "搜索改为可拖拽悬浮按钮并支持 Cmd/Ctrl+F；收藏页与各页面排版统一，宽屏留白优化。",
-  "pubDate": "2026-12-16T03:27:53Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.19-android-arm64.apk?sharecode=J47IRRWZLB",
+  "version": "0.1.20",
+  "versionCode": 1020,
+  "notes": "修复悬浮搜索按钮出现在非首页页面的问题。",
+  "pubDate": "2026-12-17T00:56:45Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.20-android-arm64.apk?sharecode=J47IRRWZLB",
   "size": 14446463,
-  "sha256": "b1126142f41c323fffcd2ce7b6726f06d5562bce46f3fd3bda29c3f558af81f6",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko492bNK0V5cr6qckmaUa2Z/TUfuvIetbDlLN7a+rAzW3gvYe058EcGUQkVhmDFGg+Cyh369Qjz9ekWUM9rJ49vQg=\ntrusted comment: timestamp:1797391286\tfile:foxnest-0.1.19-android-arm64.apk\tversion:0.1.19\ngKES9MvSQSoqPVJuSy3njdhuGn33arvVHqrNRC9NZcvXpfQn4QxpWcSYR4t24saHkEGk3Q5TaSzY3UmWAc7WCg==\n"
+  "sha256": "9547b38e286d78c9af5b887429f74a3de162434b7ca90c5c134491faf16dfb59",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko41FPPJpEuxF+sRy3ybJubRHPE9l/Qv7B+Yk3BLNLd0kK7C6/jCMv8TPR6gdGSpWi2S+X+cmHSxB+lZBzbbht/Ag=\ntrusted comment: timestamp:1797468982\tfile:foxnest-0.1.20-android-arm64.apk\tversion:0.1.20\n9GFsQXSJhF/jfRyoEnFzrCWRuuV5Rtdu0pyjoZ+2dj3sGbdCeu3/Bu7/Yd2Fd+H0trdtPmNJcn9LTOAmaM7ADA==\n"
 }
