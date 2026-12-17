@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X, BookOpen } from "lucide-react";
 import { openExternalUrl } from "../../lib/db";
 import { shareArticle, copyText } from "../../lib/share";
@@ -74,6 +74,9 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   // Set while the pointer is down on the selection toolbar so the selectionchange
   // caused by that tap does not dismiss the toolbar before its click fires.
   const toolbarPointerDown = useRef(false);
+  // Set when navigation originates inside immersive mode so switching articles
+  // keeps the reader immersive; selecting from the list still exits it.
+  const immersiveNavRef = useRef(false);
 
   const article = articles.find((item) => item.id === selectedId);
   const articleIndex = queue.findIndex((item) => item.id === selectedId);
@@ -82,6 +85,20 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const isFavorite = article?.isStarred === 1;
   const immersiveAllowed = hasProAccess("immersive-reading");
   const translationConfigKey = `${settings.translationEngine}:${settings.translationBaseUrl}:${settings.translationModel}`;
+  const prevArticleId = previousArticle?.id;
+  const nextArticleId = nextArticle?.id;
+  const navigatePrev = useCallback(() => {
+    if (prevArticleId) {
+      immersiveNavRef.current = true;
+      selectArticle(prevArticleId);
+    }
+  }, [prevArticleId, selectArticle]);
+  const navigateNext = useCallback(() => {
+    if (nextArticleId) {
+      immersiveNavRef.current = true;
+      selectArticle(nextArticleId);
+    }
+  }, [nextArticleId, selectArticle]);
 
   useImmersiveMode({
     active: immersive,
@@ -89,6 +106,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     bodyRef,
     onEnter: () => setImmersive(true),
     onExit: () => setImmersive(false),
+    onPrev: prevArticleId ? navigatePrev : undefined,
+    onNext: nextArticleId ? navigateNext : undefined,
   });
 
   useEffect(() => {
@@ -96,7 +115,13 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationPopup(null);
     setTranslationError("");
     setFullTextOpen(false);
-    setImmersive(false);
+    if (immersiveNavRef.current) {
+      // Keep immersion across prev/next navigation; scroll position is reset
+      // by the separate article?.id effect below.
+      immersiveNavRef.current = false;
+    } else {
+      setImmersive(false);
+    }
     setTranslationView(selectedId ? translationCache.current.get(selectedId) ?? null : null);
     setSummaryOpen(false);
     setFullSummaryOpen(false);

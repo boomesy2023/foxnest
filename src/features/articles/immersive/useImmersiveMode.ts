@@ -1,17 +1,21 @@
 import { useEffect, type RefObject } from "react";
 import { findFocusedParagraph } from "./readingSettings";
+import { resolveSwipeNavigation } from "./swipeNavigation";
 
 interface UseImmersiveModeOptions {
   /** Whether immersive mode is currently active. */
   active: boolean;
   /** Where the focus line sits, as a fraction of the viewport height. */
   focusRatio?: number;
-  /** Scrollable reader element (used to track paragraph focus). */
+  /** Scrollable reader element (used to track paragraph focus and swipes). */
   scrollRef: RefObject<HTMLElement | null>;
   /** Element whose direct children are paragraphs (the .article-body block). */
   bodyRef: RefObject<HTMLElement | null>;
   onEnter: () => void;
   onExit: () => void;
+  /** Navigate to the previous / next article (arrow keys on desktop, swipe on touch). */
+  onPrev?: () => void;
+  onNext?: () => void;
 }
 
 function isTextEntry(target: EventTarget | null): boolean {
@@ -56,8 +60,9 @@ function paragraphRects(target: HTMLElement): Array<{ top: number; bottom: numbe
 }
 
 /**
- * Manages immersive reading mode: keyboard shortcuts (i to enter, Esc to exit),
- * a best-effort fullscreen request with graceful degradation, and scroll-based
+ * Manages immersive reading mode: keyboard shortcuts (i to enter, Esc to exit,
+ * arrow keys to navigate), horizontal swipe navigation on touch devices, a
+ * best-effort fullscreen request with graceful degradation, and scroll-based
  * paragraph focusing. The caller renders the visual surface; this hook only
  * owns behavior and DOM state.
  */
@@ -68,6 +73,8 @@ export function useImmersiveMode({
   bodyRef,
   onEnter,
   onExit,
+  onPrev,
+  onNext,
 }: UseImmersiveModeOptions): void {
   // Keyboard shortcuts. Only fire outside text fields to avoid hijacking typing.
   useEffect(() => {
@@ -81,11 +88,59 @@ export function useImmersiveMode({
       } else if (active && event.key === "Escape") {
         event.preventDefault();
         onExit();
+      } else if (active && event.key === "ArrowLeft" && onPrev) {
+        event.preventDefault();
+        onPrev();
+      } else if (active && event.key === "ArrowRight" && onNext) {
+        event.preventDefault();
+        onNext();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, onEnter, onExit]);
+  }, [active, onEnter, onExit, onPrev, onNext]);
+
+  // Horizontal swipe on the reader surface navigates articles. Listeners are
+  // passive so vertical scrolling is never blocked; resolveSwipeNavigation
+  // filters out dominant-vertical gestures before calling a handler.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!active || !container || (!onPrev && !onNext)) return;
+    let startX: number | null = null;
+    let startY = 0;
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        startX = null;
+        return;
+      }
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (startX === null || event.changedTouches.length === 0) return;
+      const touch = event.changedTouches[0];
+      const direction = resolveSwipeNavigation(touch.clientX - startX, touch.clientY - startY);
+      startX = null;
+      // A horizontal drag that selects text (for the note/translation toolbar)
+      // is not a page turn — leave it to the selection handlers.
+      if (direction && (window.getSelection()?.toString().length ?? 0) > 0) return;
+      if (direction === "next") onNext?.();
+      else if (direction === "prev") onPrev?.();
+    };
+    const onTouchCancel = () => {
+      startX = null;
+    };
+
+    container.addEventListener("touchstart", onTouchStart, { passive: true });
+    container.addEventListener("touchend", onTouchEnd, { passive: true });
+    container.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    return () => {
+      container.removeEventListener("touchstart", onTouchStart);
+      container.removeEventListener("touchend", onTouchEnd);
+      container.removeEventListener("touchcancel", onTouchCancel);
+    };
+  }, [active, scrollRef, onPrev, onNext]);
 
   // Mark the document so global styles can hide navigation while immersive.
   useEffect(() => {
