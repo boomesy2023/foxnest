@@ -1,5 +1,6 @@
 import { getDb } from "../../lib/db";
 import { DEFAULT_SETTINGS, type Settings } from "../../types";
+import { normalizeTargetLanguage } from "../translation/languageDetect";
 
 interface SettingRow {
   key: string;
@@ -26,6 +27,7 @@ export async function loadSettings(): Promise<Settings> {
     translationEngine: ["dictionary", "openai", "ollama"].includes(translationEngine)
       ? translationEngine
       : DEFAULT_SETTINGS.translationEngine,
+    translationTargetLanguage: normalizeTargetLanguage(map.get("translationTargetLanguage")),
     translationBaseUrl: map.get("translationBaseUrl") ?? DEFAULT_SETTINGS.translationBaseUrl,
     translationModel: map.get("translationModel") ?? DEFAULT_SETTINGS.translationModel,
     retentionDays: num("retentionDays", DEFAULT_SETTINGS.retentionDays),

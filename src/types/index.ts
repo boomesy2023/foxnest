@@ -114,12 +114,16 @@ export type ArticleFilter =
 
 export type TranslationEngine = "dictionary" | "openai" | "ollama";
 
+/** Language that translation output should be written in. */
+export type TranslationTargetLanguage = "zh-CN" | "zh-TW" | "en" | "ja" | "ko";
+
 export interface Settings {
   theme: "light" | "dark" | "system";
   /** Automatic refresh interval in minutes; 0 disables startup and periodic refresh. */
   autoRefreshMinutes: number;
   translationEnabled: boolean;
   translationEngine: TranslationEngine;
+  translationTargetLanguage: TranslationTargetLanguage;
   translationBaseUrl: string;
   translationModel: string;
   /**
@@ -134,6 +138,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoRefreshMinutes: 30,
   translationEnabled: true,
   translationEngine: "dictionary",
+  translationTargetLanguage: "zh-CN",
   translationBaseUrl: "",
   translationModel: "",
   retentionDays: 0,

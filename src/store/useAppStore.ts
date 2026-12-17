@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TranslationEngine } from "../types";
+import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TranslationEngine, TranslationTargetLanguage } from "../types";
 import { DEFAULT_SETTINGS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
@@ -112,6 +112,7 @@ interface AppState {
   setAutoRefreshMinutes: (minutes: number) => Promise<void>;
   setTranslationEnabled: (enabled: boolean) => Promise<void>;
   setTranslationEngine: (engine: TranslationEngine) => Promise<void>;
+  setTranslationTargetLanguage: (language: TranslationTargetLanguage) => Promise<void>;
   setRetentionDays: (days: number) => Promise<void>;
   cleanupArticlesNow: () => Promise<void>;
   importBackup: (text: string) => Promise<void>;
@@ -743,6 +744,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ settings });
     } catch (error) {
       set({ toast: `翻译引擎设置失败：${errorText(error)}` });
+    }
+  },
+
+  setTranslationTargetLanguage: async (language) => {
+    const settings = { ...get().settings, translationTargetLanguage: language };
+    try {
+      await saveSettings(settings);
+      set({ settings });
+    } catch (error) {
+      set({ toast: `目标语言设置失败：${errorText(error)}` });
     }
   },
 

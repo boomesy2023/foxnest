@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Copy, Database, Download, Globe, MessageCircle, RefreshCw, Smartphone } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
+import { TARGET_LANGUAGES } from "../translation/languageDetect";
 import { cn } from "../../lib/cn";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
@@ -47,6 +48,7 @@ export function SettingsPanel() {
   const setAutoRefreshMinutes = useAppStore((s) => s.setAutoRefreshMinutes);
   const setTranslationEnabled = useAppStore((s) => s.setTranslationEnabled);
   const setTranslationEngine = useAppStore((s) => s.setTranslationEngine);
+  const setTranslationTargetLanguage = useAppStore((s) => s.setTranslationTargetLanguage);
   const updateTranslationConfig = useAppStore((s) => s.updateTranslationConfig);
   const saveTranslationKey = useAppStore((s) => s.saveTranslationKey);
   const clearTranslationKey = useAppStore((s) => s.clearTranslationKey);
@@ -439,7 +441,28 @@ export function SettingsPanel() {
               label={settings.translationEnabled ? "关闭翻译" : "开启翻译"}
             />
           </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="mt-4">
+            <p className="text-xs text-[var(--muted)]">
+              目标语言 · 文章已经是目标语言时会自动跳过翻译
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {TARGET_LANGUAGES.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => void setTranslationTargetLanguage(option.value)}
+                  className={cn(
+                    "rounded-md border px-3 py-1.5 text-xs transition-colors",
+                    settings.translationTargetLanguage === option.value
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "border-[var(--border)] hover:border-[var(--accent)]/50",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
             {TRANSLATION_ENGINES.map((option) => (
               <button
                 key={option.value}

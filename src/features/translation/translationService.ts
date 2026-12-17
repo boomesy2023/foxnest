@@ -1,13 +1,25 @@
 import { getTranslationApiKey, postJson } from "../../lib/db";
 import type { Settings, TranslationEngine } from "../../types";
 import { lookupDictionary } from "./dictionary";
+import { isAlreadyTargetLanguage, targetEnglishName } from "./languageDetect";
 
 export interface TranslationResult {
   text: string;
   source: TranslationEngine;
 }
 
-const SYSTEM_PROMPT = "Translate the user text into Simplified Chinese. Preserve names, numbers, meaning, and paragraph breaks. Return only the translation.";
+/** Raised when the source is already in the configured target language. */
+export class AlreadyTargetLanguageError extends Error {
+  constructor() {
+    super("文章已是目标语言，无需翻译");
+    this.name = "AlreadyTargetLanguageError";
+  }
+}
+
+function systemPrompt(settings: Settings): string {
+  const language = targetEnglishName(settings.translationTargetLanguage);
+  return `Translate the user text into ${language}. Preserve names, numbers, meaning, and paragraph breaks. Return only the translation.`;
+}
 
 function engineUrl(settings: Settings): string {
   const base = settings.translationBaseUrl.trim().replace(/\/+$/, "");
@@ -42,7 +54,7 @@ async function requestTranslation(text: string, settings: Settings): Promise<Tra
     if (key) headers.Authorization = `Bearer ${key}`;
   }
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: systemPrompt(settings) },
     { role: "user", content: text },
   ];
   const body = engine === "ollama"
@@ -71,6 +83,12 @@ export async function translateSelection(text: string, settings: Settings): Prom
       text: [phonetic, dictionary.definition].filter(Boolean).join("\n"),
       source: "dictionary",
     };
+  }
+  // Don't spend tokens asking the model to translate text that is already in
+  // the target language. Dictionary lookups above still work, since those are
+  // a local word lookup rather than a translation.
+  if (isAlreadyTargetLanguage(text, settings.translationTargetLanguage)) {
+    throw new AlreadyTargetLanguageError();
   }
   return requestTranslation(text, settings);
 }
@@ -107,6 +125,9 @@ export async function translateFullText(
   if (!settings.translationEnabled) throw new Error("翻译功能已关闭");
   if (settings.translationEngine === "dictionary") {
     throw new Error("全文翻译需要先在设置中选择 OpenAI 兼容或 Ollama 引擎");
+  }
+  if (isAlreadyTargetLanguage(text, settings.translationTargetLanguage)) {
+    throw new AlreadyTargetLanguageError();
   }
   const chunks = splitForTranslation(text.trim());
   const translated: string[] = [];
