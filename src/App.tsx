@@ -17,6 +17,7 @@ import { FavoritesView } from "./features/favorites/FavoritesView";
 import { ClippingEditor } from "./features/clippings/ClippingEditor";
 import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCapture";
 import { isTauri } from "./lib/db";
+import { sendDailyHeartbeat } from "./features/settings/usageHeartbeat";
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
 
@@ -79,6 +80,8 @@ export default function App() {
     const start = async () => {
       await initialize();
       if (cancelled) return;
+      // Anonymous daily heartbeat — fire-and-forget, never blocks startup.
+      void sendDailyHeartbeat();
       const state = useAppStore.getState();
       if (state.settings.autoRefreshMinutes > 0 && state.feeds.length > 0 && !state.busy) {
         await refreshAll();

@@ -31,6 +31,7 @@ export async function loadSettings(): Promise<Settings> {
     translationBaseUrl: map.get("translationBaseUrl") ?? DEFAULT_SETTINGS.translationBaseUrl,
     translationModel: map.get("translationModel") ?? DEFAULT_SETTINGS.translationModel,
     retentionDays: num("retentionDays", DEFAULT_SETTINGS.retentionDays),
+    usageStatsEnabled: map.get("usageStatsEnabled") !== "false",
   };
 }
 

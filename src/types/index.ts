@@ -131,6 +131,12 @@ export interface Settings {
    * than this many days. 0 disables automatic cleanup.
    */
   retentionDays: number;
+  /**
+   * Anonymous daily usage heartbeat. Default on; not exposed in the UI.
+   * Sends only a random id, local date, version and platform. Kept as a
+   * setting so it can later be surfaced or defaulted off in one place.
+   */
+  usageStatsEnabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -142,4 +148,5 @@ export const DEFAULT_SETTINGS: Settings = {
   translationBaseUrl: "",
   translationModel: "",
   retentionDays: 0,
+  usageStatsEnabled: true,
 };
