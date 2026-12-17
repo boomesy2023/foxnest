@@ -114,7 +114,25 @@ export type ArticleFilter =
 
 export type TranslationEngine = "dictionary" | "openai" | "ollama";
 
-export interface Settings {
+/** Background tone applied to the immersive reading surface. */
+export type ReadingTone = "default" | "sepia" | "warm" | "night";
+
+/** Typography knobs tuned from the in-reader immersive panel. */
+export interface ReadingSettings {
+  readingFontSize: number;
+  readingLineHeight: number;
+  readingWidth: number;
+  readingTone: ReadingTone;
+}
+
+export const DEFAULT_READING_SETTINGS: ReadingSettings = {
+  readingFontSize: 18,
+  readingLineHeight: 1.95,
+  readingWidth: 736,
+  readingTone: "default",
+};
+
+export interface Settings extends ReadingSettings {
   theme: "light" | "dark" | "system";
   /** Automatic refresh interval in minutes; 0 disables startup and periodic refresh. */
   autoRefreshMinutes: number;
@@ -130,6 +148,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  ...DEFAULT_READING_SETTINGS,
   theme: "system",
   autoRefreshMinutes: 30,
   translationEnabled: true,

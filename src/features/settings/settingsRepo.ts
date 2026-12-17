@@ -1,5 +1,5 @@
 import { getDb } from "../../lib/db";
-import { DEFAULT_SETTINGS, type Settings } from "../../types";
+import { DEFAULT_SETTINGS, type ReadingTone, type Settings } from "../../types";
 
 interface SettingRow {
   key: string;
@@ -18,6 +18,7 @@ export async function loadSettings(): Promise<Settings> {
   };
   const translationEngine = (map.get("translationEngine") ??
     DEFAULT_SETTINGS.translationEngine) as Settings["translationEngine"];
+  const readingTone = (map.get("readingTone") ?? DEFAULT_SETTINGS.readingTone) as ReadingTone;
 
   return {
     theme: (map.get("theme") ?? DEFAULT_SETTINGS.theme) as Settings["theme"],
@@ -29,6 +30,12 @@ export async function loadSettings(): Promise<Settings> {
     translationBaseUrl: map.get("translationBaseUrl") ?? DEFAULT_SETTINGS.translationBaseUrl,
     translationModel: map.get("translationModel") ?? DEFAULT_SETTINGS.translationModel,
     retentionDays: num("retentionDays", DEFAULT_SETTINGS.retentionDays),
+    readingFontSize: num("readingFontSize", DEFAULT_SETTINGS.readingFontSize),
+    readingLineHeight: num("readingLineHeight", DEFAULT_SETTINGS.readingLineHeight),
+    readingWidth: num("readingWidth", DEFAULT_SETTINGS.readingWidth),
+    readingTone: ["default", "sepia", "warm", "night"].includes(readingTone)
+      ? readingTone
+      : DEFAULT_SETTINGS.readingTone,
   };
 }
 

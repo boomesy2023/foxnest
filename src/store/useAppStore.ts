@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TranslationEngine } from "../types";
+import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, ReadingSettings, Settings, TranslationEngine } from "../types";
 import { DEFAULT_SETTINGS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
@@ -113,6 +113,8 @@ interface AppState {
   setTranslationEnabled: (enabled: boolean) => Promise<void>;
   setTranslationEngine: (engine: TranslationEngine) => Promise<void>;
   setRetentionDays: (days: number) => Promise<void>;
+  /** Persist immersive reading typography changes. */
+  updateReadingSettings: (patch: Partial<ReadingSettings>) => Promise<void>;
   cleanupArticlesNow: () => Promise<void>;
   importBackup: (text: string) => Promise<void>;
   updateTranslationConfig: (input: { baseUrl: string; model: string }) => Promise<void>;
@@ -756,6 +758,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
     } catch (error) {
       set({ toast: `保留策略保存失败：${errorText(error)}` });
+    }
+  },
+
+  updateReadingSettings: async (patch) => {
+    const settings = { ...get().settings, ...patch };
+    try {
+      await saveSettings(settings);
+      set({ settings });
+    } catch (error) {
+      set({ toast: `阅读排版保存失败：${errorText(error)}` });
     }
   },
 

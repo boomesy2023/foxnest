@@ -537,3 +537,68 @@ select {
     font-size: 15.5px;
   }
 }
+
+/* ---------------- Immersive reading ---------------- */
+.immersive-reader {
+  --reader-surface: var(--bg);
+  --reader-ink: var(--text);
+  background: var(--reader-surface);
+  color: var(--reader-ink);
+  padding: 0;
+}
+
+/* Tone overrides only apply inside immersive mode, keyed off data-tone. */
+.immersive-reader[data-tone="sepia"] {
+  --reader-surface: #efe4cc;
+  --reader-ink: #43382a;
+}
+.immersive-reader[data-tone="warm"] {
+  --reader-surface: #faf6ef;
+  --reader-ink: #2f2a24;
+}
+.immersive-reader[data-tone="night"] {
+  --reader-surface: #12120f;
+  --reader-ink: #d7d2c7;
+}
+
+/* Chrome hidden within the reader (top row, meta, toolbar, footer). */
+.immersive-reader [data-immersive-hide] {
+  display: none !important;
+}
+
+.immersive-measure {
+  max-width: var(--reader-measure, 736px);
+  padding: 12vh 24px 30vh;
+}
+
+.immersive-reader .article-body,
+.immersive-reader .digest-body {
+  font-size: var(--reader-font-size, 18px);
+  line-height: var(--reader-line-height, 1.95);
+  color: var(--reader-ink);
+}
+
+.immersive-reader [data-immersive-body] {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+/* Focus the current paragraph: dim the rest, gently highlight the active one. */
+.immersive-reader [data-immersive-body] .article-body > * {
+  transition: opacity 180ms ease, filter 180ms ease;
+}
+.immersive-reader [data-immersive-body] .article-body[data-has-focus="true"] > * {
+  opacity: 0.32;
+  filter: grayscale(0.3);
+}
+.immersive-reader [data-immersive-body] .article-body > [data-immersive-active="true"] {
+  opacity: 1;
+  filter: none;
+}
+
+@media (max-width: 767px) {
+  .immersive-measure {
+    padding: 8vh 20px 30vh;
+  }
+}

@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X, BookOpen } from "lucide-react";
 import { openExternalUrl } from "../../lib/db";
 import { shareArticle, copyText } from "../../lib/share";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { SummaryCard } from "../../shared/ui/SummaryCard";
+import { ImmersivePanel } from "../../shared/ui/ImmersivePanel";
+import { useImmersiveMode } from "./immersive/useImmersiveMode";
+import { readingCssVars } from "./immersive/readingSettings";
+import { hasProAccess } from "../pro/access";
 import {
   SUMMARY_STYLES,
   summarizeArticle,
@@ -46,6 +50,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const loadFullText = useAppStore((s) => s.loadFullText);
   const addNote = useAppStore((s) => s.addNote);
   const saveArticleSummary = useAppStore((s) => s.saveArticleSummary);
+  const updateReadingSettings = useAppStore((s) => s.updateReadingSettings);
   const showToast = useAppStore((s) => s.showToast);
   const bodyRef = useRef<HTMLDivElement>(null);
   const fullBodyRef = useRef<HTMLDivElement>(null);
@@ -64,6 +69,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [summaryProgress, setSummaryProgress] = useState("");
   const [summaryError, setSummaryError] = useState("");
   const [fullTextOpen, setFullTextOpen] = useState(false);
+  const [immersive, setImmersive] = useState(false);
   const [sharing, setSharing] = useState(false);
   // Set while the pointer is down on the selection toolbar so the selectionchange
   // caused by that tap does not dismiss the toolbar before its click fires.
@@ -74,13 +80,23 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const previousArticle = articleIndex > 0 ? queue[articleIndex - 1] : undefined;
   const nextArticle = articleIndex >= 0 ? queue[articleIndex + 1] : undefined;
   const isFavorite = article?.isStarred === 1;
+  const immersiveAllowed = hasProAccess("immersive-reading");
   const translationConfigKey = `${settings.translationEngine}:${settings.translationBaseUrl}:${settings.translationModel}`;
+
+  useImmersiveMode({
+    active: immersive,
+    scrollRef: readerRef,
+    bodyRef,
+    onEnter: () => setImmersive(true),
+    onExit: () => setImmersive(false),
+  });
 
   useEffect(() => {
     setSelectionNote(null);
     setTranslationPopup(null);
     setTranslationError("");
     setFullTextOpen(false);
+    setImmersive(false);
     setTranslationView(selectedId ? translationCache.current.get(selectedId) ?? null : null);
     setSummaryOpen(false);
     setFullSummaryOpen(false);
@@ -412,14 +428,17 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   return (
     <article
       ref={readerRef}
-      className="h-full overflow-y-auto px-5 py-4 md:px-8 md:py-5"
+      data-immersive={immersive ? "true" : undefined}
+      data-tone={immersive ? settings.readingTone : undefined}
+      style={immersive ? (readingCssVars(settings) as CSSProperties) : undefined}
+      className={immersive ? "immersive-reader fixed inset-0 z-[70] overflow-y-auto" : "h-full overflow-y-auto px-5 py-4 md:px-8 md:py-5"}
       onScroll={() => {
         setSelectionNote(null);
         setTranslationPopup(null);
       }}
     >
-      <div className="mx-auto w-full max-w-[46rem]">
-      <div className="mb-2 flex min-h-9 items-center justify-between gap-3">
+      <div className={immersive ? "immersive-measure mx-auto w-full" : "mx-auto w-full max-w-[46rem]"}>
+      <div data-immersive-hide className="mb-2 flex min-h-9 items-center justify-between gap-3">
         {onBack && (
           <button
             type="button"
@@ -438,6 +457,18 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           <Star size={14} className={isFavorite ? "fill-amber-300 text-amber-300" : ""} />
           {isFavorite ? "已收藏" : "收藏"}
         </Button>
+        {immersiveAllowed && !immersive && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="shadow-sm"
+            onClick={() => setImmersive(true)}
+            title="进入沉浸式阅读（快捷键 I）"
+          >
+            <BookOpen size={14} />
+            沉浸
+          </Button>
+        )}
       </div>
       {selectionNote && (
         <div
@@ -519,10 +550,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           )}
         </div>
       )}
-      <h1 className="text-[24px] font-semibold leading-[1.35] tracking-tight md:text-[30px] md:leading-[1.3]">
+      <h1 data-immersive-hide className="text-[24px] font-semibold leading-[1.35] tracking-tight md:text-[30px] md:leading-[1.3]">
         {translationView?.title ?? displayText(article.title)}
       </h1>
-      <div className="mb-3 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-[var(--muted)]">
+      <div data-immersive-hide className="mb-3 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-[var(--muted)]">
         <span>{formatDistanceToNow(article.publishedAt, { addSuffix: true, locale: zhCN })}</span>
         <span>·</span>
         <span>{displayText(article.feedTitle)}</span>
@@ -548,7 +579,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           </>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-y border-[var(--border)] py-2">
+      <div data-immersive-hide className="mt-3 flex flex-wrap items-center gap-2 border-y border-[var(--border)] py-2">
         {settings.translationEnabled && (
           <Button
             size="sm"
@@ -606,7 +637,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           </Button>
         )}
       </div>
-      {summaryOpen && (
+      {summaryOpen && !immersive && (
         <SummaryCard
           summary={article.aiSummary}
           style={summaryStyle}
@@ -622,19 +653,19 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           onToast={showToast}
         />
       )}
-      {isEpisode && <EpisodeAudio article={article} />}
-      <div className="mt-5 border-t border-[var(--border)] pt-5">
+      {isEpisode && !immersive && <EpisodeAudio article={article} />}
+      <div data-immersive-body className="mt-5 border-t border-[var(--border)] pt-5">
         {translationError && <p className="mb-4 text-[13px] text-red-600">{translationError}</p>}
         <div ref={bodyRef} onMouseUp={handleBodySelection} onKeyUp={handleBodySelection}>
           {renderBody()}
         </div>
         {isExcerpt && !isEpisode && (
-          <p className="mt-7 border-t border-[var(--border)] pt-5 text-[13px] leading-6 text-[var(--muted)]">
+          <p data-immersive-hide className="mt-7 border-t border-[var(--border)] pt-5 text-[13px] leading-6 text-[var(--muted)]">
             当前为订阅源摘要。点「查看全文」抓取原文正文阅读完整内容。
           </p>
         )}
         {(previousArticle || nextArticle) && (
-          <div className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-5">
+          <div data-immersive-hide className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-5">
             <Button
               size="sm"
               variant="ghost"
@@ -739,6 +770,13 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             </div>
           </div>
         </div>
+      )}
+      {immersive && (
+        <ImmersivePanel
+          settings={settings}
+          onChange={(patch) => void updateReadingSettings(patch)}
+          onClose={() => setImmersive(false)}
+        />
       )}
     </article>
   );
