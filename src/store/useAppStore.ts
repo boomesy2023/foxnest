@@ -4,7 +4,14 @@ import { DEFAULT_SETTINGS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
 import { exportOpml, importOpml } from "../features/feeds/opml";
-import { BUNDLED_RECOMMENDED_FEEDS, fetchRemoteRecommendedFeeds, type RecommendedFeed } from "../features/feeds/recommendedFeeds";
+import {
+  BUNDLED_RECOMMENDED_FEEDS,
+  fetchRemoteRecommendedFeeds,
+  isCacheFresh,
+  loadCachedRecommendedFeeds,
+  saveCachedRecommendedFeeds,
+  type RecommendedFeed,
+} from "../features/feeds/recommendedFeeds";
 import { getArticle, listArticles, setArticleRead, setArticlesRead, setArticleStarred, setArticleSummary } from "../features/articles/articleRepo";
 import { selectReadTargets, type MarkReadMode } from "../features/articles/batchRead";
 export type { MarkReadMode } from "../features/articles/batchRead";
@@ -156,11 +163,12 @@ export const useAppStore = create<AppState>((set, get) => ({
           // Keep loading; the manual cleanup in settings still works.
         }
       }
-      const [feeds, articles, notes, clippings] = await Promise.all([
+      const [feeds, articles, notes, clippings, cachedRecommended] = await Promise.all([
         listFeeds(),
         listArticles(),
         listNotes(),
         listClippings(),
+        loadCachedRecommendedFeeds(),
       ]);
       set({
         feeds,
@@ -168,6 +176,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         notes,
         clippings,
         settings,
+        // Paint the last successfully fetched list immediately; no network wait.
+        ...(cachedRecommended ? { recommendedFeeds: cachedRecommended.feeds } : {}),
         ...(cleanedUp > 0 ? { toast: `已按保留策略清理 ${cleanedUp} 篇旧文章` } : {}),
       });
       applyTheme(settings.theme);
@@ -181,8 +191,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   loadRecommendedFeeds: async () => {
+    const cached = await loadCachedRecommendedFeeds();
+    if (cached && isCacheFresh(cached)) return;
     const remote = await fetchRemoteRecommendedFeeds();
-    if (remote && remote.length > 0) set({ recommendedFeeds: remote });
+    if (remote && remote.length > 0) {
+      set({ recommendedFeeds: remote });
+      // Best effort: a storage failure must not discard a successful refresh.
+      await saveCachedRecommendedFeeds(remote).catch(() => undefined);
+    }
   },
 
   setPage: (page) => {
