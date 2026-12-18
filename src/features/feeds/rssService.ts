@@ -299,45 +299,16 @@ function alternateHost(url: string): string | null {
   }
 }
 
-async function fetchFeedViaProxy(url: string, timeoutSecs: number): Promise<{ status: number; body: string }> {
-  const endpoint = new URL("/functions/v1/app/api/feed", window.location.origin);
-  endpoint.searchParams.set("url", url);
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutSecs * 1000);
-  try {
-    const response = await fetch(endpoint, {
-      headers: { Accept: FEED_ACCEPT },
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    const body = await response.text();
-    if (response.status >= 500) {
-      let message = "订阅源代理暂时不可用，请稍后重试";
-      try {
-        const payload = JSON.parse(body) as { error?: unknown };
-        if (typeof payload.error === "string") message = payload.error;
-      } catch {
-        // The gateway may return HTML for an unavailable function.
-      }
-      throw new Error(message);
-    }
-    return { status: response.status, body };
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw new Error(`订阅源代理请求超时（${timeoutSecs} 秒）`);
-    }
-    throw error;
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 async function fetchFeedTarget(url: string, timeoutSecs: number): Promise<{ status: number; body: string }> {
   try {
     return await fetchUrl(url, { Accept: FEED_ACCEPT }, timeoutSecs);
   } catch (error) {
-    if (isTauri()) throw error;
-    return fetchFeedViaProxy(url, timeoutSecs);
+    // The web build has no working feed proxy. A direct browser fetch may fail
+    // on CORS; surface an actionable hint instead of retrying a dead endpoint.
+    if (!isTauri()) {
+      throw new Error("该订阅源在网页版无法抓取（可能不允许跨域），请用桌面或 Android 客户端添加");
+    }
+    throw error;
   }
 }
 

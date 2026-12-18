@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X } from "lucide-react";
-import { openExternalUrl } from "../../lib/db";
+import { isTauri, openExternalUrl } from "../../lib/db";
 import { shareArticle, copyText } from "../../lib/share";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
@@ -221,6 +221,9 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const isFeedFullContent = hasDigest && article.contentHtml.includes("feed-full-content");
   const hasFullHtml = Boolean(article.fullContentHtml);
   const hasFull = hasFullHtml || Boolean(article.fullContent);
+  // The web build has no working full-text proxy; without cached full text the
+  // fetch would hit a 403 endpoint. Desktop/Android fetch via Rust and are fine.
+  const webNeedsFullFetch = !isTauri();
   const isEpisode = isPodcastEpisode(article);
   const excerpt = article.content || article.summary;
   const isExcerpt = !hasFull && (!hasDigest || isHeadlineCollection);
@@ -230,6 +233,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const openFullText = async () => {
     if (hasFull) {
       setFullTextOpen(true);
+      return;
+    }
+    if (!isTauri()) {
+      showToast("网页版无法抓取全文，请用桌面或 Android 客户端打开");
       return;
     }
     await loadFullText(article.id, true);
@@ -637,9 +644,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             size="sm"
             className="min-h-9 text-[13px]"
             variant="primary"
-            disabled={loadingFull}
+            disabled={loadingFull || (webNeedsFullFetch && !hasFull)}
             onClick={() => void openFullText()}
-            title={hasFull ? "在弹窗中阅读全文" : "抓取原文正文并在弹窗中打开"}
+            title={
+              hasFull
+                ? "在弹窗中阅读全文"
+                : webNeedsFullFetch
+                  ? "网页版无法抓取全文，请用桌面或 Android 客户端打开"
+                  : "抓取原文正文并在弹窗中打开"
+            }
           >
             <RefreshCw size={14} className={loadingFull ? "animate-spin" : ""} />
             {loadingFull ? "获取全文中…" : "查看全文"}
