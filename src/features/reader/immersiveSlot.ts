@@ -7,6 +7,7 @@
 import { provider } from "@foxnest/immersive";
 
 export const readerExtraAvailable = provider.readerExtraAvailable;
+export const AppShell = provider.AppShell;
 export const useImmersiveMode = provider.useImmersiveMode;
 export const readingCssVars = provider.readingCssVars;
 export const readerSurface = provider.readerSurface;
@@ -14,6 +15,7 @@ export const ImmersiveEntryButton = provider.ImmersiveEntryButton;
 export const ImmersivePanel = provider.ImmersivePanel;
 
 export type {
+  AppShellProps,
   UseImmersiveModeOptions,
   ImmersivePanelProps,
   ImmersiveEntryButtonProps,

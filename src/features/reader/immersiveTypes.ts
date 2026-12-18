@@ -1,4 +1,4 @@
-import type { ComponentType, RefObject } from "react";
+import type { ComponentType, ReactNode, RefObject } from "react";
 import type { ReadingSettings } from "../../types";
 
 /** Options accepted by the immersive behavior hook. Shared contract. */
@@ -37,9 +37,16 @@ export interface ReaderSurface {
   body: Record<string, boolean>;
 }
 
+/** App-level wrapper; default build passes children through unchanged. */
+export interface AppShellProps {
+  children: ReactNode;
+}
+
 export interface ImmersiveProvider {
   /** Whether this build may offer immersive reading at all. */
   readerExtraAvailable: boolean;
+  /** App-level wrapper around the root component. */
+  AppShell: ComponentType<AppShellProps>;
   useImmersiveMode: (options: UseImmersiveModeOptions) => void;
   readingCssVars: (settings: ReadingSettings) => Record<string, string>;
   /** Resolves the reader element's mode-dependent attributes. */

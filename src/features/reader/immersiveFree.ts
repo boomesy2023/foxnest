@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import type { ReadingSettings } from "../../types";
 import type {
+  AppShellProps,
   ImmersiveProvider,
   ReaderSurface,
   UseImmersiveModeOptions,
@@ -39,8 +41,14 @@ const ImmersiveEntryButton = (): null => null;
 /** No typography panel in the default build. */
 const ImmersivePanel = (): null => null;
 
+/** Default build passes the app through untouched. */
+function AppShell({ children }: AppShellProps): ReactNode {
+  return children;
+}
+
 export const provider: ImmersiveProvider = {
   readerExtraAvailable: false,
+  AppShell,
   useImmersiveMode,
   readingCssVars,
   readerSurface,
