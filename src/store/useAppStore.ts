@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, TranslationEngine, TranslationTargetLanguage } from "../types";
+import type { Article, ArticleFilter, Clipping, Feed, NoteWithArticle, Settings, ShareCardStyle, TranslationEngine, TranslationTargetLanguage } from "../types";
 import { DEFAULT_SETTINGS } from "../types";
 import { listFeeds, insertFeed, updateFeed, deleteFeed as repoDeleteFeed } from "../features/feeds/feedRepo";
 import { refreshFeed } from "../features/feeds/apiClients";
@@ -120,6 +120,7 @@ interface AppState {
   setTranslationEnabled: (enabled: boolean) => Promise<void>;
   setTranslationEngine: (engine: TranslationEngine) => Promise<void>;
   setTranslationTargetLanguage: (language: TranslationTargetLanguage) => Promise<void>;
+  setShareCardStyle: (style: ShareCardStyle) => Promise<void>;
   setRetentionDays: (days: number) => Promise<void>;
   cleanupArticlesNow: () => Promise<void>;
   importBackup: (text: string) => Promise<void>;
@@ -770,6 +771,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ settings });
     } catch (error) {
       set({ toast: `目标语言设置失败：${errorText(error)}` });
+    }
+  },
+
+  setShareCardStyle: async (style) => {
+    const settings = { ...get().settings, shareCardStyle: style };
+    try {
+      await saveSettings(settings);
+      set({ settings });
+    } catch (error) {
+      set({ toast: `分享风格保存失败：${errorText(error)}` });
     }
   },
 

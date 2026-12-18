@@ -15,6 +15,7 @@
     "dialog:default",
     "fs:default",
     "fs:allow-write-text-file",
+    "fs:allow-write-file",
     "foxnest-audio:default",
     "foxnest-audio:allow-take-pending-share"
   ]
