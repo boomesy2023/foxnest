@@ -23,7 +23,13 @@ import { EpisodeAudio } from "../podcast/EpisodeAudio";
 import { formatClock, parseChapterTime } from "../podcast/format";
 import { usePlayerStore } from "../podcast/playerStore";
 import { episodeFromArticle } from "../podcast/types";
-import { translateFullText, translateSelection, type TranslationResult } from "../translation/translationService";
+import {
+  AlreadyTargetLanguageError,
+  translateFullText,
+  translateSelection,
+  type TranslationResult,
+} from "../translation/translationService";
+import { isAlreadyTargetLanguage, targetLabel } from "../translation/languageDetect";
 
 interface TranslationPopup {
   quote: string;
@@ -32,6 +38,7 @@ interface TranslationPopup {
   loading: boolean;
   result?: TranslationResult;
   error?: string;
+  notice?: string;
 }
 
 interface TranslationView {
@@ -109,6 +116,20 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     onPrev: prevArticleId ? navigatePrev : undefined,
     onNext: nextArticleId ? navigateNext : undefined,
   });
+
+  // Sample the article's own text (title + best available body) so the UI can
+  // tell up front whether a translation request would be pointless. The guard
+  // in translationService covers direct calls; this keeps the button honest.
+  const articleLanguageSample = article
+    ? [
+        displayText(article.title),
+        article.fullContent || displayText(article.content) || displayText(article.summary),
+      ]
+        .join("\n")
+        .trim()
+    : "";
+  const alreadyInTargetLanguage =
+    settings.translationEnabled && isAlreadyTargetLanguage(articleLanguageSample, settings.translationTargetLanguage);
 
   useEffect(() => {
     setSelectionNote(null);
@@ -328,6 +349,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       setTranslationPopup({ quote, x, y, loading: false, result });
     } catch (error) {
       if (useAppStore.getState().selectedArticleId !== article.id) return;
+      if (error instanceof AlreadyTargetLanguageError) {
+        setTranslationPopup({ quote, x, y, loading: false, notice: error.message });
+        return;
+      }
       setTranslationPopup({
         quote,
         x,
@@ -372,6 +397,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       setTranslationView(view);
     } catch (error) {
       if (useAppStore.getState().selectedArticleId !== article.id) return;
+      if (error instanceof AlreadyTargetLanguageError) {
+        showToast(error.message);
+        return;
+      }
       setTranslationError(error instanceof Error ? error.message : "全文翻译失败");
     } finally {
       setTranslating(false);
@@ -559,6 +588,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           </div>
           {translationPopup.loading ? (
             <p className="mt-3 text-sm text-[var(--muted)]">翻译中…</p>
+          ) : translationPopup.notice ? (
+            <p className="mt-3 text-sm text-[var(--muted)]">{translationPopup.notice}</p>
           ) : translationPopup.error ? (
             <p className="mt-3 text-sm text-red-600">{translationPopup.error}</p>
           ) : (
@@ -610,9 +641,19 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             size="sm"
             className="min-h-9 text-[13px]"
             variant={translationView ? "primary" : "outline"}
-            disabled={translating || (!translationView && settings.translationEngine === "dictionary")}
+            disabled={
+              translating ||
+              (!translationView &&
+                (settings.translationEngine === "dictionary" || alreadyInTargetLanguage))
+            }
             onClick={() => void toggleFullTranslation()}
-            title={!translationView && settings.translationEngine === "dictionary" ? "全文翻译需要先配置翻译引擎" : undefined}
+            title={
+              !translationView && alreadyInTargetLanguage
+                ? `文章已是${targetLabel(settings.translationTargetLanguage)}，无需翻译`
+                : !translationView && settings.translationEngine === "dictionary"
+                  ? "全文翻译需要先配置翻译引擎"
+                  : undefined
+            }
           >
             <Languages size={14} />
             {translating ? `翻译中 ${translationProgress}` : translationView ? "显示原文" : "全文翻译"}
