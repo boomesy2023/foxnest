@@ -16,8 +16,8 @@ import { getArticle, listArticles, setArticleRead, setArticlesRead, setArticleSt
 import { selectReadTargets, type MarkReadMode } from "../features/articles/batchRead";
 export type { MarkReadMode } from "../features/articles/batchRead";
 import { cleanupArticles } from "../features/articles/retentionRepo";
-import { deleteNote, insertNote, listNotes, updateNote as repoUpdateNote } from "../features/notes/noteRepo";
-import { deleteClipping as repoDeleteClipping, insertClipping, listClippings } from "../features/clippings/clippingRepo";
+import { deleteNote, listNotes, updateNote as repoUpdateNote } from "../features/notes/noteRepo";
+import { deleteClipping as repoDeleteClipping, insertClipping, listClippings, updateClippingFields } from "../features/clippings/clippingRepo";
 import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
 import { parseBackup, restoreBackup } from "../features/settings/backup";
 import { makeId } from "../lib/utils";
@@ -50,7 +50,7 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-export type Page = "reader" | "notes" | "favorites" | "feeds" | "data" | "settings";
+export type Page = "reader" | "favorites" | "feeds" | "data" | "settings";
 
 /** Toast 上可选的操作按钮，例如批量标记已读后的「撤销」。 */
 export interface ToastAction {
@@ -111,6 +111,7 @@ interface AppState {
   updateNote: (id: string, quote: string) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
   addClipping: (clipping: Clipping) => Promise<void>;
+  updateClipping: (id: string, patch: { title?: string; url?: string; summary?: string }) => Promise<void>;
   deleteClipping: (id: string) => Promise<void>;
   /** Poll for clippings written directly by the Native Messaging host. */
   syncClippings: () => Promise<number>;
@@ -620,8 +621,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     const text = quote.trim();
     if (!text) return;
     try {
-      await insertNote({ id: makeId("n_"), articleId, quote: text, createdAt: Date.now() });
-      set({ notes: await listNotes(), toast: "已保存为笔记" });
+      const clipping: Clipping = {
+        id: makeId("c_"),
+        kind: "note",
+        title: get().articles.find((item) => item.id === articleId)?.title || "",
+        url: "",
+        summary: text,
+        mediaPath: "",
+        mimeType: "",
+        tags: "[]",
+        source: "note",
+        articleId,
+        createdAt: Date.now(),
+      };
+      await insertClipping(clipping);
+      set({ clippings: [clipping, ...get().clippings], toast: "已保存为笔记" });
     } catch (error) {
       set({ toast: `笔记保存失败：${errorText(error)}` });
     }
@@ -632,7 +646,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!text) return;
     try {
       await repoUpdateNote(id, text);
-      set({ notes: await listNotes(), toast: "笔记已更新" });
+      set({
+        notes: await listNotes(),
+        clippings: get().clippings.map((c) => c.id === id ? { ...c, summary: text } : c),
+        toast: "笔记已更新",
+      });
     } catch (error) {
       set({ toast: `笔记更新失败：${errorText(error)}` });
     }
@@ -641,7 +659,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   deleteNote: async (id) => {
     try {
       await deleteNote(id);
-      set({ notes: get().notes.filter((note) => note.id !== id), toast: "笔记已删除" });
+      set({
+        notes: get().notes.filter((note) => note.id !== id),
+        clippings: get().clippings.filter((c) => c.id !== id),
+        toast: "笔记已删除",
+      });
     } catch (error) {
       set({ toast: `笔记删除失败：${errorText(error)}` });
     }
@@ -652,10 +674,32 @@ export const useAppStore = create<AppState>((set, get) => ({
       await insertClipping(clipping);
       set({
         clippings: [clipping, ...get().clippings],
+        ...(clipping.kind === "note" ? { notes: await listNotes() } : {}),
         toast: "已保存到剪藏",
       });
     } catch (error) {
       set({ toast: `剪藏保存失败：${errorText(error)}` });
+    }
+  },
+
+  updateClipping: async (id, patch) => {
+    try {
+      const current = get().clippings.find((item) => item.id === id);
+      if (!current) return;
+      const next: Clipping = {
+        ...current,
+        title: patch.title ?? current.title,
+        url: patch.url ?? current.url,
+        summary: patch.summary ?? current.summary,
+      };
+      await updateClippingFields(id, patch);
+      set({
+        clippings: get().clippings.map((item) => item.id === id ? next : item),
+        ...(current.kind === "note" ? { notes: await listNotes() } : {}),
+        toast: "剪藏已更新",
+      });
+    } catch (error) {
+      set({ toast: `剪藏更新失败：${errorText(error)}` });
     }
   },
 

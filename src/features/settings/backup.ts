@@ -249,15 +249,23 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
   const articleIds = new Set(
     (await db.select<{ id: string }[]>("SELECT id FROM articles")).map((row) => row.id),
   );
+  // Old backups store notes in the retired `notes` table. Fold them into
+  // clippings as kind='note' so the app has a single source of truth.
   for (const note of payload.notes) {
     const id = text(note.id);
     const articleId = text(note.article_id);
     if (!id || !articleIds.has(articleId)) continue;
+    const articleTitle = text(
+      (await db.select<{ title: string }[]>("SELECT title FROM articles WHERE id = ?", [articleId]))[0]?.title,
+    );
     await db.execute(
-      `INSERT INTO notes (id, article_id, quote, created_at) VALUES (?, ?, ?, ?)
+      `INSERT INTO clippings
+         (id, kind, title, summary, source, article_id, created_at)
+       VALUES (?, 'note', ?, ?, 'note', ?, ?)
        ON CONFLICT(id) DO UPDATE SET
-         article_id = excluded.article_id, quote = excluded.quote, created_at = excluded.created_at`,
-      [id, articleId, text(note.quote), num(note.created_at)],
+         title = excluded.title, summary = excluded.summary,
+         source = 'note', article_id = excluded.article_id, created_at = excluded.created_at`,
+      [id, articleTitle, text(note.quote), articleId, num(note.created_at)],
     );
     summary.notes += 1;
   }
@@ -266,13 +274,13 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
     const id = text(clipping.id);
     if (!id) continue;
     await db.execute(
-      `INSERT INTO clippings (id, kind, title, url, summary, media_path, mime_type, tags, source, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO clippings (id, kind, title, url, summary, media_path, mime_type, tags, source, article_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          kind = excluded.kind, title = excluded.title, url = excluded.url,
          summary = excluded.summary, media_path = excluded.media_path,
          mime_type = excluded.mime_type, tags = excluded.tags, source = excluded.source,
-         created_at = excluded.created_at`,
+         article_id = excluded.article_id, created_at = excluded.created_at`,
       [
         id,
         text(clipping.kind, "link"),
@@ -283,6 +291,7 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
         text(clipping.mime_type),
         text(clipping.tags, "[]"),
         text(clipping.source, "manual"),
+        text(clipping.article_id),
         num(clipping.created_at),
       ],
     );

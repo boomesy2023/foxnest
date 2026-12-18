@@ -15,6 +15,10 @@ export interface ClippingDraft {
   mediaPath: string;
   mimeType: string;
   source: string;
+  /** Set when capturing a note from an article so "open original" works. */
+  articleId?: string;
+  /** Existing clipping id when the editor is opened to edit, not create. */
+  editId?: string;
 }
 
 interface SharePayload {
@@ -54,6 +58,7 @@ function toDraft(payload: SharePayload): ClippingDraft {
     mediaPath: payload.mediaPath || "",
     mimeType: payload.mimeType || "",
     source: payload.source?.trim() || "share",
+    articleId: "",
   };
 }
 
@@ -121,5 +126,6 @@ export function emptyClippingDraft(kind: ClippingKind = "link"): ClippingDraft {
     mediaPath: "",
     mimeType: "",
     source: "manual",
+    articleId: "",
   };
 }

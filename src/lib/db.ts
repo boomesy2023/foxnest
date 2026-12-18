@@ -94,6 +94,18 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
     ].filter((column) => !existing.has(column.split(" ")[0]));
   }
 
+  const clippingTable = await db.select<{ name: string }[]>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'clippings'",
+  );
+  let missingClippingColumns: string[] = [];
+  if (clippingTable.length > 0) {
+    const columns = await db.select<{ name: string }[]>("PRAGMA table_info(clippings)");
+    const existing = new Set(columns.map((column) => column.name));
+    missingClippingColumns = ["article_id TEXT NOT NULL DEFAULT ''"].filter(
+      (column) => !existing.has(column.split(" ")[0]),
+    );
+  }
+
   const articleTable = await db.select<{ name: string }[]>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'articles'",
   );
@@ -179,9 +191,11 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
       mime_type TEXT NOT NULL DEFAULT '',
       tags TEXT NOT NULL DEFAULT '[]',
       source TEXT NOT NULL DEFAULT 'manual',
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      article_id TEXT NOT NULL DEFAULT ''
     )`,
     "CREATE INDEX IF NOT EXISTS idx_clippings_created ON clippings(created_at DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_clippings_article ON clippings(article_id)",
     `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -190,6 +204,16 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
     "INSERT INTO settings (key, value) VALUES ('entityExtractorVersion', '2') ON CONFLICT(key) DO UPDATE SET value = '2'",
     ...missingFeedColumns.map((column) => `ALTER TABLE feeds ADD COLUMN ${column}`),
     ...missingColumns.map((column) => `ALTER TABLE articles ADD COLUMN ${column}`),
+    ...missingClippingColumns.map((column) => `ALTER TABLE clippings ADD COLUMN ${column}`),
+    // One-time migration: old notes become kind='note' clippings that keep their
+    // article link for "open original". Idempotent: only rows whose id is not
+    // already present in clippings are copied; notes is left intact for old backups.
+    `INSERT INTO clippings
+       (id, kind, title, url, summary, media_path, mime_type, tags, source, created_at, article_id)
+     SELECT n.id, 'note', COALESCE(a.title, ''), '', n.quote, '', '', '[]', 'note', n.created_at, n.article_id
+       FROM notes n
+       LEFT JOIN articles a ON a.id = n.article_id
+      WHERE NOT EXISTS (SELECT 1 FROM clippings c WHERE c.id = n.id)`,
     "DELETE FROM articles WHERE fingerprint = ''",
     `DELETE FROM articles
        WHERE id NOT IN (

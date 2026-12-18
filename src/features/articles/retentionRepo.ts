@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 const DISPOSABLE = `
   is_read = 1
   AND is_starred = 0
-  AND id NOT IN (SELECT article_id FROM notes)
+  AND id NOT IN (SELECT article_id FROM clippings WHERE kind = 'note' AND article_id <> '')
 `;
 
 /** retentionDays <= 0 means "no age limit" (manual cleanup of everything disposable). */
@@ -51,8 +51,8 @@ export async function getStorageStats(): Promise<StorageStats> {
               MIN(published_at) AS oldest
          FROM articles`,
     ),
-    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM notes"),
-    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings"),
+    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings WHERE kind = 'note'"),
+    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings WHERE kind <> 'note'"),
   ]);
   const row = articles[0];
   return {
@@ -84,5 +84,10 @@ export async function cleanupArticles(retentionDays: number): Promise<number> {
   const { where, params } = disposableFilter(retentionDays);
   await db.execute(`DELETE FROM articles WHERE ${where}`, params);
   await db.execute("DELETE FROM notes WHERE article_id NOT IN (SELECT id FROM articles)");
+  // Note clippings keep text even if the article link dies, so clear the dead
+  // link rather than deleting the clipping (open-original then just hides itself).
+  await db.execute(
+    "UPDATE clippings SET article_id = '' WHERE kind = 'note' AND article_id <> '' AND article_id NOT IN (SELECT id FROM articles)",
+  );
   return removable;
 }

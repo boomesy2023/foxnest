@@ -708,6 +708,7 @@ pub fn run() {
             android_updates::install_android_update,
             clipping_files::delete_clipping_file,
             clipping_files::open_clipping_file,
+            clipping_files::save_clipping_file,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             native_host_install::install_native_host,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -75,8 +75,10 @@ export interface Clipping {
   mimeType: string;
   /** JSON-encoded string[] of tags. */
   tags: string;
-  /** Where the clipping was captured: share, manual or chrome. */
+  /** Where the clipping was captured: share, manual, chrome or note. */
   source: string;
+  /** Article this clipping was captured from; empty for standalone clippings. */
+  articleId: string;
   createdAt: number;
 }
 

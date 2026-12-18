@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, ExternalLink, FileText, Plus, Rss, Search, Star, Trash2, X } from "lucide-react";
+import { BookOpen, Check, ExternalLink, FileText, Pencil, Plus, Rss, Search, Star, Trash2, X } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { cn } from "../../lib/cn";
 import { displayText } from "../../lib/textDisplay";
@@ -7,7 +7,7 @@ import { openExternalUrl } from "../../lib/db";
 import { safeJsonArray } from "../../lib/utils";
 import type { Article, Clipping, ClippingKind } from "../../types";
 import { Button } from "../../shared/ui/Button";
-import { ClippingEditor } from "../clippings/ClippingEditor";
+import { ClippingEditor, draftFromClipping } from "../clippings/ClippingEditor";
 import { emptyClippingDraft, type ClippingDraft } from "../clippings/shareCapture";
 import {
   ClippingPreview,
@@ -49,6 +49,7 @@ export function FavoritesView() {
   const setPage = useAppStore((s) => s.setPage);
   const selectArticle = useAppStore((s) => s.selectArticle);
   const deleteClipping = useAppStore((s) => s.deleteClipping);
+  const openNote = useAppStore((s) => s.openNote);
 
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -114,7 +115,7 @@ export function FavoritesView() {
               )}
             </div>
             <Button variant="primary" size="sm" onClick={() => setDraft(emptyClippingDraft())}>
-              <Plus size={14} /> 添加剪藏
+              <Plus size={14} /> 添加
             </Button>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -140,7 +141,7 @@ export function FavoritesView() {
         {visible.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
             <p className="text-sm font-medium">还没有收藏内容</p>
-            <p className="text-xs text-[var(--muted)]">在阅读列表点星标收藏文章，或用右上角按钮添加剪藏</p>
+            <p className="text-xs text-[var(--muted)]">在阅读列表点星标收藏文章，或用右上角按钮添加文本、链接、图片等剪藏</p>
           </div>
         ) : (
           <div className="mx-auto max-w-[1600px] divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
@@ -159,6 +160,8 @@ export function FavoritesView() {
                   key={item.id}
                   clipping={item.clipping}
                   onPreview={() => setPreview(item.clipping)}
+                  onEdit={() => setDraft(draftFromClipping(item.clipping))}
+                  onOpenOriginal={() => void openNote(item.clipping.id)}
                   onDelete={() => void deleteClipping(item.clipping.id)}
                 />
               ),
@@ -229,10 +232,14 @@ function FavoriteArticleRow({
 function FavoriteClippingRow({
   clipping,
   onPreview,
+  onEdit,
+  onOpenOriginal,
   onDelete,
 }: {
   clipping: Clipping;
   onPreview: () => void;
+  onEdit: () => void;
+  onOpenOriginal: () => void;
   onDelete: () => void;
 }) {
   const tags = safeJsonArray(clipping.tags).map(normalizeTag);
@@ -258,11 +265,19 @@ function FavoriteClippingRow({
         )}
       </button>
       <div className="flex shrink-0 items-center gap-0.5">
+        {clipping.articleId && (
+          <button onClick={onOpenOriginal} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="打开原文" aria-label="打开原文">
+            <BookOpen size={14} />
+          </button>
+        )}
         {clipping.url && (
           <button onClick={() => void openExternalUrl(clipping.url)} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="查看原始链接">
             <ExternalLink size={14} />
           </button>
         )}
+        <button onClick={onEdit} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="编辑" aria-label="编辑剪藏">
+          <Pencil size={14} />
+        </button>
         <button onClick={onDelete} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600" title="删除剪藏" aria-label="删除剪藏">
           <Trash2 size={14} />
         </button>

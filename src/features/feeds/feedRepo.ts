@@ -102,6 +102,11 @@ export async function updateFeed(
 export async function deleteFeed(id: string): Promise<void> {
   const db = await getDb();
   await db.execute("DELETE FROM notes WHERE article_id IN (SELECT id FROM articles WHERE feed_id = ?)", [id]);
+  // Keep note text even when its source feed is removed; just drop the dead link.
+  await db.execute(
+    "UPDATE clippings SET article_id = '' WHERE kind = 'note' AND article_id IN (SELECT id FROM articles WHERE feed_id = ?)",
+    [id],
+  );
   await db.execute("DELETE FROM articles WHERE feed_id = ?", [id]);
   await db.execute("DELETE FROM feeds WHERE id = ?", [id]);
   await deleteFeedToken(id);
