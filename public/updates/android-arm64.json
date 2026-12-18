@@ -1,10 +1,10 @@
 {
-  "version": "0.1.22",
-  "versionCode": 1022,
-  "notes": "笔记并入剪藏，收藏页可添加文本/链接/图片/视频/PDF/正文；分享支持四种风格图片卡片与来源标识；推荐源随时更新即时生效。",
-  "pubDate": "2026-12-18T04:37:27.508Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.22-android-arm64.apk?sharecode=J47IRRWZLB",
+  "version": "0.1.23",
+  "versionCode": 1023,
+  "notes": "紧急修复：旧版本升级到 0.1.22 时因数据库列迁移顺序错误导致启动失败的问题。",
+  "pubDate": "2026-12-18T05:17:10.619Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.23-android-arm64.apk?sharecode=J47IRRWZLB",
   "size": 14421887,
-  "sha256": "2ff01b617995f10d05d9539f8389e49f6d6ab7cc8f0b4be2685fd6ac6261f2ec",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko44c4bbFQYMlBx8CxHDIxiSPvTBN7TpDF3rbSL9cPCUIo0hV+gv5zdRK5OU6CO6RXfbCPTqtaS69bfZghT2koqgU=\ntrusted comment: timestamp:1797568611\tfile:foxnest-0.1.22-android-arm64.apk\tversion:0.1.22\nXNz1Epdo6nXhH8QkEbp8Nl4r8+Jjxb/qrFmquWUGEgsVOvx7qX0WDFQlivdN1plzSAKwZOdj9fOlFu1wX9+wBQ==\n"
+  "sha256": "0f713862cfaab5f113316ddde815fb9d2a3a322634a558aacf9dfedee90987a6",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4/Qrqvq1ezclXYaavNNrs5WAgdiujSoeoFo+sNuVaRxwXqhVRHm4pvANwcIEB4iK4JI0VZYdkyPmgl/amnPmpwQ=\ntrusted comment: timestamp:1797571026\tfile:foxnest-0.1.23-android-arm64.apk\tversion:0.1.23\nqkKPW31M+YHqfkf0GaO/e2kqQyj4G+Oh2L+M2sJ8QN4MW+2Sy/Je0zUljVWH7N11PCs8dUWUXXVx8WXERwO4BQ==\n"
 }
