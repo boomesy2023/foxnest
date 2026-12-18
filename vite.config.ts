@@ -3,14 +3,37 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { copyFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 
+// Resolve the reader extension seam. The default build uses inert stubs;
+// a local overlay may replace them at build time. Fail fast if an overlay
+// is requested but its files are missing.
+const isProEdition = process.env.FOXNEST_EDITION === "pro";
+const fileUrl = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const immersiveImpl = isProEdition
+  ? fileUrl("./pro/immersive/provider.tsx")
+  : fileUrl("./src/features/reader/immersiveFree.ts");
+const immersiveCss = isProEdition
+  ? fileUrl("./pro/immersive/immersive.css")
+  : fileUrl("./src/features/reader/immersiveEmpty.css");
+if (isProEdition && !existsSync(immersiveImpl)) {
+  throw new Error(
+    "FOXNEST_EDITION=pro requires a local source overlay that is not present. The default build is unaffected.",
+  );
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
+  resolve: {
+    alias: [
+      { find: /^@foxnest\/immersive$/, replacement: immersiveImpl },
+      { find: /^@foxnest\/immersive-css$/, replacement: immersiveCss },
+    ],
+  },
   plugins: [
     react(),
     tailwindcss(),

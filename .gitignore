@@ -32,3 +32,8 @@ public/downloads/
 
 # Tauri generated mobile projects (Android/iOS build artifacts, may contain large binaries)
 src-tauri/gen/
+
+# Local-only source overlay and signing material. Do not commit.
+# The standard build does not depend on this directory.
+pro/
+

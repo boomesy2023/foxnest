@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@foxnest/immersive": ["./pro/immersive/provider.tsx"]
+    }
+  },
+  "include": ["src", "pro"]
+}

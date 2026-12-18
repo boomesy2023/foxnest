@@ -4,6 +4,8 @@ import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import { isTauri } from "./lib/db";
 import "./index.css";
+// Reader extension styles. Resolves to an empty stylesheet by default.
+import "@foxnest/immersive-css";
 
 if (!isTauri()) {
   registerSW({ immediate: true });

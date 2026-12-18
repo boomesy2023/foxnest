@@ -18,7 +18,13 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    /* The reader extension seam resolves to the tracked no-op stub by
+       default. Paths are relative to this config file; no baseUrl needed. */
+    "paths": {
+      "@foxnest/immersive": ["./src/features/reader/immersiveFree.ts"]
+    }
   },
   "include": ["src"],
   "references": [{ "path": "./tsconfig.node.json" }]
