@@ -162,3 +162,78 @@ describe("initializeSchema migration", () => {
     raw.close();
   });
 });
+
+/** Build a genuinely old schema where articles/feeds/clippings ALL lack newer columns. */
+async function veryOldSchemaDb(): Promise<SqlDatabase> {
+  const SQL = await loadSql();
+  const db = new SQL.Database();
+  db.run(`
+    CREATE TABLE feeds (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'rss', folder TEXT, api_base TEXT, api_token TEXT,
+      last_fetched_at INTEGER, created_at INTEGER NOT NULL
+    );
+    CREATE TABLE articles (
+      id TEXT PRIMARY KEY, feed_id TEXT NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+      title TEXT NOT NULL, link TEXT, author TEXT,
+      summary TEXT NOT NULL DEFAULT '', content TEXT NOT NULL DEFAULT '',
+      published_at INTEGER NOT NULL, fetched_at INTEGER NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0, is_starred INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE notes (
+      id TEXT PRIMARY KEY, article_id TEXT NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+      quote TEXT NOT NULL, created_at INTEGER NOT NULL
+    );
+    CREATE TABLE clippings (
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'link', title TEXT NOT NULL,
+      url TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
+      media_path TEXT NOT NULL DEFAULT '', mime_type TEXT NOT NULL DEFAULT '',
+      tags TEXT NOT NULL DEFAULT '[]', source TEXT NOT NULL DEFAULT 'manual',
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT INTO feeds (id, title, url, created_at) VALUES ('f1','Feed','https://x',1000);
+    INSERT INTO articles (id, feed_id, title, published_at, fetched_at)
+      VALUES ('a1','f1','Old article',1000,1000);
+    INSERT INTO notes (id, article_id, quote, created_at) VALUES ('n1','a1','old quote',2000);
+  `);
+  return db;
+}
+
+describe("initializeSchema very old schema (pre-entities / pre-fingerprint)", () => {
+  it("adds all missing columns and migrates without crashing", async () => {
+    const raw = await veryOldSchemaDb();
+    const db = adapt(raw);
+    await expect(initializeSchema(db)).resolves.toBeUndefined();
+
+    const articleCols = await db.select<{ name: string }[]>("PRAGMA table_info(articles)");
+    const names = articleCols.map((c) => c.name);
+    expect(names).toContain("entities");
+    expect(names).toContain("fingerprint");
+    expect(names).toContain("content_html");
+
+    const feedCols = await db.select<{ name: string }[]>("PRAGMA table_info(feeds)");
+    expect(feedCols.map((c) => c.name)).toContain("collapsed_in_list");
+
+    // entityExtractorVersion marker was written after the ALTER.
+    const marker = await db.select<{ value: string }[]>(
+      "SELECT value FROM settings WHERE key='entityExtractorVersion'",
+    );
+    expect(marker[0].value).toBe("2");
+
+    // Legacy note still folded into a clipping.
+    const notes = await db.select<{ id: string; summary: string }[]>(
+      "SELECT id, summary FROM clippings WHERE kind='note'",
+    );
+    expect(notes).toMatchObject([{ id: "n1", summary: "old quote" }]);
+    raw.close();
+  });
+
+  it("is idempotent when run twice on a very old schema", async () => {
+    const raw = await veryOldSchemaDb();
+    const db = adapt(raw);
+    await initializeSchema(db);
+    await expect(initializeSchema(db)).resolves.toBeUndefined();
+    raw.close();
+  });
+});

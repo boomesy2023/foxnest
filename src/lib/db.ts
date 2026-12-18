@@ -199,13 +199,14 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )`,
-    "UPDATE articles SET entities = '[]' WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key = 'entityExtractorVersion' AND value = '2')",
-    "INSERT INTO settings (key, value) VALUES ('entityExtractorVersion', '2') ON CONFLICT(key) DO UPDATE SET value = '2'",
     ...missingFeedColumns.map((column) => `ALTER TABLE feeds ADD COLUMN ${column}`),
     ...missingColumns.map((column) => `ALTER TABLE articles ADD COLUMN ${column}`),
     ...missingClippingColumns.map((column) => `ALTER TABLE clippings ADD COLUMN ${column}`),
-    // Must come after the ALTER above: pre-existing clippings tables lack
-    // article_id, so indexing it before the column is added crashes old installs.
+    // Must come after the ALTER above: pre-existing articles tables lack
+    // entities, so resetting it before the column is added crashes old installs.
+    "UPDATE articles SET entities = '[]' WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key = 'entityExtractorVersion' AND value = '2')",
+    "INSERT INTO settings (key, value) VALUES ('entityExtractorVersion', '2') ON CONFLICT(key) DO UPDATE SET value = '2'",
+    // Must come after the clippings ALTER above for the same reason (article_id).
     "CREATE INDEX IF NOT EXISTS idx_clippings_article ON clippings(article_id)",
     // One-time migration: old notes become kind='note' clippings that keep their
     // article link for "open original". Idempotent: only rows whose id is not
