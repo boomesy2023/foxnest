@@ -80,7 +80,7 @@ async function migrateLegacyTokens(db: AppDatabase): Promise<void> {
   await db.execute("UPDATE feeds SET api_token = NULL WHERE api_token = ''");
 }
 
-async function initializeSchema(db: AppDatabase): Promise<void> {
+export async function initializeSchema(db: AppDatabase): Promise<void> {
   const feedTable = await db.select<{ name: string }[]>(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'feeds'",
   );
@@ -195,7 +195,6 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
       article_id TEXT NOT NULL DEFAULT ''
     )`,
     "CREATE INDEX IF NOT EXISTS idx_clippings_created ON clippings(created_at DESC)",
-    "CREATE INDEX IF NOT EXISTS idx_clippings_article ON clippings(article_id)",
     `CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -205,6 +204,9 @@ async function initializeSchema(db: AppDatabase): Promise<void> {
     ...missingFeedColumns.map((column) => `ALTER TABLE feeds ADD COLUMN ${column}`),
     ...missingColumns.map((column) => `ALTER TABLE articles ADD COLUMN ${column}`),
     ...missingClippingColumns.map((column) => `ALTER TABLE clippings ADD COLUMN ${column}`),
+    // Must come after the ALTER above: pre-existing clippings tables lack
+    // article_id, so indexing it before the column is added crashes old installs.
+    "CREATE INDEX IF NOT EXISTS idx_clippings_article ON clippings(article_id)",
     // One-time migration: old notes become kind='note' clippings that keep their
     // article link for "open original". Idempotent: only rows whose id is not
     // already present in clippings are copied; notes is left intact for old backups.
