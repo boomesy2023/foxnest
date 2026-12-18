@@ -85,6 +85,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [immersive, setImmersive] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [shareMenuPos, setShareMenuPos] = useState<{ left: number; top: number } | null>(null);
+  const shareBtnRef = useRef<HTMLDivElement>(null);
   const [shareCardPreview, setShareCardPreview] = useState<string | null>(null);
   const [shareCardStyle, setShareCardStyle] = useState<ShareCardStyle>(settings.shareCardStyle);
   // Latest data used to regenerate the preview when the user switches style.
@@ -301,6 +303,36 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     if (useAppStore.getState().selectedArticleId !== article.id) return;
     const updated = useAppStore.getState().articles.find((item) => item.id === article.id);
     if (updated?.fullContentHtml || updated?.fullContent) setFullTextOpen(true);
+  };
+
+  // Position the share menu in viewport coordinates so it never gets clipped by
+  // the reader's scroll container or hidden behind the bottom nav. It anchors to
+  // the button, clamps horizontally, and flips above the button when there is not
+  // enough room below (e.g. when the share button wraps to a second row).
+  const toggleShareMenu = () => {
+    if (shareMenuOpen) {
+      setShareMenuOpen(false);
+      return;
+    }
+    const MENU_W = 224; // w-56
+    const MENU_H = 196; // 3 options incl. subtitles, measured upper bound
+    const MARGIN = 8;
+    const GAP = 4;
+    const rect = shareBtnRef.current?.getBoundingClientRect();
+    let left = MARGIN;
+    let top = MARGIN;
+    if (rect) {
+      // Prefer right-aligning to the button, but keep the whole menu on screen.
+      left = Math.min(Math.max(MARGIN, rect.right - MENU_W), Math.max(MARGIN, window.innerWidth - MENU_W - MARGIN));
+      const below = window.innerHeight - rect.bottom;
+      const placeBelow = below >= MENU_H + MARGIN;
+      const rawTop = placeBelow ? rect.bottom + GAP : rect.top - MENU_H - GAP;
+      // Clamp into the viewport so the menu is fully visible even when the
+      // button sits near an edge (e.g. wrapped into a lower row on short screens).
+      top = Math.min(Math.max(MARGIN, rawTop), Math.max(MARGIN, window.innerHeight - MENU_H - MARGIN));
+    }
+    setShareMenuPos({ left, top });
+    setShareMenuOpen(true);
   };
 
   const shareBasics = () => {
@@ -581,6 +613,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       onScroll={() => {
         setSelectionNote(null);
         setTranslationPopup(null);
+        setShareMenuOpen(false);
       }}
     >
       <div className={surface.measureClassName}>
@@ -760,18 +793,18 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         <Button size="sm" className="min-h-9 text-[13px]" variant="outline" onClick={() => void toggleRead(article.id)}>
           {article.isRead ? "标为未读" : "标为已读"}
         </Button>
-        <div className="relative">
+        <div className="relative" ref={shareBtnRef}>
           <Button
             size="sm"
             className="min-h-9 text-[13px]"
             disabled={sharing}
-            onClick={() => setShareMenuOpen((open) => !open)}
+            onClick={toggleShareMenu}
             title="选择分享方式"
           >
             <Share2 size={14} />
             {sharing ? "分享中…" : "分享"}
           </Button>
-          {shareMenuOpen && (
+          {shareMenuOpen && shareMenuPos && (
             <>
               <button
                 type="button"
@@ -779,7 +812,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 className="fixed inset-0 z-30 cursor-default"
                 onClick={() => setShareMenuOpen(false)}
               />
-              <div className="absolute right-0 top-full z-40 mt-1 w-56 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
+              <div
+                className="fixed z-50 w-56 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg"
+                style={{ left: shareMenuPos.left, top: shareMenuPos.top }}
+              >
                 <button
                   type="button"
                   className="flex w-full items-start gap-2.5 rounded-md px-3 py-2.5 text-left text-[13px] hover:bg-[var(--accent-soft)]"
@@ -980,8 +1016,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     </article>
     {shareCardPreview && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShareCardPreview(null)}>
-        <div className="flex max-h-full flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-          <img src={shareCardPreview} alt="分享卡片预览" className="max-h-[70vh] w-auto rounded-xl shadow-2xl" />
+        <div className="flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <img src={shareCardPreview} alt="分享卡片预览" className="max-h-[55vh] w-full shrink-0 rounded-xl object-contain shadow-2xl" />
           <div className="flex flex-wrap items-center justify-center gap-2">
             {SHARE_CARD_STYLE_LIST.map((style) => (
               <button
