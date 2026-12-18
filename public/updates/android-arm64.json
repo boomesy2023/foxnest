@@ -1,10 +1,10 @@
 {
-  "version": "0.1.23",
-  "versionCode": 1023,
-  "notes": "紧急修复：旧版本升级到 0.1.22 时因数据库列迁移顺序错误导致启动失败的问题。",
-  "pubDate": "2026-12-18T05:17:10.619Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.23-android-arm64.apk?sharecode=J47IRRWZLB",
+  "version": "0.1.24",
+  "versionCode": 1024,
+  "notes": "再次修复数据库升级时的启动崩溃：超老版本库升级时先重置实体字段、后加列，避免 no such column 报错。",
+  "pubDate": "2026-12-18T05:41:25.180Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.24-android-arm64.apk?sharecode=J47IRRWZLB",
   "size": 14421887,
-  "sha256": "0f713862cfaab5f113316ddde815fb9d2a3a322634a558aacf9dfedee90987a6",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4/Qrqvq1ezclXYaavNNrs5WAgdiujSoeoFo+sNuVaRxwXqhVRHm4pvANwcIEB4iK4JI0VZYdkyPmgl/amnPmpwQ=\ntrusted comment: timestamp:1797571026\tfile:foxnest-0.1.23-android-arm64.apk\tversion:0.1.23\nqkKPW31M+YHqfkf0GaO/e2kqQyj4G+Oh2L+M2sJ8QN4MW+2Sy/Je0zUljVWH7N11PCs8dUWUXXVx8WXERwO4BQ==\n"
+  "sha256": "0ad7ebf027956ce91a800b472d2040e292f57ec2db205e36e33e6fa5df8f82ae",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko48k+xxtmbQZPdymReiSYt0dx2KxgaZd0bXxXbda/qsHeEma7053ibb+v/DA3XaUa0Tz3DqK/eZZ5oC/qpTwcWQI=\ntrusted comment: timestamp:1797572480\tfile:foxnest-0.1.24-android-arm64.apk\tversion:0.1.24\nrq7ZfAvse3ZChC7UDB4pQsw0V8Qe5SQ6WsOLJKl3H+iFu+DZNIzF/JeSSBz6ifBG/Nlb080WGQmSlorBchBtCg==\n"
 }
