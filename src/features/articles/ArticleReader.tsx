@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X, BookOpen } from "lucide-react";
 import { isTauri, openExternalUrl } from "../../lib/db";
-import { shareArticle, copyText } from "../../lib/share";
+import { shareArticle, shareArticleWithSource, saveImage, copyText } from "../../lib/share";
+import { renderShareCard, SHARE_CARD_STYLE_LIST } from "../sharing/shareCard";
+import type { ShareCardStyle } from "../../types";
 import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { SummaryCard } from "../../shared/ui/SummaryCard";
@@ -48,6 +50,7 @@ interface TranslationView {
 
 export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: () => void }) {
   const settings = useAppStore((s) => s.settings);
+  const setShareCardStyleSetting = useAppStore((s) => s.setShareCardStyle);
   const selectedId = useAppStore((s) => s.selectedArticleId);
   const selectArticle = useAppStore((s) => s.selectArticle);
   const articles = useAppStore((s) => s.articles);
@@ -78,6 +81,11 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [fullTextOpen, setFullTextOpen] = useState(false);
   const [immersive, setImmersive] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [shareCardPreview, setShareCardPreview] = useState<string | null>(null);
+  const [shareCardStyle, setShareCardStyle] = useState<ShareCardStyle>(settings.shareCardStyle);
+  // Latest data used to regenerate the preview when the user switches style.
+  const shareCardDataRef = useRef<{ title: string; summary: string; siteName: string } | null>(null);
   // Set while the pointer is down on the selection toolbar so the selectionchange
   // caused by that tap does not dismiss the toolbar before its click fires.
   const toolbarPointerDown = useRef(false);
@@ -167,6 +175,11 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [fullTextOpen]);
+
+  // Sync the persisted share-card style once settings finish loading.
+  useEffect(() => {
+    setShareCardStyle(settings.shareCardStyle);
+  }, [settings.shareCardStyle]);
 
   useEffect(() => {
     translationCache.current.clear();
@@ -287,18 +300,86 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     if (updated?.fullContentHtml || updated?.fullContent) setFullTextOpen(true);
   };
 
-  const handleShare = async () => {
-    if (!article.link || sharing) return;
-    const title = displayText(article.title);
-    const summary = truncate(stripHtml(article.summary || article.content).replace(/\s+/g, " ").trim(), 240);
+  const shareBasics = () => {
+    const title = displayText(article!.title);
+    const summary = truncate(stripHtml(article!.summary || article!.content).replace(/\s+/g, " ").trim(), 240);
+    return { title, summary, url: article!.link || "" };
+  };
+
+  // Original: share the article's own title/summary/link only.
+  const handleSharePlain = async () => {
+    if (!article?.link || sharing) return;
+    setShareMenuOpen(false);
+    const { title, summary, url } = shareBasics();
     setSharing(true);
     try {
-      const result = await shareArticle({ title, ...(summary ? { text: summary } : {}), url: article.link });
+      const result = await shareArticle({ title, ...(summary ? { text: summary } : {}), url });
       if (result === "copied") showToast("文章链接已复制，可以粘贴分享");
       if (result === "failed") showToast("分享失败，请稍后重试");
     } finally {
       setSharing(false);
     }
+  };
+
+  // Share text that carries the Foxnest source line and a download link.
+  const handleShareWithSource = async () => {
+    if (!article?.link || sharing) return;
+    setShareMenuOpen(false);
+    const { title, summary, url } = shareBasics();
+    setSharing(true);
+    try {
+      const result = await shareArticleWithSource({ title, ...(summary ? { text: summary } : {}), url });
+      if (result === "copied") showToast("已复制带来源的分享文案，可粘贴到朋友圈");
+      if (result === "failed") showToast("分享失败，请稍后重试");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  // Render a branded PNG card and show it for preview/saving.
+  const handleShareCard = async () => {
+    if (!article || sharing) return;
+    setShareMenuOpen(false);
+    const { title, summary } = shareBasics();
+    setSharing(true);
+    try {
+      let siteName = "";
+      try { siteName = new URL(article.link!).hostname.replace(/^www\./, ""); } catch { /* no link */ }
+      const data = { title, summary, siteName };
+      shareCardDataRef.current = data;
+      const dataUrl = await renderShareCard(data, shareCardStyle);
+      setShareCardPreview(dataUrl);
+    } catch {
+      showToast("生成分享图片失败，请稍后重试");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  // Re-render the current article's card in a different style and remember the choice.
+  const handleSwitchCardStyle = async (style: ShareCardStyle) => {
+    if (sharing || style === shareCardStyle || !shareCardDataRef.current) return;
+    setSharing(true);
+    try {
+      const dataUrl = await renderShareCard(shareCardDataRef.current, style);
+      setShareCardPreview(dataUrl);
+      setShareCardStyle(style);
+      void setShareCardStyleSetting(style);
+    } catch {
+      showToast("切换风格失败，请稍后重试");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const handleSaveCard = async () => {
+    if (!shareCardPreview) return;
+    const title = displayText(article?.title ?? "foxnest");
+    const safeName = `Foxnest-${title.slice(0, 30).replace(/[\\/:*?"<>|]/g, "")}.png`;
+    const result = await saveImage(shareCardPreview, safeName);
+    if (result === "saved") showToast("图片已保存，可从相册/文件发到朋友圈");
+    if (result === "cancelled") showToast("已取消保存");
+    if (result === "failed") showToast("保存失败，请稍后重试");
   };
 
   // Links inside sanitized HTML open in the system browser, never in the
@@ -487,6 +568,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   };
 
   return (
+    <>
     <article
       ref={readerRef}
       data-immersive={immersive ? "true" : undefined}
@@ -684,12 +766,56 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         <Button size="sm" className="min-h-9 text-[13px]" variant="outline" onClick={() => void toggleRead(article.id)}>
           {article.isRead ? "标为未读" : "标为已读"}
         </Button>
-        {article.link && (
-          <Button size="sm" className="min-h-9 text-[13px]" disabled={sharing} onClick={() => void handleShare()} title="分享文章标题和链接">
+        <div className="relative">
+          <Button
+            size="sm"
+            className="min-h-9 text-[13px]"
+            disabled={sharing}
+            onClick={() => setShareMenuOpen((open) => !open)}
+            title="选择分享方式"
+          >
             <Share2 size={14} />
             {sharing ? "分享中…" : "分享"}
           </Button>
-        )}
+          {shareMenuOpen && (
+            <>
+              <button
+                type="button"
+                aria-label="关闭分享菜单"
+                className="fixed inset-0 z-30 cursor-default"
+                onClick={() => setShareMenuOpen(false)}
+              />
+              <div className="absolute right-0 top-full z-40 mt-1 w-56 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-lg">
+                <button
+                  type="button"
+                  className="flex w-full items-start gap-2.5 rounded-md px-3 py-2.5 text-left text-[13px] hover:bg-[var(--accent-soft)]"
+                  onClick={() => void handleShareCard()}
+                >
+                  <span className="mt-0.5 text-[var(--accent)]">▧</span>
+                  <span><span className="block font-medium">图片卡片</span><span className="block text-[var(--muted)]">带二维码，扫码下载 App</span></span>
+                </button>
+                <button
+                  type="button"
+                  className="flex w-full items-start gap-2.5 rounded-md px-3 py-2.5 text-left text-[13px] hover:bg-[var(--accent-soft)]"
+                  onClick={() => void handleShareWithSource()}
+                >
+                  <span className="mt-0.5 text-[var(--accent)]">↗</span>
+                  <span><span className="block font-medium">文字（带来源）</span><span className="block text-[var(--muted)]">附下载链接，适合朋友圈</span></span>
+                </button>
+                {article.link && (
+                  <button
+                    type="button"
+                    className="flex w-full items-start gap-2.5 rounded-md px-3 py-2.5 text-left text-[13px] hover:bg-[var(--accent-soft)]"
+                    onClick={() => void handleSharePlain()}
+                  >
+                    <span className="mt-0.5 text-[var(--accent)]">≡</span>
+                    <span><span className="block font-medium">仅原文</span><span className="block text-[var(--muted)]">只发标题和链接</span></span>
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
         {(article.link || !isEpisode) && <span className="mx-1 hidden h-5 w-px bg-[var(--border)] sm:block" />}
         {article.link && (
           <Button size="sm" className="min-h-9 text-[13px]" onClick={() => void openExternalUrl(article.link!)}>
@@ -858,5 +984,43 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         />
       )}
     </article>
+    {shareCardPreview && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShareCardPreview(null)}>
+        <div className="flex max-h-full flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
+          <img src={shareCardPreview} alt="分享卡片预览" className="max-h-[70vh] w-auto rounded-xl shadow-2xl" />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {SHARE_CARD_STYLE_LIST.map((style) => (
+              <button
+                key={style.id}
+                type="button"
+                disabled={sharing}
+                onClick={() => void handleSwitchCardStyle(style.id)}
+                title={style.label}
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] transition-colors disabled:opacity-50 ${
+                  shareCardStyle === style.id
+                    ? "border-white bg-white/15 text-white"
+                    : "border-white/25 text-white/70 hover:border-white/60 hover:text-white"
+                }`}
+              >
+                <span className="flex overflow-hidden rounded-full border border-white/30">
+                  {style.swatch.map((color, i) => (
+                    <span key={i} className="h-3.5 w-3.5" style={{ backgroundColor: color }} />
+                  ))}
+                </span>
+                {style.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" onClick={() => setShareCardPreview(null)}>关闭</Button>
+            <Button variant="primary" disabled={sharing} onClick={() => void handleSaveCard()}>
+              {sharing ? "生成中…" : "保存图片"}
+            </Button>
+          </div>
+          <p className="text-center text-[12px] text-white/70">选风格实时预览 · 保存后从相册发到朋友圈 · 朋友圈需手动发布</p>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

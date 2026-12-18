@@ -29,3 +29,6 @@ _tmp_*
 
 # Release APK is published to the website, not tracked in git
 public/downloads/
+
+# Tauri generated mobile projects (Android/iOS build artifacts, may contain large binaries)
+src-tauri/gen/

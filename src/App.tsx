@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, NotebookPen, ListFilter, Database } from "lucide-react";
+import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, ListFilter, Database } from "lucide-react";
 import { useAppStore } from "./store/useAppStore";
 import { leaveArticle, useArticleHistory } from "./features/articles/readerHistory";
 import type { Article, ArticleFilter } from "./types";
@@ -12,7 +12,6 @@ import { ArticleReader } from "./features/articles/ArticleReader";
 import { FeedManager } from "./features/feeds/FeedManager";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
 import { DataDashboard } from "./features/data/DataDashboard";
-import { NotesView } from "./features/notes/NotesView";
 import { FavoritesView } from "./features/favorites/FavoritesView";
 import { ClippingEditor } from "./features/clippings/ClippingEditor";
 import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCapture";
@@ -195,7 +194,6 @@ export default function App() {
         </button>
         <div className="ml-4 hidden gap-1 md:flex">
           <NavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={15} />} label="阅读" />
-          <NavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={15} />} label="笔记" />
           <NavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={15} />} label="收藏" />
           <NavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={15} />} label="订阅源" />
           <NavButton active={page === "data"} onClick={() => setPage("data")} icon={<Database size={15} />} label="数据" />
@@ -324,7 +322,6 @@ export default function App() {
             </div>
           </div>
         )}
-        {page === "notes" && <NotesView />}
         {page === "favorites" && <FavoritesView />}
         {page === "feeds" && <FeedManager />}
         {page === "data" && <DataDashboard />}
@@ -333,7 +330,6 @@ export default function App() {
 
       <nav className={cn("fixed inset-x-0 bottom-0 flex items-stretch justify-around border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden", filtersOpen ? "z-30" : "z-40")}>
         <MobileNavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={18} />} label="阅读" />
-        <MobileNavButton active={page === "notes"} onClick={() => setPage("notes")} icon={<NotebookPen size={18} />} label="笔记" />
         <MobileNavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={18} />} label="收藏" />
         <MobileNavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={18} />} label="订阅源" />
         <MobileNavButton active={page === "settings" || page === "data"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />

@@ -45,8 +45,8 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
          FROM articles`,
     ),
     db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM feeds"),
-    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM notes"),
-    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings"),
+    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings WHERE kind = 'note'"),
+    db.select<{ total: number }[]>("SELECT COUNT(*) AS total FROM clippings WHERE kind <> 'note'"),
   ]);
   const row = articleRows[0];
   return {

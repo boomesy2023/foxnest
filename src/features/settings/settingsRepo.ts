@@ -1,5 +1,5 @@
 import { getDb } from "../../lib/db";
-import { DEFAULT_SETTINGS, type ReadingTone, type Settings } from "../../types";
+import { DEFAULT_SETTINGS, isShareCardStyle, type ReadingTone, type Settings } from "../../types";
 import { normalizeTargetLanguage } from "../translation/languageDetect";
 
 interface SettingRow {
@@ -31,6 +31,9 @@ export async function loadSettings(): Promise<Settings> {
     translationTargetLanguage: normalizeTargetLanguage(map.get("translationTargetLanguage")),
     translationBaseUrl: map.get("translationBaseUrl") ?? DEFAULT_SETTINGS.translationBaseUrl,
     translationModel: map.get("translationModel") ?? DEFAULT_SETTINGS.translationModel,
+    shareCardStyle: isShareCardStyle(map.get("shareCardStyle"))
+      ? (map.get("shareCardStyle") as Settings["shareCardStyle"])
+      : DEFAULT_SETTINGS.shareCardStyle,
     retentionDays: num("retentionDays", DEFAULT_SETTINGS.retentionDays),
     readingFontSize: num("readingFontSize", DEFAULT_SETTINGS.readingFontSize),
     readingLineHeight: num("readingLineHeight", DEFAULT_SETTINGS.readingLineHeight),

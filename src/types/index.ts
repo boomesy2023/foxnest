@@ -75,8 +75,10 @@ export interface Clipping {
   mimeType: string;
   /** JSON-encoded string[] of tags. */
   tags: string;
-  /** Where the clipping was captured: share, manual or chrome. */
+  /** Where the clipping was captured: share, manual, chrome or note. */
   source: string;
+  /** Article this clipping was captured from; empty for standalone clippings. */
+  articleId: string;
   createdAt: number;
 }
 
@@ -135,6 +137,13 @@ export const DEFAULT_READING_SETTINGS: ReadingSettings = {
 /** Language that translation output should be written in. */
 export type TranslationTargetLanguage = "zh-CN" | "zh-TW" | "en" | "ja" | "ko";
 
+/** Visual theme for the generated share image. */
+export type ShareCardStyle = "classic" | "night" | "paper" | "minimal";
+
+export function isShareCardStyle(value: unknown): value is ShareCardStyle {
+  return value === "classic" || value === "night" || value === "paper" || value === "minimal";
+}
+
 export interface Settings extends ReadingSettings {
   theme: "light" | "dark" | "system";
   /** Automatic refresh interval in minutes; 0 disables startup and periodic refresh. */
@@ -144,6 +153,8 @@ export interface Settings extends ReadingSettings {
   translationTargetLanguage: TranslationTargetLanguage;
   translationBaseUrl: string;
   translationModel: string;
+  /** Preferred style for generated share images. */
+  shareCardStyle: ShareCardStyle;
   /**
    * Automatically drop disposable articles (read, unstarred, no notes) older
    * than this many days. 0 disables automatic cleanup.
@@ -160,5 +171,6 @@ export const DEFAULT_SETTINGS: Settings = {
   translationTargetLanguage: "zh-CN",
   translationBaseUrl: "",
   translationModel: "",
+  shareCardStyle: "classic",
   retentionDays: 0,
 };

@@ -145,12 +145,13 @@ export async function exportLibraryMarkdown(): Promise<boolean> {
     db.select<
       { article_title: string; feed_title: string; quote: string; created_at: number }[]
     >(
-      `SELECT a.title AS article_title, COALESCE(f.title, '') AS feed_title,
-              n.quote, n.created_at
-         FROM notes n
-         LEFT JOIN articles a ON a.id = n.article_id
+      `SELECT COALESCE(a.title, '') AS article_title, COALESCE(f.title, '') AS feed_title,
+              c.summary AS quote, c.created_at
+         FROM clippings c
+         LEFT JOIN articles a ON a.id = c.article_id
          LEFT JOIN feeds f ON f.id = a.feed_id
-        ORDER BY n.created_at DESC`,
+        WHERE c.kind = 'note'
+        ORDER BY c.created_at DESC`,
     ),
     db.select<
       {
@@ -162,7 +163,7 @@ export async function exportLibraryMarkdown(): Promise<boolean> {
         source: string;
         created_at: number;
       }[]
-    >("SELECT * FROM clippings ORDER BY created_at DESC"),
+    >("SELECT * FROM clippings WHERE kind <> 'note' ORDER BY created_at DESC"),
   ]);
 
   const archive: LibraryArchive = {

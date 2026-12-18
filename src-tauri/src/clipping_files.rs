@@ -34,6 +34,97 @@ fn resolve_clipping_path(app: &AppHandle, path: &str) -> Result<PathBuf, String>
     Ok(target)
 }
 
+/// Copy a user-picked local file into the app's clippings directory so manual
+/// add (image / video / PDF / HTML) shares the same storage, preview and
+/// delete path as share-sheet and browser-extension clippings.
+/// Returns the sandbox path and a best-effort MIME type derived from the
+/// extension. The source may be anywhere (it is chosen by the user via the
+/// open dialog); the destination is always forced inside the clippings dir.
+#[tauri::command]
+pub fn save_clipping_file(
+    window: WebviewWindow,
+    app: AppHandle,
+    source_path: String,
+) -> Result<SaveClippingResult, String> {
+    super::require_main_window(&window)?;
+    let source = std::path::PathBuf::from(&source_path);
+    if !source.is_file() {
+        return Err("选择的文件不存在".into());
+    }
+    let file_name = source
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "无法读取文件名".to_string())?;
+
+    // Avoid overwriting an existing attachment with the same name.
+    let dir = clipping_dir(&app)?;
+    let mut dest = dir.join(file_name);
+    if dest.exists() {
+        let stem = std::path::Path::new(file_name)
+            .file_stem()
+            .and_then(|n| n.to_str())
+            .unwrap_or("file");
+        let ext = std::path::Path::new(file_name)
+            .extension()
+            .and_then(|n| n.to_str())
+            .unwrap_or("");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let candidate = if ext.is_empty() {
+            format!("{}_{}", stem, stamp)
+        } else {
+            format!("{}_{}.{}", stem, stamp, ext)
+        };
+        dest = dir.join(candidate);
+    }
+
+    std::fs::copy(&source, &dest)
+        .map_err(|e| format!("保存文件失败：{e}"))?;
+
+    let mime = mime_from_name(
+        dest.to_str().unwrap_or_default(),
+    );
+    Ok(SaveClippingResult {
+        path: dest.to_string_lossy().into_owned(),
+        mime_type: mime,
+    })
+}
+
+#[derive(serde::Serialize)]
+pub struct SaveClippingResult {
+    pub path: String,
+    pub mime_type: String,
+}
+
+fn mime_from_name(name: &str) -> String {
+    let lower = name.to_ascii_lowercase();
+    if lower.ends_with(".png") {
+        "image/png".into()
+    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+        "image/jpeg".into()
+    } else if lower.ends_with(".gif") {
+        "image/gif".into()
+    } else if lower.ends_with(".webp") {
+        "image/webp".into()
+    } else if lower.ends_with(".mp4") {
+        "video/mp4".into()
+    } else if lower.ends_with(".mov") {
+        "video/quicktime".into()
+    } else if lower.ends_with(".webm") {
+        "video/webm".into()
+    } else if lower.ends_with(".pdf") {
+        "application/pdf".into()
+    } else if lower.ends_with(".html") || lower.ends_with(".htm") {
+        "text/html".into()
+    } else if lower.ends_with(".txt") || lower.ends_with(".md") {
+        "text/plain".into()
+    } else {
+        "application/octet-stream".into()
+    }
+}
+
 #[tauri::command]
 pub fn delete_clipping_file(
     window: WebviewWindow,

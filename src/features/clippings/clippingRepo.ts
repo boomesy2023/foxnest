@@ -11,6 +11,7 @@ interface ClippingRow {
   mime_type: string;
   tags: string;
   source: string;
+  article_id: string;
   created_at: number;
 }
 
@@ -25,6 +26,7 @@ function toClipping(row: ClippingRow): Clipping {
     mimeType: row.mime_type,
     tags: row.tags,
     source: row.source,
+    articleId: row.article_id ?? "",
     createdAt: row.created_at,
   };
 }
@@ -41,8 +43,8 @@ export async function insertClipping(clipping: Clipping): Promise<void> {
   const db = await getDb();
   await db.execute(
     `INSERT INTO clippings
-       (id, kind, title, url, summary, media_path, mime_type, tags, source, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, kind, title, url, summary, media_path, mime_type, tags, source, article_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       clipping.id,
       clipping.kind,
@@ -53,8 +55,23 @@ export async function insertClipping(clipping: Clipping): Promise<void> {
       clipping.mimeType,
       clipping.tags,
       clipping.source,
+      clipping.articleId ?? "",
       clipping.createdAt,
     ],
+  );
+}
+
+export async function updateClippingFields(
+  id: string,
+  patch: { title?: string; url?: string; summary?: string },
+): Promise<void> {
+  const db = await getDb();
+  const current = await db.select<ClippingRow[]>("SELECT * FROM clippings WHERE id = ?", [id]);
+  if (current.length === 0) return;
+  const row = current[0];
+  await db.execute(
+    "UPDATE clippings SET title = ?, url = ?, summary = ? WHERE id = ?",
+    [patch.title ?? row.title, patch.url ?? row.url, patch.summary ?? row.summary, id],
   );
 }
 
