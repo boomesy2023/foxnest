@@ -51,6 +51,7 @@ export function FeedManager() {
   const [adding, setAdding] = useState(false);
   const [presetAdding, setPresetAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState("");
+  const [activeCategory, setActiveCategory] = useState<FeedCategory>(FEED_CATEGORIES[0]);
 
   const existingFolders = Array.from(
     new Set(feeds.map((f) => f.folder).filter((v): v is string => Boolean(v))),
@@ -335,52 +336,67 @@ export function FeedManager() {
           {addError && !showAdd && (
             <p className="border-b border-red-500/20 bg-red-500/5 px-4 py-2 text-xs text-red-600">{addError}</p>
           )}
-          <div className="divide-y divide-[var(--border)]">
+          <div className="flex gap-1 overflow-x-auto border-b border-[var(--border)] px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
             {FEED_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICONS[category];
-              const categoryFeeds = recommendedFeeds.filter((feed) => feed.category === category);
+              const count = recommendedFeeds.filter((feed) => feed.category === category).length;
+              const active = category === activeCategory;
               return (
-                <div key={category}>
-                  <div className="flex items-center gap-2 bg-[var(--accent-soft)]/25 px-4 py-2 text-[var(--accent)]">
-                    <Icon size={13} />
-                    <h3 className="text-xs font-medium">{category}</h3>
+                <button
+                  key={category}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveCategory(category)}
+                  className={cn(
+                    "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
+                    active
+                      ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
+                      : "text-[var(--muted)] hover:bg-[var(--accent-soft)]/50 hover:text-[var(--text)]",
+                  )}
+                >
+                  <Icon size={12} />
+                  {category}
+                  <span className={cn("text-[10px]", active ? "text-[var(--accent)]" : "text-[var(--muted)]")}>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="divide-y divide-[var(--border)]" role="tabpanel">
+            {recommendedFeeds.filter((feed) => feed.category === activeCategory).length === 0 && (
+              <p className="px-4 py-8 text-center text-xs text-[var(--muted)]">该分类暂无推荐订阅源</p>
+            )}
+            {recommendedFeeds.filter((feed) => feed.category === activeCategory).map((preset) => {
+              const presetUrl = normalizeFeedUrl(preset.url);
+              const added = feeds.some((feed) => normalizeFeedUrl(feed.url) === presetUrl);
+              const host = preset.url.replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "");
+              return (
+                <div
+                  key={preset.url}
+                  className={cn(
+                    "grid min-h-[68px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--accent-soft)]/20",
+                    added && "bg-[var(--accent-soft)]/10",
+                  )}
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <Rss size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 items-baseline gap-2">
+                      <p className="min-w-0 truncate text-[13px] font-medium">{preset.title}</p>
+                      <p className="hidden shrink-0 truncate text-[10px] text-[var(--muted)] sm:inline">{host}</p>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">{preset.description}</p>
                   </div>
-                  <div className="divide-y divide-[var(--border)]">
-                    {categoryFeeds.map((preset) => {
-                      const presetUrl = normalizeFeedUrl(preset.url);
-                      const added = feeds.some((feed) => normalizeFeedUrl(feed.url) === presetUrl);
-                      const host = preset.url.replace(/^https?:\/\//, "").split("/")[0].replace(/^www\./, "");
-                      return (
-                        <div
-                          key={preset.url}
-                          className={cn(
-                            "grid min-h-[68px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--accent-soft)]/20",
-                            added && "bg-[var(--accent-soft)]/10",
-                          )}
-                        >
-                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
-                            <Rss size={14} />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex min-w-0 items-baseline gap-2">
-                              <p className="min-w-0 truncate text-[13px] font-medium">{preset.title}</p>
-                              <p className="hidden shrink-0 truncate text-[10px] text-[var(--muted)] sm:inline">{host}</p>
-                            </div>
-                            <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">{preset.description}</p>
-                          </div>
-                          <Button
-                            size="sm"
-                            variant={added ? "ghost" : "primary"}
-                            className="h-8 w-[72px] px-0"
-                            disabled={added || presetAdding !== null}
-                            onClick={() => void addPreset(preset)}
-                          >
-                            {added ? <><Check size={12} />已添加</> : presetAdding === preset.url ? "添加中…" : "添加"}
-                          </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <Button
+                    size="sm"
+                    variant={added ? "ghost" : "primary"}
+                    className="h-8 w-[72px] px-0"
+                    disabled={added || presetAdding !== null}
+                    onClick={() => void addPreset(preset)}
+                  >
+                    {added ? <><Check size={12} />已添加</> : presetAdding === preset.url ? "添加中…" : "添加"}
+                  </Button>
                 </div>
               );
             })}
