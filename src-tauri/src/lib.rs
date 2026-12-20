@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 mod android_updates;
 mod clipping_files;
+mod image_fetch;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod clip_host;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -703,6 +704,7 @@ pub fn run() {
             get_translation_api_key,
             delete_translation_api_key,
             share_text,
+            image_fetch::fetch_image_data_url,
             android_updates::get_update_platform_info,
             android_updates::check_android_update,
             android_updates::install_android_update,

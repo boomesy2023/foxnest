@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, ExternalLink, Star, RefreshCw, FileText, Headphones, Sparkles, StickyNote, Languages, Share2, X } from "lucide-react";
 import { isTauri, openExternalUrl } from "../../lib/db";
 import { shareArticle, shareArticleWithSource, saveImage, copyText } from "../../lib/share";
+import { imageFileName, saveImageSource } from "../../lib/imageSave";
+import { ImageLightbox } from "./ImageLightbox";
 import { renderShareCard, SHARE_CARD_STYLE_LIST } from "../sharing/shareCard";
 import type { ShareCardStyle } from "../../types";
 import { useAppStore } from "../../store/useAppStore";
@@ -88,6 +90,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [shareMenuPos, setShareMenuPos] = useState<{ left: number; top: number } | null>(null);
   const shareBtnRef = useRef<HTMLDivElement>(null);
   const [shareCardPreview, setShareCardPreview] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
   const [shareCardStyle, setShareCardStyle] = useState<ShareCardStyle>(settings.shareCardStyle);
   // Latest data used to regenerate the preview when the user switches style.
   const shareCardDataRef = useRef<{ title: string; summary: string; siteName: string } | null>(null);
@@ -181,6 +184,13 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [fullTextOpen]);
 
+  // Leaving the full-text dialog dismisses any selection toolbar anchored to it.
+  useEffect(() => {
+    if (fullTextOpen) return;
+    setSelectionNote(null);
+    setTranslationPopup(null);
+  }, [fullTextOpen]);
+
   // Sync the persisted share-card style once settings finish loading.
   useEffect(() => {
     setShareCardStyle(settings.shareCardStyle);
@@ -200,14 +210,18 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
 
   const handleBodySelection = () => {
     const selection = window.getSelection();
-    const body = bodyRef.current;
-    if (!selection || !body || selection.rangeCount === 0 || selection.isCollapsed) {
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
       setSelectionNote(null);
       setTranslationPopup(null);
       return;
     }
     const range = selection.getRangeAt(0);
-    if (!body.contains(range.commonAncestorContainer)) {
+    // The selection toolbar works in both the article body and the full-text
+    // dialog, which scrolls inside its own container.
+    const body = [bodyRef.current, fullBodyRef.current].find(
+      (el): el is HTMLDivElement => Boolean(el && el.contains(range.commonAncestorContainer)),
+    );
+    if (!body) {
       setSelectionNote(null);
       setTranslationPopup(null);
       return;
@@ -220,9 +234,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     }
     const rect = range.getBoundingClientRect();
     const fallback = body.getBoundingClientRect();
+    // Estimated toolbar width (copy / share / save, plus translate when enabled)
+    // so the bar stays fully on screen without waiting for a post-render measure.
+    const toolbarWidth = settings.translationEnabled ? 300 : 228;
     const x = Math.min(
-      Math.max(12, rect.left + rect.width / 2 - 80),
-      Math.max(12, window.innerWidth - 190),
+      Math.max(12, rect.left + rect.width / 2 - toolbarWidth / 2),
+      Math.max(12, window.innerWidth - toolbarWidth - 12),
     );
     // The system selection menu (Android/iOS) shows above the selection, so on
     // touch devices the toolbar goes below it, clear of the selection handles.
@@ -247,7 +264,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       window.clearTimeout(timer);
       document.removeEventListener("selectionchange", onChange);
     };
-  }, []);
+  }, [settings.translationEnabled]);
 
   useEffect(() => {
     const reader = readerRef.current;
@@ -290,9 +307,16 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
 
   // Fetch the original page and extract readable content (FeedFox-style), then
   // show the cleaned result in the in-app dialog. Cached full text opens directly.
+  const showFullText = () => {
+    setSelectionNote(null);
+    setTranslationPopup(null);
+    window.getSelection()?.removeAllRanges();
+    setFullTextOpen(true);
+  };
+
   const openFullText = async () => {
     if (hasFull) {
-      setFullTextOpen(true);
+      showFullText();
       return;
     }
     if (!isTauri()) {
@@ -302,7 +326,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     await loadFullText(article.id, true);
     if (useAppStore.getState().selectedArticleId !== article.id) return;
     const updated = useAppStore.getState().articles.find((item) => item.id === article.id);
-    if (updated?.fullContentHtml || updated?.fullContent) setFullTextOpen(true);
+    if (updated?.fullContentHtml || updated?.fullContent) showFullText();
   };
 
   // Position the share menu in viewport coordinates so it never gets clipped by
@@ -417,10 +441,36 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     if (result === "failed") showToast("保存失败，请稍后重试");
   };
 
+  const handleSaveLightboxImage = async (src: string) => {
+    const result = await saveImageSource(src, imageFileName(src));
+    if (result === "saved") showToast("图片已保存");
+    if (result === "cancelled") showToast("已取消保存");
+    if (result === "failed") showToast("保存失败，请稍后重试");
+  };
+
   // Links inside sanitized HTML open in the system browser, never in the
   // WebView. Podcast chapter markers (#t=...) instead seek the player.
   const handleBodyClick = (event: MouseEvent<HTMLDivElement>) => {
-    const anchor = (event.target as HTMLElement).closest("a");
+    const target = event.target as HTMLElement;
+    // Images take precedence over an enclosing link: tapping a picture opens
+    // the full-screen viewer instead of leaving the article.
+    const image = target.closest("img");
+    if (image) {
+      event.preventDefault();
+      const container = image.closest(".article-body, .digest-body");
+      const clicked = image.currentSrc || image.getAttribute("src") || "";
+      if (!container || !clicked) return;
+      const images = Array.from(container.querySelectorAll("img"))
+        .map((el) => el.currentSrc || el.getAttribute("src") || "")
+        .filter((src) => src.startsWith("data:image/") || src.startsWith("http://") || src.startsWith("https://"));
+      if (images.length === 0) return;
+      setSelectionNote(null);
+      setTranslationPopup(null);
+      setShareMenuOpen(false);
+      setLightbox({ images, index: Math.max(0, images.indexOf(clicked)) });
+      return;
+    }
+    const anchor = target.closest("a");
     if (!anchor) return;
     const href = anchor.getAttribute("href");
     if (!href) return;
@@ -460,6 +510,26 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationPopup(null);
     window.getSelection()?.removeAllRanges();
     showToast((await copyText(quote)) ? "已复制所选内容" : "复制失败，请重试");
+  };
+
+  const shareSelectionQuote = async () => {
+    if (!selectionNote || !article || sharing) return;
+    const quote = selectionNote.quote;
+    setSelectionNote(null);
+    setTranslationPopup(null);
+    window.getSelection()?.removeAllRanges();
+    setSharing(true);
+    try {
+      const result = await shareArticleWithSource({
+        title: displayText(article.title),
+        text: quote,
+        url: article.link || "",
+      });
+      if (result === "copied") showToast("已复制带来源的分享文案，可粘贴到朋友圈");
+      if (result === "failed") showToast("分享失败，请稍后重试");
+    } finally {
+      setSharing(false);
+    }
   };
 
   const runSelectionTranslation = async () => {
@@ -643,7 +713,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       {selectionNote && (
         <div
           data-note-toolbar
-          className="fixed z-40 inline-flex items-center gap-1 rounded-md bg-[var(--accent)] p-1 text-xs font-medium text-white shadow-lg"
+          className="fixed z-[60] inline-flex items-center gap-1 rounded-md bg-[var(--accent)] p-1 text-xs font-medium text-white shadow-lg"
           style={{ left: selectionNote.x, top: selectionNote.y }}
           onMouseDown={(event) => event.preventDefault()}
           onPointerDown={() => { toolbarPointerDown.current = true; }}
@@ -658,6 +728,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             title={`复制：${selectionNote.quote}`}
           >
             <Copy size={14} /> 复制
+          </button>
+          <span className="h-4 w-px bg-white/30" />
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 hover:bg-black/10"
+            onClick={() => void shareSelectionQuote()}
+            title={`分享：${selectionNote.quote}`}
+          >
+            <Share2 size={14} /> 分享
           </button>
           <span className="h-4 w-px bg-white/30" />
           {settings.translationEnabled && (
@@ -685,7 +764,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       )}
       {translationPopup && (
         <div
-          className="fixed z-50 w-[360px] max-w-[calc(100vw-24px)] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xl"
+          className="fixed z-[60] w-[360px] max-w-[calc(100vw-24px)] rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 shadow-xl"
           style={{
             left: Math.min(Math.max(12, translationPopup.x), Math.max(12, window.innerWidth - 384)),
             top: Math.min(Math.max(12, translationPopup.y + 40), Math.max(12, window.innerHeight - 260)),
@@ -988,7 +1067,14 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 </div>
               </div>
             )}
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-8">
+            <div
+              className="min-h-0 flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-8"
+              onScroll={() => {
+                setSelectionNote(null);
+                setTranslationPopup(null);
+                setShareMenuOpen(false);
+              }}
+            >
               <div ref={fullBodyRef} className="mx-auto w-full max-w-[44rem]">
               {hasFullHtml ? (
                 <div
@@ -1014,6 +1100,14 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         />
       )}
     </article>
+    {lightbox && (
+      <ImageLightbox
+        images={lightbox.images}
+        initialIndex={lightbox.index}
+        onClose={() => setLightbox(null)}
+        onSave={(src) => handleSaveLightboxImage(src)}
+      />
+    )}
     {shareCardPreview && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShareCardPreview(null)}>
         <div className="flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
