@@ -226,7 +226,7 @@ export default function App() {
               "fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-2xl md:static md:z-auto md:w-44 md:translate-x-0 md:py-3 md:shadow-none",
               filtersOpen ? "translate-x-0" : "-translate-x-full",
             )}>
-              <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">筛选</p>
+              <p className="px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">筛选</p>
               <SideItem
                 active={activeFilter.type === "all"}
                 onClick={() => chooseFilter({ type: "all" })}
@@ -247,7 +247,7 @@ export default function App() {
                 label="已收藏"
               />
 
-              <p className="mt-4 px-3 pb-2 text-[11px] font-medium uppercase tracking-wide text-[var(--muted)]">订阅源</p>
+              <p className="mt-4 px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">订阅源</p>
               {groupedFeeds.loose.map((feed) => (
                 <SideItem
                   key={feed.id}
@@ -273,7 +273,7 @@ export default function App() {
                       <button
                         onClick={() => chooseFilter({ type: "folder", name })}
                         className={cn(
-                          "flex min-w-0 flex-1 items-center gap-1.5 truncate py-1.5 pr-3 text-left text-xs",
+                          "flex min-w-0 flex-1 items-center gap-1.5 truncate py-1.5 pr-3 text-left text-[13px]",
                           folderActive ? "text-[var(--accent)]" : "text-[var(--muted)] hover:text-[var(--text)]",
                         )}
                       >
@@ -392,7 +392,7 @@ function SideItem({
     <button
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-1.5 truncate py-1.5 pr-3 text-left text-xs",
+        "flex w-full items-center gap-1.5 truncate py-1.5 pr-3 text-left text-[13px]",
         indent ? "pl-7" : "pl-3",
         active ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "hover:bg-[var(--accent-soft)]/50",
       )}
@@ -400,7 +400,7 @@ function SideItem({
       {icon}
       <span className="truncate">{label}</span>
       {count !== undefined && count > 0 && (
-        <span className="ml-auto shrink-0 rounded-full bg-[var(--border)] px-1.5 text-[10px] tabular-nums text-[var(--muted)]">
+        <span className="ml-auto shrink-0 rounded-full bg-[var(--border)] px-1.5 text-[11px] tabular-nums text-[var(--muted)]">
           {count}
         </span>
       )}
@@ -428,7 +428,7 @@ function NavButton({ active, onClick, icon, label }: { active: boolean; onClick:
     <button
       onClick={onClick}
       className={cn(
-        "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+        "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
         active ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--muted)] hover:bg-[var(--accent-soft)]/50",
       )}
     >
