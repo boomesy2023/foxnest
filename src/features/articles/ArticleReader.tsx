@@ -152,6 +152,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationPopup(null);
     setTranslationError("");
     setFullTextOpen(false);
+    // Overlays stay mounted when the reader is only hidden (mobile back gesture),
+    // so clear them on article change to avoid stale dialogs on re-entry.
+    setLightbox(null);
+    setShareCardPreview(null);
+    setShareMenuOpen(false);
+    setShareMenuPos(null);
     if (immersiveNavRef.current) {
       // Keep immersion across prev/next navigation; scroll position is reset
       // by the separate article?.id effect below.
