@@ -1,10 +1,10 @@
 {
-  "version": "0.1.25",
-  "versionCode": 1025,
-  "notes": "新增推荐源分类切换、选区文字分享、全文弹窗划词工具栏与文章图片点击放大。",
-  "pubDate": "2026-12-20T04:51:14.000Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.25-android-arm64.apk?sharecode=J47IRRWZLB",
+  "version": "0.1.26",
+  "versionCode": 1026,
+  "notes": "统一侧栏与导航字号，修复图片预览返回后残留的问题。",
+  "pubDate": "2026-12-22T02:56:25.000Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.26-android-arm64.apk?sharecode=J47IRRWZLB",
   "size": 14438271,
-  "sha256": "641bba545328c101ad269ca72508e1245b824b42667078c415e22d94c5d78f37",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko44/jfIWv+QgQoXGwIC9tgHdKQHW0ReeRAix3nr/fXYx8LulUT4DTa8rAYn05en7vXQln9GrAGXunjLB75E2jeQA=\ntrusted comment: timestamp:1797742274\tfile:foxnest-0.1.25-android-arm64.apk\tversion:0.1.25\nti5+fafG/Z9RW9mwFFS6S34TuDnpokCVI7LC0liJzPK7gNSfrgd+JszfkPB8tCuKEECxdUx963r0rpQRVzz9Dw=="
+  "sha256": "ef0878983e32793087740c1b322b025c58267a08e3ecd4aa347b6f33f9ee343a",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko468C//r/+eaR+rD+WN6fIxmxUHavOf3HvB14AlD/Al0RC2GZ5oXSzx45RPe8mYe88cLr4Z8W7mFWYQgwuVUDAgU=\ntrusted comment: timestamp:1797908185\tfile:foxnest-0.1.26-android-arm64.apk\tversion:0.1.26\nEGAEypeYiOG3LWxYoKtXuQzTduzW0rYaglbCHQxKhUVxZ8ccpyVPYpg9nPXDymVKVaND5YFXNnrTLtcFxBlzDQ=="
 }
