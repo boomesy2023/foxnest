@@ -28,6 +28,7 @@ export interface ArticleRow {
   ai_summary_style: string;
   ai_summary_model: string;
   ai_summary_at: number;
+  reading_progress: number;
 }
 
 export function toArticle(row: ArticleRow): Article {
@@ -58,6 +59,7 @@ export function toArticle(row: ArticleRow): Article {
     aiSummaryStyle: row.ai_summary_style ?? "",
     aiSummaryModel: row.ai_summary_model ?? "",
     aiSummaryAt: row.ai_summary_at ?? 0,
+    readingProgress: row.reading_progress ?? 0,
   };
 }
 
@@ -185,6 +187,15 @@ export async function setArticleFullContent(
     "UPDATE articles SET full_content = ?, full_content_html = ?, full_content_fetched_at = ? WHERE id = ?",
     [fullContent, fullContentHtml, fetchedAt, id],
   );
+}
+
+/** Persist the reader's scroll fraction (0 = top / finished, 1 = bottom). */
+export async function setArticleReadingProgress(
+  id: string,
+  progress: number,
+): Promise<void> {
+  const db = await getDb();
+  await db.execute("UPDATE articles SET reading_progress = ? WHERE id = ?", [progress, id]);
 }
 
 export async function setArticleSummary(

@@ -159,6 +159,16 @@ describe("initializeSchema migration", () => {
     await expect(initializeSchema(db)).resolves.toBeUndefined();
     const cols = await db.select<{ name: string }[]>("PRAGMA table_info(clippings)");
     expect(cols.map((c) => c.name)).toContain("article_id");
+    await db.execute(
+      "INSERT INTO feeds (id, title, url, created_at) VALUES ('f1','Feed','https://x',1000)",
+    );
+    await db.execute(
+      "INSERT INTO articles (id, feed_id, title, published_at, fetched_at, fingerprint) VALUES ('a1','f1','A',1000,1000,'fp1')",
+    );
+    const progress = await db.select<{ reading_progress: number }[]>(
+      "SELECT reading_progress FROM articles WHERE id='a1'",
+    );
+    expect(progress[0].reading_progress).toBe(0);
     raw.close();
   });
 });
@@ -211,6 +221,7 @@ describe("initializeSchema very old schema (pre-entities / pre-fingerprint)", ()
     expect(names).toContain("entities");
     expect(names).toContain("fingerprint");
     expect(names).toContain("content_html");
+    expect(names).toContain("reading_progress");
 
     const feedCols = await db.select<{ name: string }[]>("PRAGMA table_info(feeds)");
     expect(feedCols.map((c) => c.name)).toContain("collapsed_in_list");

@@ -58,6 +58,8 @@ export interface Article {
   aiSummaryModel: string;
   /** Timestamp of the last summary generation (0 = never). */
   aiSummaryAt: number;
+  /** Last reading scroll position as a fraction of scrollable height (0–1). */
+  readingProgress: number;
 }
 
 /** A piece of content captured from outside the reader (link, image, video or note). */

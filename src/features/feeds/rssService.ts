@@ -663,6 +663,7 @@ export async function refreshRssFeed(feed: Feed): Promise<RefreshResult> {
         aiSummaryStyle: "",
         aiSummaryModel: "",
         aiSummaryAt: 0,
+        readingProgress: 0,
       };
       await insertArticle(article);
       added += 1;

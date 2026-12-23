@@ -58,6 +58,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const setShareCardStyleSetting = useAppStore((s) => s.setShareCardStyle);
   const selectedId = useAppStore((s) => s.selectedArticleId);
   const selectArticle = useAppStore((s) => s.selectArticle);
+  const saveReadingProgress = useAppStore((s) => s.saveReadingProgress);
   const articles = useAppStore((s) => s.articles);
   const toggleRead = useAppStore((s) => s.toggleRead);
   const toggleStarred = useAppStore((s) => s.toggleStarred);
@@ -100,6 +101,9 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   // Set when navigation originates inside immersive mode so switching articles
   // keeps the reader immersive; selecting from the list still exits it.
   const immersiveNavRef = useRef(false);
+  // Reading position is debounced so scrolling never writes to SQLite per frame.
+  const progressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingProgressRef = useRef<{ id: string; progress: number } | null>(null);
 
   const surface = readerSurface(immersive, settings);
   const article = articles.find((item) => item.id === selectedId);
@@ -272,12 +276,25 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     };
   }, [settings.translationEnabled]);
 
+  const flushReadingProgress = useCallback(() => {
+    if (progressTimerRef.current) {
+      window.clearTimeout(progressTimerRef.current);
+      progressTimerRef.current = null;
+    }
+    const pending = pendingProgressRef.current;
+    pendingProgressRef.current = null;
+    if (pending) saveReadingProgress(pending.id, pending.progress);
+  }, [saveReadingProgress]);
+
   useEffect(() => {
     const reader = readerRef.current;
-    if (!reader) return;
-    reader.scrollTop = 0;
-    window.getSelection()?.removeAllRanges();
-  }, [article?.id]);
+    if (reader) {
+      const maxScroll = reader.scrollHeight - reader.clientHeight;
+      reader.scrollTop = maxScroll > 0 ? (article?.readingProgress ?? 0) * maxScroll : 0;
+      window.getSelection()?.removeAllRanges();
+    }
+    return () => flushReadingProgress();
+  }, [article?.id, flushReadingProgress]);
 
   const openArticle = (id: string) => {
     selectArticle(id);
@@ -690,6 +707,18 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         setSelectionNote(null);
         setTranslationPopup(null);
         setShareMenuOpen(false);
+        const reader = readerRef.current;
+        if (!reader || !article) return;
+        const maxScroll = reader.scrollHeight - reader.clientHeight;
+        if (maxScroll <= 0) return;
+        const raw = reader.scrollTop / maxScroll;
+        // Reaching the end resets progress so reopening starts at the top
+        // instead of dropping the reader at the very bottom.
+        const progress = raw >= 0.98 ? 0 : Math.min(1, Math.max(0, raw));
+        if (Math.abs(progress - article.readingProgress) < 0.005) return;
+        pendingProgressRef.current = { id: article.id, progress };
+        if (progressTimerRef.current) window.clearTimeout(progressTimerRef.current);
+        progressTimerRef.current = window.setTimeout(flushReadingProgress, 400);
       }}
     >
       <div className={surface.measureClassName}>

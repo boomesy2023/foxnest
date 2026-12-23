@@ -12,7 +12,7 @@ import {
   saveCachedRecommendedFeeds,
   type RecommendedFeed,
 } from "../features/feeds/recommendedFeeds";
-import { getArticle, listArticles, setArticleRead, setArticlesRead, setArticleStarred, setArticleSummary } from "../features/articles/articleRepo";
+import { getArticle, listArticles, setArticleRead, setArticleReadingProgress, setArticlesRead, setArticleStarred, setArticleSummary } from "../features/articles/articleRepo";
 import { selectReadTargets, type MarkReadMode } from "../features/articles/batchRead";
 export type { MarkReadMode } from "../features/articles/batchRead";
 import { cleanupArticles } from "../features/articles/retentionRepo";
@@ -77,6 +77,8 @@ interface AppState {
   page: Page;
   activeFilter: ArticleFilter;
   selectedArticleId: string | null;
+  /** Page the reader was opened from; restored when the article is closed. */
+  articleReturnPage: Page | null;
   /** Articles already read during the current unread-filter session. */
   unreadSessionReadIds: Set<string>;
   loading: boolean;
@@ -92,6 +94,8 @@ interface AppState {
   setPage: (page: Page) => void;
   setFilter: (filter: ArticleFilter) => void;
   selectArticle: (id: string | null) => void;
+  /** Save the reader's scroll fraction for an article (0–1). */
+  saveReadingProgress: (id: string, progress: number) => void;
   loadFullText: (id: string, force?: boolean) => Promise<void>;
   saveArticleSummary: (id: string, summary: string, style: string, model: string) => Promise<void>;
   refreshAll: () => Promise<void>;
@@ -144,6 +148,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   page: "reader",
   activeFilter: { type: "all" },
   selectedArticleId: null,
+  articleReturnPage: null,
   unreadSessionReadIds: new Set<string>(),
   loading: false,
   busy: false,
@@ -214,8 +219,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   setFilter: (filter) =>
     set({ activeFilter: filter, selectedArticleId: null, unreadSessionReadIds: new Set<string>() }),
   selectArticle: (id) => {
-    set({ selectedArticleId: id });
-    if (!id) return;
+    if (!id) {
+      // Return to the page the reader was opened from (e.g. favorites), so a
+      // platform back gesture does not drop the user on the article list.
+      const returnPage = get().articleReturnPage;
+      set({ selectedArticleId: null, articleReturnPage: null, ...(returnPage ? { page: returnPage } : {}) });
+      return;
+    }
+    const currentPage = get().page;
+    const returnPage = currentPage === "reader" ? get().articleReturnPage : currentPage;
+    set({ selectedArticleId: id, articleReturnPage: returnPage });
     // Keep articles opened in the current unread session visible until the
     // user re-enters the unread filter, so the list does not jump away.
     if (get().activeFilter.type === "unread") {
@@ -252,6 +265,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         })
         .catch((error) => set({ toast: `标记已读失败：${errorText(error)}` }));
     }
+  },
+  saveReadingProgress: (id, progress) => {
+    const clamped = Math.min(1, Math.max(0, progress));
+    set({
+      articles: get().articles.map((item) =>
+        item.id === id ? { ...item, readingProgress: clamped } : item,
+      ),
+    });
+    void setArticleReadingProgress(id, clamped).catch(() => undefined);
   },
 
   loadFullText: async (id, force = false) => {

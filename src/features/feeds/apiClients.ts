@@ -57,6 +57,7 @@ async function persist(articles: SavedArticle[], feed: Feed): Promise<{ added: n
       aiSummaryStyle: "",
       aiSummaryModel: "",
       aiSummaryAt: 0,
+      readingProgress: 0,
     };
     await insertArticle(article);
     added += 1;
