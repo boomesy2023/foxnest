@@ -165,10 +165,17 @@ describe("initializeSchema migration", () => {
     await db.execute(
       "INSERT INTO articles (id, feed_id, title, published_at, fetched_at, fingerprint) VALUES ('a1','f1','A',1000,1000,'fp1')",
     );
-    const progress = await db.select<{ reading_progress: number }[]>(
-      "SELECT reading_progress FROM articles WHERE id='a1'",
+    const progress = await db.select<{ reading_progress: number; updated_at: number; deleted_at: number }[]>(
+      "SELECT reading_progress, updated_at, deleted_at FROM articles WHERE id='a1'",
     );
     expect(progress[0].reading_progress).toBe(0);
+    expect(progress[0].updated_at).toBe(1000);
+    expect(progress[0].deleted_at).toBe(0);
+    for (const table of ["feeds", "articles", "clippings"]) {
+      const cols = await db.select<{ name: string }[]>(`PRAGMA table_info(${table})`);
+      expect(cols.map((c) => c.name)).toContain("updated_at");
+      expect(cols.map((c) => c.name)).toContain("deleted_at");
+    }
     raw.close();
   });
 });
@@ -225,6 +232,13 @@ describe("initializeSchema very old schema (pre-entities / pre-fingerprint)", ()
 
     const feedCols = await db.select<{ name: string }[]>("PRAGMA table_info(feeds)");
     expect(feedCols.map((c) => c.name)).toContain("collapsed_in_list");
+    expect(names).toContain("updated_at");
+    expect(names).toContain("deleted_at");
+    expect(feedCols.map((c) => c.name)).toContain("updated_at");
+    expect(feedCols.map((c) => c.name)).toContain("deleted_at");
+    const clippingCols = await db.select<{ name: string }[]>("PRAGMA table_info(clippings)");
+    expect(clippingCols.map((c) => c.name)).toContain("updated_at");
+    expect(clippingCols.map((c) => c.name)).toContain("deleted_at");
 
     // entityExtractorVersion marker was written after the ALTER.
     const marker = await db.select<{ value: string }[]>(
@@ -245,6 +259,22 @@ describe("initializeSchema very old schema (pre-entities / pre-fingerprint)", ()
     const db = adapt(raw);
     await initializeSchema(db);
     await expect(initializeSchema(db)).resolves.toBeUndefined();
+    raw.close();
+  });
+
+  it("bumps updated_at on row updates without recursion", async () => {
+    const raw = await veryOldSchemaDb();
+    const db = adapt(raw);
+    await initializeSchema(db);
+    await db.execute(
+      "INSERT INTO articles (id, feed_id, title, published_at, fetched_at, fingerprint) VALUES ('a2','f1','B',1000,1000,'fp2')",
+    );
+    await db.execute("UPDATE articles SET is_read = 1 WHERE id = 'a2'");
+    const rows = await db.select<{ updated_at: number; is_read: number }[]>(
+      "SELECT updated_at, is_read FROM articles WHERE id = 'a2'",
+    );
+    expect(rows[0].is_read).toBe(1);
+    expect(rows[0].updated_at).toBeGreaterThan(1000);
     raw.close();
   });
 });

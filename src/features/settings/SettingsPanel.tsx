@@ -26,6 +26,7 @@ import {
   type UpdatePlatformInfo,
 } from "../../lib/updater";
 import { openFeedbackIssue } from "./feedback";
+import { AccountPanel } from "../account/AccountPanel";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -433,6 +434,8 @@ export function SettingsPanel() {
             </div>
           </section>
         )}
+
+        <AccountPanel />
 
         <section>
           <h2 className="text-sm font-medium">自动刷新</h2>

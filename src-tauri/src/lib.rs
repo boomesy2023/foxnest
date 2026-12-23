@@ -47,6 +47,7 @@ const MAX_FETCH_BYTES: usize = 8 * 1024 * 1024;
 const CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.feed-tokens";
 const TRANSLATION_CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.translation";
 const TRANSLATION_CREDENTIAL_USER: &str = "api-key";
+const ACCOUNT_CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.account";
 
 // Desktop: OS keychain. Android has no keyring backend, so credentials live in
 // a file inside the app's private data directory, which other apps cannot read.
@@ -200,6 +201,51 @@ fn get_translation_api_key(window: WebviewWindow, app: AppHandle) -> Result<Opti
 fn delete_translation_api_key(window: WebviewWindow, app: AppHandle) -> Result<(), String> {
     require_main_window(&window)?;
     credentials::delete(&app, TRANSLATION_CREDENTIAL_SERVICE, TRANSLATION_CREDENTIAL_USER)
+}
+
+fn valid_account_key(key: &str) -> Result<(), String> {
+    if key == "identity" || key == "session" {
+        Ok(())
+    } else {
+        Err("invalid account secret key".into())
+    }
+}
+
+#[tauri::command]
+fn save_account_secret(
+    window: WebviewWindow,
+    app: AppHandle,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    require_main_window(&window)?;
+    valid_account_key(&key)?;
+    if value.len() > 64 * 1024 {
+        return Err("account secret is too large".into());
+    }
+    if value.is_empty() {
+        credentials::delete(&app, ACCOUNT_CREDENTIAL_SERVICE, &key)
+    } else {
+        credentials::set(&app, ACCOUNT_CREDENTIAL_SERVICE, &key, &value)
+    }
+}
+
+#[tauri::command]
+fn get_account_secret(
+    window: WebviewWindow,
+    app: AppHandle,
+    key: String,
+) -> Result<Option<String>, String> {
+    require_main_window(&window)?;
+    valid_account_key(&key)?;
+    credentials::get(&app, ACCOUNT_CREDENTIAL_SERVICE, &key)
+}
+
+#[tauri::command]
+fn delete_account_secret(window: WebviewWindow, app: AppHandle, key: String) -> Result<(), String> {
+    require_main_window(&window)?;
+    valid_account_key(&key)?;
+    credentials::delete(&app, ACCOUNT_CREDENTIAL_SERVICE, &key)
 }
 
 fn now_secs() -> u64 {
@@ -706,6 +752,9 @@ pub fn run() {
             save_translation_api_key,
             get_translation_api_key,
             delete_translation_api_key,
+            save_account_secret,
+            get_account_secret,
+            delete_account_secret,
             share_text,
             image_fetch::fetch_image_data_url,
             android_updates::get_update_platform_info,

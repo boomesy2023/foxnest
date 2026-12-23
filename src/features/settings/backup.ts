@@ -35,7 +35,7 @@ export async function exportBackupJson(): Promise<string> {
   const [feeds, articles, notes, clippings, settingRows] = await Promise.all([
     db.select<unknown[]>(
       `SELECT id, title, url, kind, folder, api_base, last_fetched_at, last_error,
-              collapsed_in_list, created_at
+              collapsed_in_list, created_at, updated_at, deleted_at
          FROM feeds`,
     ),
     db.select<unknown[]>("SELECT * FROM articles"),
@@ -170,13 +170,14 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
     const id = text(feed.id);
     if (!id) continue;
     await db.execute(
-      `INSERT INTO feeds (id, title, url, kind, folder, api_base, api_token, last_fetched_at, last_error, collapsed_in_list, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
+      `INSERT INTO feeds (id, title, url, kind, folder, api_base, api_token, last_fetched_at, last_error, collapsed_in_list, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          title = excluded.title, url = excluded.url, kind = excluded.kind,
          folder = excluded.folder, api_base = excluded.api_base,
          last_fetched_at = excluded.last_fetched_at, last_error = excluded.last_error,
-         collapsed_in_list = excluded.collapsed_in_list, created_at = excluded.created_at`,
+         collapsed_in_list = excluded.collapsed_in_list, created_at = excluded.created_at,
+         updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
       [
         id,
         text(feed.title),
@@ -188,6 +189,8 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
         nullableText(feed.last_error),
         num(feed.collapsed_in_list) ? 1 : 0,
         num(feed.created_at, Date.now()),
+        num(feed.updated_at, num(feed.created_at, Date.now())),
+        num(feed.deleted_at),
       ],
     );
     summary.feeds += 1;
@@ -203,8 +206,8 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
     try {
       await db.execute(
         `INSERT INTO articles
-           (id, feed_id, title, link, author, summary, content, published_at, fetched_at, is_read, is_starred, fingerprint, entities, content_html, full_content, full_content_fetched_at, full_content_html, audio_url, audio_duration_secs, audio_mime, audio_size, reading_progress)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           (id, feed_id, title, link, author, summary, content, published_at, fetched_at, is_read, is_starred, fingerprint, entities, content_html, full_content, full_content_fetched_at, full_content_html, audio_url, audio_duration_secs, audio_mime, audio_size, reading_progress, updated_at, deleted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            feed_id = excluded.feed_id, title = excluded.title, link = excluded.link,
            author = excluded.author, summary = excluded.summary, content = excluded.content,
@@ -215,7 +218,8 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
            full_content_fetched_at = excluded.full_content_fetched_at,
            full_content_html = excluded.full_content_html, audio_url = excluded.audio_url,
            audio_duration_secs = excluded.audio_duration_secs, audio_mime = excluded.audio_mime,
-           audio_size = excluded.audio_size, reading_progress = excluded.reading_progress`,
+           audio_size = excluded.audio_size, reading_progress = excluded.reading_progress,
+           updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
         [
           id,
           feedId,
@@ -239,6 +243,8 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
           text(article.audio_mime),
           num(article.audio_size),
           num(article.reading_progress),
+          num(article.updated_at, num(article.fetched_at, Date.now())),
+          num(article.deleted_at),
         ],
       );
       summary.articles += 1;
@@ -275,13 +281,14 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
     const id = text(clipping.id);
     if (!id) continue;
     await db.execute(
-      `INSERT INTO clippings (id, kind, title, url, summary, media_path, mime_type, tags, source, article_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO clippings (id, kind, title, url, summary, media_path, mime_type, tags, source, article_id, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          kind = excluded.kind, title = excluded.title, url = excluded.url,
          summary = excluded.summary, media_path = excluded.media_path,
          mime_type = excluded.mime_type, tags = excluded.tags, source = excluded.source,
-         article_id = excluded.article_id, created_at = excluded.created_at`,
+         article_id = excluded.article_id, created_at = excluded.created_at,
+         updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
       [
         id,
         text(clipping.kind, "link"),
@@ -294,6 +301,8 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
         text(clipping.source, "manual"),
         text(clipping.article_id),
         num(clipping.created_at),
+        num(clipping.updated_at, num(clipping.created_at, Date.now())),
+        num(clipping.deleted_at),
       ],
     );
     summary.clippings += 1;

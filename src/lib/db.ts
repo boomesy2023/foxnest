@@ -91,6 +91,8 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
     missingFeedColumns = [
       "last_error TEXT",
       "collapsed_in_list INTEGER NOT NULL DEFAULT 0",
+      "updated_at INTEGER NOT NULL DEFAULT 0",
+      "deleted_at INTEGER NOT NULL DEFAULT 0",
     ].filter((column) => !existing.has(column.split(" ")[0]));
   }
 
@@ -101,9 +103,11 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
   if (clippingTable.length > 0) {
     const columns = await db.select<{ name: string }[]>("PRAGMA table_info(clippings)");
     const existing = new Set(columns.map((column) => column.name));
-    missingClippingColumns = ["article_id TEXT NOT NULL DEFAULT ''"].filter(
-      (column) => !existing.has(column.split(" ")[0]),
-    );
+    missingClippingColumns = [
+      "article_id TEXT NOT NULL DEFAULT ''",
+      "updated_at INTEGER NOT NULL DEFAULT 0",
+      "deleted_at INTEGER NOT NULL DEFAULT 0",
+    ].filter((column) => !existing.has(column.split(" ")[0]));
   }
 
   const articleTable = await db.select<{ name: string }[]>(
@@ -129,6 +133,8 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
       "ai_summary_model TEXT NOT NULL DEFAULT ''",
       "ai_summary_at INTEGER NOT NULL DEFAULT 0",
       "reading_progress REAL NOT NULL DEFAULT 0",
+      "updated_at INTEGER NOT NULL DEFAULT 0",
+      "deleted_at INTEGER NOT NULL DEFAULT 0",
     ].filter((column) => !existing.has(column.split(" ")[0]));
   }
 
@@ -144,7 +150,9 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
       last_fetched_at INTEGER,
       last_error TEXT,
       collapsed_in_list INTEGER NOT NULL DEFAULT 0,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL DEFAULT 0,
+      deleted_at INTEGER NOT NULL DEFAULT 0
     )`,
     `CREATE TABLE IF NOT EXISTS articles (
       id TEXT PRIMARY KEY,
@@ -172,7 +180,9 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
       ai_summary_style TEXT NOT NULL DEFAULT '',
       ai_summary_model TEXT NOT NULL DEFAULT '',
       ai_summary_at INTEGER NOT NULL DEFAULT 0,
-      reading_progress REAL NOT NULL DEFAULT 0
+      reading_progress REAL NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL DEFAULT 0,
+      deleted_at INTEGER NOT NULL DEFAULT 0
     )`,
     "CREATE INDEX IF NOT EXISTS idx_articles_published ON articles(published_at DESC)",
     `CREATE TABLE IF NOT EXISTS notes (
@@ -194,7 +204,9 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
       tags TEXT NOT NULL DEFAULT '[]',
       source TEXT NOT NULL DEFAULT 'manual',
       created_at INTEGER NOT NULL,
-      article_id TEXT NOT NULL DEFAULT ''
+      article_id TEXT NOT NULL DEFAULT '',
+      updated_at INTEGER NOT NULL DEFAULT 0,
+      deleted_at INTEGER NOT NULL DEFAULT 0
     )`,
     "CREATE INDEX IF NOT EXISTS idx_clippings_created ON clippings(created_at DESC)",
     `CREATE TABLE IF NOT EXISTS settings (
@@ -233,6 +245,30 @@ export async function initializeSchema(db: AppDatabase): Promise<void> {
   // One execute keeps BEGIN/COMMIT on the same SQLite pool connection.
   try {
     await db.execute(`BEGIN IMMEDIATE;\n${statements.join(";\n")};\nCOMMIT;`);
+    // Triggers keep updated_at current without touching every repository write.
+    // Executed separately because trigger bodies contain semicolons.
+    for (const trigger of [
+      `CREATE TRIGGER IF NOT EXISTS trg_feeds_insert_updated AFTER INSERT ON feeds
+         WHEN NEW.updated_at = 0
+         BEGIN UPDATE feeds SET updated_at = NEW.created_at WHERE id = NEW.id; END`,
+      `CREATE TRIGGER IF NOT EXISTS trg_feeds_update_updated AFTER UPDATE ON feeds
+         WHEN NEW.updated_at = OLD.updated_at
+         BEGIN UPDATE feeds SET updated_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE id = NEW.id; END`,
+      `CREATE TRIGGER IF NOT EXISTS trg_articles_insert_updated AFTER INSERT ON articles
+         WHEN NEW.updated_at = 0
+         BEGIN UPDATE articles SET updated_at = MAX(NEW.published_at, NEW.fetched_at) WHERE id = NEW.id; END`,
+      `CREATE TRIGGER IF NOT EXISTS trg_articles_update_updated AFTER UPDATE ON articles
+         WHEN NEW.updated_at = OLD.updated_at
+         BEGIN UPDATE articles SET updated_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE id = NEW.id; END`,
+      `CREATE TRIGGER IF NOT EXISTS trg_clippings_insert_updated AFTER INSERT ON clippings
+         WHEN NEW.updated_at = 0
+         BEGIN UPDATE clippings SET updated_at = NEW.created_at WHERE id = NEW.id; END`,
+      `CREATE TRIGGER IF NOT EXISTS trg_clippings_update_updated AFTER UPDATE ON clippings
+         WHEN NEW.updated_at = OLD.updated_at
+         BEGIN UPDATE clippings SET updated_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE id = NEW.id; END`,
+    ]) {
+      await db.execute(trigger);
+    }
   } catch (error) {
     await db.close().catch(() => undefined);
     throw error;
