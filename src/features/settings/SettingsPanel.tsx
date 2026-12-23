@@ -16,9 +16,13 @@ import {
 } from "../../lib/db";
 import {
   checkAndroidUpdate,
+  checkDesktopUpdate,
+  describeUpdateError,
   getUpdatePlatformInfo,
   installAndroidUpdate,
-  type AndroidUpdateInfo,
+  installDesktopUpdate,
+  type UpdateEvent,
+  type UpdateInfo,
   type UpdatePlatformInfo,
 } from "../../lib/updater";
 import { openFeedbackIssue } from "./feedback";
@@ -63,7 +67,7 @@ export function SettingsPanel() {
   const [translationError, setTranslationError] = useState("");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [updatePlatform, setUpdatePlatform] = useState<UpdatePlatformInfo | null>(null);
-  const [update, setUpdate] = useState<AndroidUpdateInfo | null>(null);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState("");
@@ -179,17 +183,25 @@ export function SettingsPanel() {
     }
   };
 
+  const isDesktopUpdate = updatePlatform?.platform === "desktop";
+
   const checkForUpdate = async () => {
     setCheckingUpdate(true);
     setUpdateError("");
     setUpdateMessage("");
     setUpdateNeedsPermission(false);
     try {
-      const nextUpdate = await checkAndroidUpdate();
+      const nextUpdate = isDesktopUpdate ? await checkDesktopUpdate() : await checkAndroidUpdate();
       setUpdate(nextUpdate);
       if (!nextUpdate) setUpdateMessage("当前已是最新版本");
     } catch (error) {
-      setUpdateError(error instanceof Error ? error.message : "检查更新失败");
+      setUpdateError(
+        isDesktopUpdate
+          ? describeUpdateError(error)
+          : error instanceof Error
+            ? error.message
+            : "检查更新失败",
+      );
     } finally {
       setCheckingUpdate(false);
     }
@@ -201,16 +213,22 @@ export function SettingsPanel() {
     setUpdateMessage("");
     setUpdateNeedsPermission(false);
     setDownloadProgress(null);
+    const onEvent = (event: UpdateEvent) => {
+      if (event.event === "progress") {
+        setDownloadProgress({ downloaded: event.data.downloaded, total: event.data.contentLength });
+      }
+      if (event.event === "finished") {
+        setDownloadProgress(null);
+        setUpdateMessage("下载与校验完成，正在安装…");
+      }
+    };
     try {
-      const result = await installAndroidUpdate((event) => {
-        if (event.event === "progress") {
-          setDownloadProgress({ downloaded: event.data.downloaded, total: event.data.contentLength });
-        }
-        if (event.event === "finished") {
-          setDownloadProgress(null);
-          setUpdateMessage("下载与校验完成，正在打开安装器…");
-        }
-      });
+      if (isDesktopUpdate) {
+        await installDesktopUpdate(onEvent);
+        setUpdateMessage("安装完成，正在重新启动…");
+        return;
+      }
+      const result = await installAndroidUpdate(onEvent);
       if (result.status === "permission_requested") {
         setUpdateNeedsPermission(true);
         setUpdateMessage("请允许 Foxnest 安装未知应用，返回后再次点击“继续安装”。");
@@ -218,7 +236,13 @@ export function SettingsPanel() {
         setUpdateMessage("安装器已打开，请确认安装。");
       }
     } catch (error) {
-      setUpdateError(error instanceof Error ? error.message : "下载或安装失败");
+      setUpdateError(
+        isDesktopUpdate
+          ? describeUpdateError(error)
+          : error instanceof Error
+            ? error.message
+            : "下载或安装失败",
+      );
     } finally {
       setInstallingUpdate(false);
     }
@@ -372,7 +396,9 @@ export function SettingsPanel() {
                   <div className="mt-3 rounded-md border border-[var(--border)] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[13px] font-medium">Foxnest {update.version}</p>
-                      <span className="text-[11px] text-[var(--muted)]">{formatUpdateSize(update.size)}</span>
+                      {"size" in update && (
+                        <span className="text-[11px] text-[var(--muted)]">{formatUpdateSize(update.size)}</span>
+                      )}
                     </div>
                     {update.notes && <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[var(--muted)]">{update.notes}</p>}
                     <Button

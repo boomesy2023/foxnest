@@ -3,8 +3,11 @@
 //! Writes two things:
 //!   1. The extension sources to a stable directory under the app data dir, so
 //!      the user only has to load it once via chrome://extensions.
-//!   2. A host manifest into Chrome's NativeMessagingHosts directory pointing
-//!      at this binary, with the caller origin locked to our bundled extension.
+//!   2. A host manifest pointing at this binary, with the caller origin locked
+//!      to our bundled extension:
+//!      - macOS / Linux: manifest file in Chrome's NativeMessagingHosts dir.
+//!      - Windows: manifest in the app data dir, registered via HKCU registry
+//!        (`Software\Google\Chrome\NativeMessagingHosts\<host name>`).
 //!
 //! The extension pins its ID via the `key` field in its manifest, so the ID is
 //! stable regardless of where the unpacked extension is loaded from.
@@ -15,6 +18,9 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 
 const HOST_NAME: &str = "com.ifox.foxnest";
 const ALLOWED_ORIGIN: &str = "chrome-extension://jpggjplkpiimnbmejbnconnpnbkcfbih/";
+
+#[cfg(target_os = "windows")]
+const CHROME_HOSTS_REGISTRY_KEY: &str = r"Software\Google\Chrome\NativeMessagingHosts";
 
 #[derive(Debug, serde::Serialize)]
 pub struct InstallResult {
@@ -33,9 +39,9 @@ fn chrome_native_hosts_dir() -> Result<PathBuf, String> {
     }
     #[cfg(target_os = "windows")]
     {
-        // Chrome reads the registry on Windows; registry writing is out of
-        // scope for this macOS-first release.
-        Err("Windows 需通过注册表注册，当前版本仅支持 macOS".into())
+        // Chrome on Windows discovers hosts through the registry, so the
+        // manifest lives in the app's own data directory instead.
+        Err("Windows uses registry registration".into())
     }
     #[cfg(target_os = "linux")]
     {
@@ -106,15 +112,42 @@ fn host_binary_path() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| format!("无法定位应用可执行文件：{e}"))
 }
 
+#[cfg(target_os = "windows")]
+fn register_windows_host(manifest_path: &Path) -> Result<(), String> {
+    use winreg::RegKey;
+    use winreg::enums::HKEY_CURRENT_USER;
+
+    let key_path = format!("{CHROME_HOSTS_REGISTRY_KEY}\\{HOST_NAME}");
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let (key, _) = hkcu
+        .create_subkey(&key_path)
+        .map_err(|e| format!("无法创建 Chrome 原生主机注册表项：{e}"))?;
+    let path = manifest_path.to_string_lossy().into_owned();
+    key.set_value("", &path)
+        .map_err(|e| format!("无法写入 Chrome 原生主机注册表项：{e}"))
+}
+
+#[cfg(target_os = "windows")]
+fn windows_host_registered() -> bool {
+    use winreg::RegKey;
+    use winreg::enums::HKEY_CURRENT_USER;
+
+    let key_path = format!("{CHROME_HOSTS_REGISTRY_KEY}\\{HOST_NAME}");
+    let Ok(hkcu) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(&key_path) else {
+        return false;
+    };
+    let Ok(path) = hkcu.get_value::<String, _>("") else {
+        return false;
+    };
+    PathBuf::from(path).is_file()
+}
+
 #[tauri::command]
 pub fn install_native_host(
     window: WebviewWindow,
     app: AppHandle,
 ) -> Result<InstallResult, String> {
     super::require_main_window(&window)?;
-
-    let hosts_dir = chrome_native_hosts_dir()?;
-    std::fs::create_dir_all(&hosts_dir).map_err(|e| format!("无法创建 Chrome 目录：{e}"))?;
 
     // 1. Copy extension files to a stable path.
     let target = extension_target_dir(&app)?;
@@ -123,7 +156,15 @@ pub fn install_native_host(
 
     // 2. Write the host manifest. Chrome passes the extension origin as argv[1],
     //    which run() uses to enter Native Messaging mode.
-    let manifest_path = hosts_dir.join(format!("{HOST_NAME}.json"));
+    #[cfg(not(target_os = "windows"))]
+    let manifest_path = {
+        let hosts_dir = chrome_native_hosts_dir()?;
+        std::fs::create_dir_all(&hosts_dir).map_err(|e| format!("无法创建 Chrome 目录：{e}"))?;
+        hosts_dir.join(format!("{HOST_NAME}.json"))
+    };
+    #[cfg(target_os = "windows")]
+    let manifest_path = target.join(format!("{HOST_NAME}.json"));
+
     let binary = host_binary_path()?;
     let manifest = serde_json::json!({
         "name": HOST_NAME,
@@ -135,6 +176,9 @@ pub fn install_native_host(
     let content = format!("{}\n", serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?);
     std::fs::write(&manifest_path, content).map_err(|e| format!("写入 host manifest 失败：{e}"))?;
 
+    #[cfg(target_os = "windows")]
+    register_windows_host(&manifest_path)?;
+
     Ok(InstallResult {
         extension_dir: target.to_string_lossy().to_string(),
         manifest_path: manifest_path.to_string_lossy().to_string(),
@@ -143,13 +187,20 @@ pub fn install_native_host(
     })
 }
 
-/// Report whether the host manifest currently exists, for UI status display.
+/// Report whether the host manifest is registered, for UI status display.
 #[tauri::command]
 pub fn native_host_status(window: WebviewWindow) -> Result<bool, String> {
     super::require_main_window(&window)?;
-    let hosts_dir = match chrome_native_hosts_dir() {
-        Ok(dir) => dir,
-        Err(_) => return Ok(false),
-    };
-    Ok(hosts_dir.join(format!("{HOST_NAME}.json")).is_file())
+    #[cfg(target_os = "windows")]
+    {
+        Ok(windows_host_registered())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let hosts_dir = match chrome_native_hosts_dir() {
+            Ok(dir) => dir,
+            Err(_) => return Ok(false),
+        };
+        Ok(hosts_dir.join(format!("{HOST_NAME}.json")).is_file())
+    }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeHtml } from "./fullTextService";
+import { classifyFullTextError, detectAntiBotPage, sanitizeHtml } from "./fullTextService";
 
 describe("sanitizeHtml", () => {
   it("strips scripts, inline handlers and dangerous tags", () => {
@@ -45,5 +45,41 @@ describe("sanitizeHtml", () => {
     const raw = `<p>${"x".repeat(300100)}</p>`;
     const out = sanitizeHtml(raw, "https://article.example.com/");
     expect(out.length).toBeLessThanOrEqual(300000);
+  });
+});
+
+describe("detectAntiBotPage", () => {
+  it("recognizes Cloudflare challenge pages", () => {
+    expect(detectAntiBotPage("<html><head><title>Just a moment...</title><script src='/cdn-cgi/challenge-platform/x.js'></script></head></html>")).toBe(true);
+  });
+
+  it("does not flag ordinary articles", () => {
+    expect(detectAntiBotPage("<html><head><title>一篇文章</title></head><body><p>正文</p></body></html>")).toBe(false);
+  });
+});
+
+describe("classifyFullTextError", () => {
+  it("classifies timeouts as retryable", () => {
+    const info = classifyFullTextError(new Error("request timed out"));
+    expect(info.code).toBe("timeout");
+    expect(info.retryable).toBe(true);
+    expect(info.message).toContain("超时");
+  });
+
+  it("classifies anti-bot responses with actionable guidance", () => {
+    const info = classifyFullTextError("HTTP 403", 403);
+    expect(info.code).toBe("anti-bot");
+    expect(info.hint).toContain("查看原文");
+    expect(info.retryable).toBe(true);
+  });
+
+  it("distinguishes permanent and transient HTTP errors", () => {
+    expect(classifyFullTextError("HTTP 404", 404)).toMatchObject({ code: "http-error", retryable: false });
+    expect(classifyFullTextError("HTTP 502", 502)).toMatchObject({ code: "http-error", retryable: true });
+  });
+
+  it("classifies network and size errors", () => {
+    expect(classifyFullTextError("failed to resolve host").code).toBe("network");
+    expect(classifyFullTextError("response body exceeds 8388608 bytes").code).toBe("too-large");
   });
 });

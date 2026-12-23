@@ -50,6 +50,7 @@ pub struct AndroidUpdateInfo {
 #[serde(rename_all = "camelCase")]
 pub struct UpdatePlatformInfo {
     pub supported: bool,
+    pub platform: String,
     pub current_version: String,
 }
 
@@ -80,8 +81,16 @@ pub fn get_update_platform_info(
     app: AppHandle,
 ) -> Result<UpdatePlatformInfo, String> {
     super::require_main_window(&window)?;
+    let platform = if cfg!(target_os = "android") {
+        "android"
+    } else if cfg!(desktop) {
+        "desktop"
+    } else {
+        "unsupported"
+    };
     Ok(UpdatePlatformInfo {
-        supported: cfg!(target_os = "android"),
+        supported: platform != "unsupported",
+        platform: platform.into(),
         current_version: app.package_info().version.to_string(),
     })
 }

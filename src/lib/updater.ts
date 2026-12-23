@@ -1,7 +1,10 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
+type PluginUpdate = Awaited<ReturnType<typeof import("@tauri-apps/plugin-updater").check>>;
+
 export interface UpdatePlatformInfo {
   supported: boolean;
+  platform: "android" | "desktop" | "unsupported";
   currentVersion: string;
 }
 
@@ -14,10 +17,26 @@ export interface AndroidUpdateInfo {
   sha256: string;
 }
 
+export interface DesktopUpdateInfo {
+  version: string;
+  notes: string;
+  pubDate?: string;
+  currentVersion: string;
+}
+
+export type UpdateInfo = AndroidUpdateInfo | DesktopUpdateInfo;
+
 export type AndroidUpdateEvent =
   | { event: "started"; data: { contentLength: number } }
   | { event: "progress"; data: { downloaded: number; contentLength: number } }
   | { event: "finished" };
+
+export type DesktopUpdateEvent =
+  | { event: "started"; data: { downloaded: number; contentLength: number } }
+  | { event: "progress"; data: { downloaded: number; contentLength: number } }
+  | { event: "finished" };
+
+export type UpdateEvent = AndroidUpdateEvent | DesktopUpdateEvent;
 
 export interface AndroidInstallResult {
   status: "permission_requested" | "installer_opened";
@@ -37,4 +56,75 @@ export function installAndroidUpdate(
   const channel = new Channel<AndroidUpdateEvent>();
   channel.onmessage = onEvent;
   return invoke("install_android_update", { onEvent: channel });
+}
+
+let pendingDesktopUpdate: PluginUpdate | null = null;
+
+/** Check GitHub Releases through the official Tauri updater (desktop only). */
+export async function checkDesktopUpdate(): Promise<DesktopUpdateInfo | null> {
+  const { check } = await import("@tauri-apps/plugin-updater");
+  if (pendingDesktopUpdate) {
+    await pendingDesktopUpdate.close().catch(() => undefined);
+    pendingDesktopUpdate = null;
+  }
+  let update: PluginUpdate;
+  try {
+    update = await check({ timeout: 30_000 });
+  } catch (error) {
+    // Before the first signed desktop release publishes latest.json, the
+    // endpoint returns 404. Treat that as "no update" rather than an error.
+    if (/404|not found/i.test(String(error))) return null;
+    throw error;
+  }
+  if (!update) return null;
+  pendingDesktopUpdate = update;
+  return {
+    version: update.version,
+    notes: update.body ?? "",
+    pubDate: update.date,
+    currentVersion: update.currentVersion,
+  };
+}
+
+/** Download, verify and install the checked desktop update, then relaunch. */
+export async function installDesktopUpdate(
+  onEvent: (event: DesktopUpdateEvent) => void,
+): Promise<void> {
+  const update = pendingDesktopUpdate;
+  if (!update) throw new Error("请先检查更新");
+  let downloaded = 0;
+  let contentLength = 0;
+  try {
+    await update.downloadAndInstall(
+      (event) => {
+        if (event.event === "Started") {
+          contentLength = event.data.contentLength ?? 0;
+          onEvent({ event: "started", data: { downloaded: 0, contentLength } });
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          onEvent({ event: "progress", data: { downloaded, contentLength } });
+        } else {
+          onEvent({ event: "finished" });
+        }
+      },
+      { restartAfterInstall: true },
+    );
+  } finally {
+    pendingDesktopUpdate = null;
+  }
+  // Windows exits automatically when the installer starts; macOS needs a relaunch.
+  if (/Macintosh|Linux/i.test(navigator.userAgent)) {
+    const { relaunch } = await import("@tauri-apps/plugin-process");
+    await relaunch();
+  }
+}
+
+/** Translate raw updater-plugin errors into actionable Chinese messages. */
+export function describeUpdateError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  if (/signature|pubkey|verify/i.test(raw)) return "更新包签名校验失败，请稍后重试";
+  if (/timeout|timed out|network|dns|connect|fetch|request/i.test(raw)) {
+    return "检查更新失败，请检查网络后重试";
+  }
+  return raw || "更新失败，请稍后重试";
 }

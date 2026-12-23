@@ -2,7 +2,10 @@ import DOMPurify from "dompurify";
 import { Readability } from "@mozilla/readability";
 import { fetchUrl, isTauri } from "../../lib/db";
 import { setArticleFullContent } from "./articleRepo";
+import { classifyFullTextError, detectAntiBotPage, type FullTextErrorInfo } from "./fullTextErrors";
 import type { Article } from "../../types";
+
+export { classifyFullTextError, detectAntiBotPage, type FullTextErrorCode, type FullTextErrorInfo } from "./fullTextErrors";
 
 export interface FullTextResult {
   /** Plain text, kept for summaries and future full-text search. */
@@ -11,6 +14,7 @@ export interface FullTextResult {
   html: string;
   status: "ok" | "empty" | "error";
   message?: string;
+  error?: FullTextErrorInfo;
 }
 
 const ALLOWED_TAGS = [
@@ -28,6 +32,13 @@ const ALLOWED_ATTR = [
   "class", "id", "colspan", "rowspan", "loading", "target", "rel",
 ];
 
+function failure(
+  status: "empty" | "error",
+  error: FullTextErrorInfo,
+): FullTextResult {
+  return { text: "", html: "", status, message: error.message, error };
+}
+
 /**
  * Fetch the original page and extract its readable content via Mozilla Readability.
  * HTML is sanitized with DOMPurify before it reaches the renderer: scripts,
@@ -35,22 +46,40 @@ const ALLOWED_ATTR = [
  */
 export async function fetchFullText(article: Article): Promise<FullTextResult> {
   if (!article.link) {
-    return { text: "", html: "", status: "error", message: "该文章没有原文链接" };
+    return failure("error", {
+      code: "no-link",
+      message: "该文章没有原文链接",
+      hint: "仅可阅读订阅源提供的摘要。",
+      retryable: false,
+    });
   }
 
   // The web build has no working full-text proxy (the old endpoint returns
   // 403). Fail fast with an actionable hint rather than hitting a dead URL.
   if (!isTauri()) {
-    return { text: "", html: "", status: "error", message: "网页版无法抓取全文，请用桌面或 Android 客户端打开" };
+    return failure("error", {
+      code: "web-unsupported",
+      message: "网页版无法抓取全文",
+      hint: "请用桌面或 Android 客户端打开，或直接跳转原文。",
+      retryable: false,
+    });
   }
 
   try {
     const response = await fetchUrl(article.link, undefined, 30);
     if (response.status >= 400) {
-      return { text: "", html: "", status: "error", message: `HTTP ${response.status}` };
+      return failure("error", classifyFullTextError(`HTTP ${response.status}`, response.status));
+    }
+    if (detectAntiBotPage(response.body)) {
+      return failure("error", classifyFullTextError("cloudflare challenge", 403));
     }
     if (!response.body || response.body.length < 200) {
-      return { text: "", html: "", status: "error", message: "页面内容为空" };
+      return failure("empty", {
+        code: "empty",
+        message: "页面内容为空",
+        hint: "源站没有返回可用正文，可稍后重试或打开原文阅读。",
+        retryable: true,
+      });
     }
 
     const doc = new DOMParser().parseFromString(response.body, "text/html");
@@ -60,22 +89,27 @@ export async function fetchFullText(article: Article): Promise<FullTextResult> {
       ? { content: collectionRoot.innerHTML, textContent: collectionRoot.textContent }
       : new Readability(doc).parse();
     if (!parsed || !parsed.textContent || parsed.textContent.trim().length < 80) {
-      return { text: "", html: "", status: "empty", message: "未能提取到正文" };
+      return failure("empty", {
+        code: "empty",
+        message: "未能提取到正文",
+        hint: "该站点可能依赖 JavaScript 渲染或需要登录，可打开原文阅读。",
+        retryable: true,
+      });
     }
 
     const safeHtml = sanitizeHtml(parsed.content ?? "", article.link);
     const text = plainTextFromHtml(safeHtml) || parsed.textContent.trim();
     if (text.length < 40) {
-      return { text: "", html: "", status: "empty", message: "正文内容过短" };
+      return failure("empty", {
+        code: "empty",
+        message: "正文内容过短",
+        hint: "抓取到的正文不完整，可重试或直接打开原文。",
+        retryable: true,
+      });
     }
     return { text: text.slice(0, 100000), html: safeHtml, status: "ok" };
   } catch (error) {
-    return {
-      text: "",
-      html: "",
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    };
+    return failure("error", classifyFullTextError(error));
   }
 }
 

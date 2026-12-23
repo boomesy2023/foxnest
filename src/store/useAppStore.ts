@@ -16,6 +16,8 @@ import { getArticle, listArticles, setArticleRead, setArticleReadingProgress, se
 import { selectReadTargets, type MarkReadMode } from "../features/articles/batchRead";
 export type { MarkReadMode } from "../features/articles/batchRead";
 import { cleanupArticles } from "../features/articles/retentionRepo";
+import { classifyFullTextError } from "../features/articles/fullTextErrors";
+import type { FullTextResult } from "../features/articles/fullTextService";
 import { deleteNote, listNotes, updateNote as repoUpdateNote } from "../features/notes/noteRepo";
 import { deleteClipping as repoDeleteClipping, insertClipping, listClippings, updateClippingFields } from "../features/clippings/clippingRepo";
 import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
@@ -96,7 +98,7 @@ interface AppState {
   selectArticle: (id: string | null) => void;
   /** Save the reader's scroll fraction for an article (0–1). */
   saveReadingProgress: (id: string, progress: number) => void;
-  loadFullText: (id: string, force?: boolean) => Promise<void>;
+  loadFullText: (id: string, force?: boolean) => Promise<FullTextResult | null>;
   saveArticleSummary: (id: string, summary: string, style: string, model: string) => Promise<void>;
   refreshAll: () => Promise<void>;
   refreshOne: (id: string) => Promise<void>;
@@ -278,11 +280,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   loadFullText: async (id, force = false) => {
     const article = get().articles.find((item) => item.id === id);
-    if (!article || !article.link || article.audioUrl) return;
-    if (get().fullTextLoadingId === id) return;
+    if (!article || !article.link || article.audioUrl) return null;
+    if (get().fullTextLoadingId === id) return null;
 
     const RETRY_AFTER_MS = 24 * 60 * 60 * 1000;
-    if (!force && article.fullContentHtml) return;
+    if (!force && article.fullContentHtml) return null;
     // A legacy cache holding plain text only must be re-fetched to obtain HTML.
     const isLegacyTextOnly = Boolean(article.fullContent) && !article.fullContentHtml;
     if (
@@ -290,15 +292,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       !isLegacyTextOnly &&
       article.fullContentFetchedAt > 0 &&
       Date.now() - article.fullContentFetchedAt < RETRY_AFTER_MS
-    ) return;
+    ) return null;
 
     set({ fullTextLoadingId: id });
     try {
       const { fetchFullText, cacheFullText } = await import("../features/articles/fullTextService");
       const result = await fetchFullText(article);
       if (result.status !== "ok") {
-        set({ toast: `全文抓取失败：${result.message ?? "未能提取到正文"}` });
-        return;
+        return {
+          ...result,
+          error: result.error ?? classifyFullTextError(result.message ?? "未能提取到正文"),
+        };
       }
       await cacheFullText(id, result);
       set({
@@ -313,8 +317,15 @@ export const useAppStore = create<AppState>((set, get) => ({
             : item,
         ),
       });
+      return result;
     } catch (error) {
-      set({ toast: `全文抓取失败：${errorText(error)}` });
+      return {
+        text: "",
+        html: "",
+        status: "error" as const,
+        message: errorText(error),
+        error: classifyFullTextError(error),
+      };
     } finally {
       set({ fullTextLoadingId: null });
     }

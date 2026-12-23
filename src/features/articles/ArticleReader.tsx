@@ -4,6 +4,7 @@ import { isTauri, openExternalUrl } from "../../lib/db";
 import { shareArticle, shareArticleWithSource, saveImage, copyText } from "../../lib/share";
 import { imageFileName, saveImageSource } from "../../lib/imageSave";
 import { ImageLightbox } from "./ImageLightbox";
+import type { FullTextErrorInfo } from "./fullTextErrors";
 import { renderShareCard, SHARE_CARD_STYLE_LIST } from "../sharing/shareCard";
 import type { ShareCardStyle } from "../../types";
 import { useAppStore } from "../../store/useAppStore";
@@ -16,6 +17,7 @@ import {
   ImmersiveEntryButton,
   ImmersivePanel,
 } from "../reader/immersiveSlot";
+import { useDesktopReadingShortcuts } from "../reader/useReadingShortcuts";
 import {
   SUMMARY_STYLES,
   summarizeArticle,
@@ -85,6 +87,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [summaryProgress, setSummaryProgress] = useState("");
   const [summaryError, setSummaryError] = useState("");
   const [fullTextOpen, setFullTextOpen] = useState(false);
+  const [fullTextError, setFullTextError] = useState<FullTextErrorInfo | null>(null);
   const [immersive, setImmersive] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
@@ -137,6 +140,24 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     onNext: nextArticleId ? navigateNext : undefined,
   });
 
+  const desktopShortcuts = isTauri() && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  useDesktopReadingShortcuts({
+    enabled: desktopShortcuts,
+    modalOpen:
+      fullTextOpen ||
+      Boolean(lightbox) ||
+      Boolean(shareCardPreview) ||
+      shareMenuOpen ||
+      summaryOpen ||
+      fullSummaryOpen ||
+      Boolean(translationPopup) ||
+      Boolean(selectionNote),
+    immersive,
+    onPrev: navigatePrev,
+    onNext: navigateNext,
+    onBack: () => onBack?.(),
+  });
+
   // Sample the article's own text (title + best available body) so the UI can
   // tell up front whether a translation request would be pointless. The guard
   // in translationService covers direct calls; this keeps the button honest.
@@ -156,6 +177,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setTranslationPopup(null);
     setTranslationError("");
     setFullTextOpen(false);
+    setFullTextError(null);
     // Overlays stay mounted when the reader is only hidden (mobile back gesture),
     // so clear them on article change to avoid stale dialogs on re-entry.
     setLightbox(null);
@@ -339,17 +361,43 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
 
   const openFullText = async () => {
     if (hasFull) {
+      setFullTextError(null);
       showFullText();
       return;
     }
+    setFullTextError(null);
+    setFullTextOpen(true);
     if (!isTauri()) {
-      showToast("网页版无法抓取全文，请用桌面或 Android 客户端打开");
+      setFullTextError({
+        code: "web-unsupported",
+        message: "网页版无法抓取全文",
+        hint: "请用桌面或 Android 客户端打开，或直接跳转原文。",
+        retryable: false,
+      });
       return;
     }
-    await loadFullText(article.id, true);
+    const result = await loadFullText(article.id, true);
     if (useAppStore.getState().selectedArticleId !== article.id) return;
+    if (result && result.status !== "ok") {
+      setFullTextError(result.error ?? {
+        code: "unknown",
+        message: result.message ?? "全文抓取失败",
+        hint: "可重试一次，或直接打开原文阅读。",
+        retryable: true,
+      });
+      return;
+    }
     const updated = useAppStore.getState().articles.find((item) => item.id === article.id);
-    if (updated?.fullContentHtml || updated?.fullContent) showFullText();
+    if (updated?.fullContentHtml || updated?.fullContent) {
+      setFullTextError(null);
+    } else {
+      setFullTextError({
+        code: "empty",
+        message: "未能加载全文",
+        hint: "可重试一次，或直接打开原文阅读。",
+        retryable: true,
+      });
+    }
   };
 
   // Position the share menu in viewport coordinates so it never gets clipped by
@@ -1063,8 +1111,38 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 <X size={18} />
               </button>
             </div>
+            {fullTextError && (
+              <div className="border-b border-[var(--border)] bg-[var(--accent-soft)]/40 px-5 py-3 md:px-7">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium text-red-600">{fullTextError.message}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{fullTextError.hint}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {fullTextError.retryable && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={loadingFull}
+                        onClick={() => void openFullText()}
+                      >
+                        <RefreshCw size={13} className={loadingFull ? "animate-spin" : ""} />
+                        {loadingFull ? "重试中…" : "重试"}
+                      </Button>
+                    )}
+                    {article.link && (
+                      <Button size="sm" variant="outline" onClick={() => void openExternalUrl(article.link!)}>
+                        <ExternalLink size={13} /> 查看原文
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
             {loadingFull && (
-              <p className="border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--muted)] md:px-7">正在抓取原文正文…</p>
+              <p className="border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--muted)] md:px-7">
+                正在抓取原文正文，最多等待 30 秒…
+              </p>
             )}
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-5 py-2 md:px-7">
               <Button
@@ -1111,7 +1189,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               }}
             >
               <div ref={fullBodyRef} className="mx-auto w-full max-w-[44rem]">
-              {hasFullHtml ? (
+              {loadingFull && !hasFull ? (
+                <div className="flex flex-col items-center justify-center gap-2 py-16 text-[13px] text-[var(--muted)]">
+                  <RefreshCw size={18} className="animate-spin" />
+                  <span>正在抓取原文正文…</span>
+                </div>
+              ) : hasFullHtml ? (
                 <div
                   className="article-body"
                   onClick={handleBodyClick}
