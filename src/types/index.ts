@@ -114,7 +114,8 @@ export type ArticleFilter =
   | { type: "unread" }
   | { type: "feed"; id: string }
   | { type: "folder"; name: string }
-  | { type: "starred" };
+  | { type: "starred" }
+  | { type: "continue" };
 
 export type TranslationEngine = "dictionary" | "openai" | "ollama";
 

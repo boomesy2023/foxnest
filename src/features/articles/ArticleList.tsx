@@ -7,6 +7,8 @@ import type { Article } from "../../types";
 import { formatClock } from "../podcast/format";
 import { usePlayerStore } from "../podcast/playerStore";
 import { episodeFromArticle } from "../podcast/types";
+import { filterScrollKey, getListScroll, setListScroll } from "./listScrollMemory";
+import { isReadingInProgress } from "./readingProgress";
 
 function timeLabel(timestamp: number): string {
   const diff = Date.now() - timestamp;
@@ -193,6 +195,9 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
               </button>
             </div>
           </div>
+          {isReadingInProgress(article.readingProgress) && (
+            <div className="absolute bottom-0 left-0 h-[2px] bg-[var(--accent)]/80" style={{ width: `${Math.round(article.readingProgress * 100)}%` }} />
+          )}
         </div>
       </div>
     </div>
@@ -337,6 +342,17 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
     );
   };
 
+  // Restore the scroll offset for the active filter on mount and on filter
+  // switches; save the previous filter's offset before switching away.
+  const scrollKey = filterScrollKey(activeFilter);
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (scroller) scroller.scrollTop = getListScroll(scrollKey);
+    return () => {
+      if (scroller) setListScroll(scrollKey, scroller.scrollTop);
+    };
+  }, [scrollKey]);
+
   // 在 DOM 因展开/收起重排后同步恢复滚动位置，用户不会看到跳动。
   useLayoutEffect(() => {
     if (pendingScrollTop.current !== null && scrollerRef.current) {
@@ -345,10 +361,12 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
     }
   }, [expandedFeeds]);
 
-  const sorted = useMemo(
-    () => [...articles].sort((a, b) => b.publishedAt - a.publishedAt),
-    [articles],
-  );
+  const sorted = useMemo(() => {
+    if (activeFilter.type === "continue") {
+      return [...articles].sort((a, b) => b.readingProgress - a.readingProgress);
+    }
+    return [...articles].sort((a, b) => b.publishedAt - a.publishedAt);
+  }, [articles, activeFilter.type]);
 
   const collapsedFeedIds = useMemo(
     () => new Set(feeds.filter((feed) => feed.collapsedInList).map((feed) => feed.id)),
@@ -360,7 +378,7 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
     | { key: string; feedId: string; feedTitle: string; articles: Article[] };
 
   const rows = useMemo<ListRow[]>(() => {
-    const shouldCollapse = collapseFeeds && activeFilter.type !== "feed";
+    const shouldCollapse = collapseFeeds && activeFilter.type !== "feed" && activeFilter.type !== "continue";
     const feedArticles = new Map<string, Article[]>();
     if (shouldCollapse) {
       for (const article of sorted) {
@@ -390,7 +408,11 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
 
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={scrollerRef}
+        onScroll={(event) => setListScroll(scrollKey, event.currentTarget.scrollTop)}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         {rows.length === 0 ? (
           <p className="px-4 py-10 text-center text-[var(--muted)]">
             {emptyText ?? "暂无文章，可在「订阅源」中逐个刷新"}

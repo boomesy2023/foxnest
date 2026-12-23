@@ -203,8 +203,8 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
     try {
       await db.execute(
         `INSERT INTO articles
-           (id, feed_id, title, link, author, summary, content, published_at, fetched_at, is_read, is_starred, fingerprint, entities, content_html, full_content, full_content_fetched_at, full_content_html, audio_url, audio_duration_secs, audio_mime, audio_size)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           (id, feed_id, title, link, author, summary, content, published_at, fetched_at, is_read, is_starred, fingerprint, entities, content_html, full_content, full_content_fetched_at, full_content_html, audio_url, audio_duration_secs, audio_mime, audio_size, reading_progress)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            feed_id = excluded.feed_id, title = excluded.title, link = excluded.link,
            author = excluded.author, summary = excluded.summary, content = excluded.content,
@@ -215,7 +215,7 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
            full_content_fetched_at = excluded.full_content_fetched_at,
            full_content_html = excluded.full_content_html, audio_url = excluded.audio_url,
            audio_duration_secs = excluded.audio_duration_secs, audio_mime = excluded.audio_mime,
-           audio_size = excluded.audio_size`,
+           audio_size = excluded.audio_size, reading_progress = excluded.reading_progress`,
         [
           id,
           feedId,
@@ -238,6 +238,7 @@ export async function restoreBackup(payload: BackupPayload): Promise<RestoreSumm
           num(article.audio_duration_secs),
           text(article.audio_mime),
           num(article.audio_size),
+          num(article.reading_progress),
         ],
       );
       summary.articles += 1;

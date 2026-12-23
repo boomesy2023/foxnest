@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, ListFilter, Database } from "lucide-react";
+import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, ListFilter, Database, BookOpen } from "lucide-react";
 import { useAppStore } from "./store/useAppStore";
 import { leaveArticle, useArticleHistory } from "./features/articles/readerHistory";
+import { isReadingInProgress } from "./features/articles/readingProgress";
 import type { Article, ArticleFilter } from "./types";
 import { cn } from "./lib/cn";
 import { ArticleList } from "./features/articles/ArticleList";
@@ -127,6 +128,11 @@ export default function App() {
     return new Set(feeds.filter((f) => f.folder === activeFilter.name).map((f) => f.id));
   }, [feeds, activeFilter]);
 
+  const continueArticles = useMemo(
+    () => articles.filter((a) => isReadingInProgress(a.readingProgress)),
+    [articles],
+  );
+
   const visibleArticles = useMemo(() => {
     const filtered = (() => {
       switch (activeFilter.type) {
@@ -138,12 +144,14 @@ export default function App() {
           return articles.filter((a) => folderFeedIds?.has(a.feedId));
         case "starred":
           return articles.filter((a) => a.isStarred === 1);
+        case "continue":
+          return continueArticles;
         default:
           return articles;
       }
     })();
     return [...filtered].sort((a, b) => b.publishedAt - a.publishedAt);
-  }, [articles, activeFilter, folderFeedIds, unreadSessionReadIds]);
+  }, [articles, activeFilter, continueArticles, folderFeedIds, unreadSessionReadIds]);
 
   // Group feeds by folder for the sidebar. Feeds without a folder stay at top level.
   const groupedFeeds = useMemo(() => {
@@ -245,6 +253,13 @@ export default function App() {
                 onClick={() => chooseFilter({ type: "starred" })}
                 icon={<Star size={13} />}
                 label="已收藏"
+              />
+              <SideItem
+                active={activeFilter.type === "continue"}
+                onClick={() => chooseFilter({ type: "continue" })}
+                icon={<BookOpen size={13} />}
+                label="继续阅读"
+                count={continueArticles.length}
               />
 
               <p className="mt-4 px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">订阅源</p>
