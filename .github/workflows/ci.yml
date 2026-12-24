@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Version consistency
+        run: node scripts/check-versions.mjs
+
       - name: Unit tests
         run: pnpm test:run
 
@@ -32,6 +35,9 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Open-core guard
+        run: node scripts/check-open-core.mjs
 
       - name: Install Linux system dependencies
         run: |
