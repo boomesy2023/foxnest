@@ -60,6 +60,12 @@ export function installAndroidUpdate(
 
 let pendingDesktopUpdate: PluginUpdate | null = null;
 
+/** The updater plugin reports a missing latest.json with ReleaseNotFound ("Could not fetch a valid release JSON..."). */
+export function isNoDesktopUpdateError(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  return /404|not found|could not fetch a valid release json/i.test(raw);
+}
+
 /** Check GitHub Releases through the official Tauri updater (desktop only). */
 export async function checkDesktopUpdate(): Promise<DesktopUpdateInfo | null> {
   const { check } = await import("@tauri-apps/plugin-updater");
@@ -72,8 +78,9 @@ export async function checkDesktopUpdate(): Promise<DesktopUpdateInfo | null> {
     update = await check({ timeout: 30_000 });
   } catch (error) {
     // Before the first signed desktop release publishes latest.json, the
-    // endpoint returns 404. Treat that as "no update" rather than an error.
-    if (/404|not found/i.test(String(error))) return null;
+    // endpoint returns 404 and the plugin surfaces Error::ReleaseNotFound.
+    // Treat either form as "no update" rather than an error.
+    if (isNoDesktopUpdateError(error)) return null;
     throw error;
   }
   if (!update) return null;
@@ -122,6 +129,7 @@ export async function installDesktopUpdate(
 /** Translate raw updater-plugin errors into actionable Chinese messages. */
 export function describeUpdateError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
+  if (isNoDesktopUpdateError(error)) return "当前已是最新版本";
   if (/signature|pubkey|verify/i.test(raw)) return "更新包签名校验失败，请稍后重试";
   if (/timeout|timed out|network|dns|connect|fetch|request/i.test(raw)) {
     return "检查更新失败，请检查网络后重试";
