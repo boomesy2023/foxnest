@@ -12,6 +12,7 @@ import { useSearchShortcut } from "./features/search/useSearchShortcut";
 import { ArticleReader } from "./features/articles/ArticleReader";
 import { FeedManager } from "./features/feeds/FeedManager";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
+import { AccountLoginPage } from "./features/account/accountSlot";
 import { DataDashboard } from "./features/data/DataDashboard";
 import { FavoritesView } from "./features/favorites/FavoritesView";
 import { ClippingEditor } from "./features/clippings/ClippingEditor";
@@ -205,7 +206,7 @@ export default function App() {
           <NavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={15} />} label="收藏" />
           <NavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={15} />} label="订阅源" />
           <NavButton active={page === "data"} onClick={() => setPage("data")} icon={<Database size={15} />} label="数据" />
-          <NavButton active={page === "settings"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label="设置" />
+          <NavButton active={page === "settings" || page === "login"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label="设置" />
         </div>
         <div className="ml-auto flex items-center gap-1">
           <button
@@ -341,13 +342,14 @@ export default function App() {
         {page === "feeds" && <FeedManager />}
         {page === "data" && <DataDashboard />}
         {page === "settings" && <SettingsPanel />}
+        {page === "login" && <AccountLoginPage onClose={() => setPage("settings")} />}
       </main>
 
       <nav className={cn("fixed inset-x-0 bottom-0 flex items-stretch justify-around border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden", filtersOpen ? "z-30" : "z-40")}>
         <MobileNavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={18} />} label="阅读" />
         <MobileNavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={18} />} label="收藏" />
         <MobileNavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={18} />} label="订阅源" />
-        <MobileNavButton active={page === "settings" || page === "data"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
+        <MobileNavButton active={page === "settings" || page === "data" || page === "login"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
       </nav>
 
       {page === "reader" && (

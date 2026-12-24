@@ -52,7 +52,7 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-export type Page = "reader" | "favorites" | "feeds" | "data" | "settings";
+export type Page = "reader" | "favorites" | "feeds" | "data" | "settings" | "login";
 
 /** Toast 上可选的操作按钮，例如批量标记已读后的「撤销」。 */
 export interface ToastAction {

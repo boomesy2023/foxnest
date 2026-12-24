@@ -26,7 +26,7 @@ import {
   type UpdatePlatformInfo,
 } from "../../lib/updater";
 import { openFeedbackIssue } from "./feedback";
-import { AccountPanel } from "../account/AccountPanel";
+import { AccountSettingsEntry } from "../account/accountSlot";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -435,7 +435,7 @@ export function SettingsPanel() {
           </section>
         )}
 
-        <AccountPanel />
+        <AccountSettingsEntry onOpenLogin={() => setPage("login")} />
 
         <section>
           <h2 className="text-sm font-medium">自动刷新</h2>
