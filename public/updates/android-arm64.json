@@ -1,10 +1,10 @@
 {
-  "version": "0.1.26",
-  "versionCode": 1026,
-  "notes": "统一侧栏与导航字号，修复图片预览返回后残留的问题。",
-  "pubDate": "2026-12-22T02:56:25.000Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.26-android-arm64.apk?sharecode=J47IRRWZLB",
-  "size": 14438271,
-  "sha256": "ef0878983e32793087740c1b322b025c58267a08e3ecd4aa347b6f33f9ee343a",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko468C//r/+eaR+rD+WN6fIxmxUHavOf3HvB14AlD/Al0RC2GZ5oXSzx45RPe8mYe88cLr4Z8W7mFWYQgwuVUDAgU=\ntrusted comment: timestamp:1797908185\tfile:foxnest-0.1.26-android-arm64.apk\tversion:0.1.26\nEGAEypeYiOG3LWxYoKtXuQzTduzW0rYaglbCHQxKhUVxZ8ccpyVPYpg9nPXDymVKVaND5YFXNnrTLtcFxBlzDQ=="
+  "version": "0.1.27",
+  "versionCode": 1027,
+  "notes": "记住阅读位置并支持继续阅读，保留列表滚动位置与返回来源页；全文抓取失败时可查看原因并重试；专业版增加独立账号登录页，为跨设备同步做准备。",
+  "pubDate": "2026-12-24T08:09:55.000Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.27-android-arm64.apk?sharecode=J47IRRWZLB",
+  "size": 14454655,
+  "sha256": "d9a82867384115b3778f3f2591a5a985d48ae97f3f87f8ad7e26fcf00a22d1ab",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko419HlA531N2t1zwJlEBb6IQAuSI74yQOhgROraRvaJvcPTp1VBWqaUHRKtneweH6muZTeAx20brJE/9t1q0pPQ4=\ntrusted comment: timestamp:1798099599\tfile:foxnest-0.1.27-android-arm64.apk\tversion:0.1.27\nd8kgFNIdqiNkQJlXj6nWFxpEGukZBLiV8WYihlSy47YQM54Dphv3xN5LzUHITWY2OdNFYAuKR/5z2OgLgTFYBA=="
 }
