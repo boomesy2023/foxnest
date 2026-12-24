@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, ListFilter, Database, BookOpen } from "lucide-react";
 import { useAppStore } from "./store/useAppStore";
 import { leaveArticle, useArticleHistory } from "./features/articles/readerHistory";
@@ -7,19 +7,22 @@ import type { Article, ArticleFilter } from "./types";
 import { cn } from "./lib/cn";
 import { ArticleList } from "./features/articles/ArticleList";
 import { FloatingSearchButton } from "./features/search/FloatingSearchButton";
-import { SearchPanel } from "./features/search/SearchPanel";
 import { useSearchShortcut } from "./features/search/useSearchShortcut";
 import { ArticleReader } from "./features/articles/ArticleReader";
-import { FeedManager } from "./features/feeds/FeedManager";
-import { SettingsPanel } from "./features/settings/SettingsPanel";
-import { AccountLoginPage } from "./features/account/accountSlot";
-import { DataDashboard } from "./features/data/DataDashboard";
-import { FavoritesView } from "./features/favorites/FavoritesView";
-import { ClippingEditor } from "./features/clippings/ClippingEditor";
 import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCapture";
 import { isTauri } from "./lib/db";
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
+
+// Non-default pages and on-demand overlays are split into separate chunks so
+// the reader shell stays small on first paint.
+const FavoritesView = lazy(() => import("./features/favorites/FavoritesView").then((m) => ({ default: m.FavoritesView })));
+const FeedManager = lazy(() => import("./features/feeds/FeedManager").then((m) => ({ default: m.FeedManager })));
+const DataDashboard = lazy(() => import("./features/data/DataDashboard").then((m) => ({ default: m.DataDashboard })));
+const SettingsPanel = lazy(() => import("./features/settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
+const AccountLoginPage = lazy(() => import("./features/account/accountSlot").then((m) => ({ default: m.AccountLoginPage })));
+const SearchPanel = lazy(() => import("./features/search/SearchPanel").then((m) => ({ default: m.SearchPanel })));
+const ClippingEditor = lazy(() => import("./features/clippings/ClippingEditor").then((m) => ({ default: m.ClippingEditor })));
 
 export default function App() {
   const initialize = useAppStore((s) => s.initialize);
@@ -195,6 +198,7 @@ export default function App() {
   }
 
   return (
+    <Suspense fallback={<div className="flex h-dvh items-center justify-center text-[var(--muted)]">加载中…</div>}>
     <div className="app-shell flex flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="flex min-h-12 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 pt-[env(safe-area-inset-top)]">
         <button onClick={() => setPage("reader")} className="flex items-center gap-2 text-[15px] font-semibold">
@@ -358,7 +362,9 @@ export default function App() {
 
       <PodcastPlayer />
 
-      <ClippingEditor draft={shareDraft} onClose={() => setShareDraft(null)} />
+      {shareDraft && (
+        <ClippingEditor draft={shareDraft} onClose={() => setShareDraft(null)} />
+      )}
 
       {searchOpen && (
         <SearchPanel
@@ -387,6 +393,7 @@ export default function App() {
         </div>
       )}
     </div>
+    </Suspense>
   );
 }
 

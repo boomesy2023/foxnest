@@ -60,10 +60,50 @@ export function installAndroidUpdate(
 
 let pendingDesktopUpdate: PluginUpdate | null = null;
 
+/**
+ * Error text patterns emitted by tauri-plugin-updater and the Tauri runtime.
+ * Order matters in describeUpdateError: "no update" must precede "network",
+ * because an HTTP 404 message also contains "request"/"fetch" context.
+ */
+const UPDATE_ERROR_PATTERNS = {
+  noUpdate: [
+    /\b404\b/i,
+    /not found/i,
+    /release\s*not\s*found/i,
+    /could not fetch a valid release json/i,
+    /no release (json|asset|found)/i,
+  ],
+  signature: [/signature/i, /pubkey/i, /minisign/i, /verif(y|ication)/i],
+  permission: [/permission denied/i, /not allowed/i, /\bacl\b/i],
+  network: [
+    /timeout|timed out/i,
+    /network/i,
+    /dns/i,
+    /connect(ion)?/i,
+    /fetch/i,
+    /request/i,
+    /tls|ssl/i,
+    /proxy/i,
+  ],
+} as const;
+
+function errorText(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let i = 0; i < 5 && current != null; i += 1) {
+    parts.push(current instanceof Error ? current.message : String(current));
+    current = current instanceof Error ? (current as Error & { cause?: unknown }).cause : undefined;
+  }
+  return parts.join(" | ");
+}
+
+function matchesAny(text: string, patterns: readonly RegExp[]): boolean {
+  return patterns.some((pattern) => pattern.test(text));
+}
+
 /** The updater plugin reports a missing latest.json with ReleaseNotFound ("Could not fetch a valid release JSON..."). */
 export function isNoDesktopUpdateError(error: unknown): boolean {
-  const raw = error instanceof Error ? error.message : String(error ?? "");
-  return /404|not found|could not fetch a valid release json/i.test(raw);
+  return matchesAny(errorText(error), UPDATE_ERROR_PATTERNS.noUpdate);
 }
 
 /** Check GitHub Releases through the official Tauri updater (desktop only). */
@@ -128,10 +168,11 @@ export async function installDesktopUpdate(
 
 /** Translate raw updater-plugin errors into actionable Chinese messages. */
 export function describeUpdateError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  if (isNoDesktopUpdateError(error)) return "当前已是最新版本";
-  if (/signature|pubkey|verify/i.test(raw)) return "更新包签名校验失败，请稍后重试";
-  if (/timeout|timed out|network|dns|connect|fetch|request/i.test(raw)) {
+  const raw = errorText(error);
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.noUpdate)) return "当前已是最新版本";
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.signature)) return "更新包签名校验失败，请稍后重试";
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.permission)) return "更新权限不足，请重启应用后重试";
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.network)) {
     return "检查更新失败，请检查网络后重试";
   }
   return raw || "更新失败，请稍后重试";
