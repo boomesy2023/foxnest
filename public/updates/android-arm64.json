@@ -1,10 +1,10 @@
 {
-  "version": "0.1.27",
-  "versionCode": 1027,
-  "notes": "记住阅读位置并支持继续阅读，保留列表滚动位置与返回来源页；全文抓取失败时可查看原因并重试；专业版增加独立账号登录页，为跨设备同步做准备。",
-  "pubDate": "2026-12-24T08:09:55.000Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.27-android-arm64.apk?sharecode=J47IRRWZLB",
-  "size": 14454655,
-  "sha256": "d9a82867384115b3778f3f2591a5a985d48ae97f3f87f8ad7e26fcf00a22d1ab",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko419HlA531N2t1zwJlEBb6IQAuSI74yQOhgROraRvaJvcPTp1VBWqaUHRKtneweH6muZTeAx20brJE/9t1q0pPQ4=\ntrusted comment: timestamp:1798099599\tfile:foxnest-0.1.27-android-arm64.apk\tversion:0.1.27\nd8kgFNIdqiNkQJlXj6nWFxpEGukZBLiV8WYihlSy47YQM54Dphv3xN5LzUHITWY2OdNFYAuKR/5z2OgLgTFYBA=="
+  "version": "0.1.28",
+  "versionCode": 1028,
+  "notes": "提升网络请求与本地文件打开的安全性，修复若干已知问题。",
+  "pubDate": "2026-12-25T03:48:21.000Z",
+  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.28-android-arm64.apk?sharecode=J47IRRWZLB",
+  "size": 14475135,
+  "sha256": "26f4a137581118c77c427c0d00f3887dcabdc8b1869d594147bfa1e38b44f76f",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4wYnJbWznn7FnjMeEwg8aHF96Gve+KHGqG+XfzLzOqgqNBi1AQDhHQ4ganW7RrRkffnvGzzI7N2ldHESo+GzFA8=\ntrusted comment: timestamp:1798170455\tfile:foxnest-0.1.28-android-arm64.apk\tversion:0.1.28\nxVmAKBVNCVJQe+4mkXvjQ3y0ZwQJjr9W4u+3W9RqDJcCPOhESPCZ/FwD2zlGGxSJzaIHBABSY+HmyuSqdfpWAw=="
 }
