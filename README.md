@@ -100,7 +100,7 @@
 
 ## 安装
 
-各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，桌面端与 Android 端也可在应用内检查更新。iOS 版本目前为实验性阶段（核心阅读可用，持续完善中），暂不提供公开安装包；需自行用免费 Apple ID 签名安装（签名步骤见 `feature/ios-support` 分支的 `docs/ios-signing.md`），免费签名需每 7 天重签一次。
+各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，桌面端与 Android 端也可在应用内检查更新。iOS 暂不支持，后续计划以原生方式实现。
 
 ## 维护推荐订阅源
 
