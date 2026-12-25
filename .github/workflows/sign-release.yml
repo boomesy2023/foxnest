@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
       - name: Sign artifact and update latest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -35,7 +36,12 @@ jobs:
           mkdir -p /tmp/signwork
           gh release download "$TAG" -p "$ASSET" -p latest.json -D /tmp/signwork
           node node_modules/@tauri-apps/cli/tauri.js signer sign -k "$TAURI_SIGNING_PRIVATE_KEY" "/tmp/signwork/$ASSET"
-          test -s "/tmp/signwork/$ASSET.sig"
+          node -e '
+            const fs = require("fs");
+            const c = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8"));
+            fs.writeFileSync("/tmp/signwork/pubkey.pub", Buffer.from(c.plugins.updater.pubkey, "base64"));
+          '
+          minisign -V -p /tmp/signwork/pubkey.pub -m "/tmp/signwork/$ASSET" -x "/tmp/signwork/$ASSET.sig"
           gh release upload "$TAG" "/tmp/signwork/$ASSET.sig" --clobber
           SIG="$(cat "/tmp/signwork/$ASSET.sig")"
           export SIG
