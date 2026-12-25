@@ -350,6 +350,14 @@ fn validate_fetch_url(url: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Keep the HTTP User-Agent aligned with the packaged version and real repo.
+fn user_agent(app: &AppHandle) -> String {
+    format!(
+        "Foxnest/{} (+https://github.com/boomesy2023/foxnest)",
+        app.package_info().version
+    )
+}
+
 /// Fetch a URL from the Rust side to bypass WebView CORS restrictions.
 /// Returns a previously verified feed body when available and still fresh.
 #[tauri::command]
@@ -374,7 +382,7 @@ async fn fetch_url(
     }
 
     let client = reqwest::Client::builder()
-        .user_agent("Foxnest/0.1 (+https://github.com/foxnest-app)")
+        .user_agent(user_agent(&app))
         .timeout(std::time::Duration::from_secs(timeout_secs.unwrap_or(20)))
         .build()
         .map_err(|e| format!("failed to build http client: {e}"))?;
@@ -409,6 +417,7 @@ async fn fetch_url(
 
 #[tauri::command]
 async fn post_json(
+    app: AppHandle,
     url: &str,
     headers: Option<HashMap<String, String>>,
     body: String,
@@ -421,7 +430,7 @@ async fn post_json(
         return Err("request body is too large".into());
     }
     let client = reqwest::Client::builder()
-        .user_agent("Foxnest/0.1")
+        .user_agent(user_agent(&app))
         .timeout(std::time::Duration::from_secs(timeout_secs.unwrap_or(60)))
         .build()
         .map_err(|error| format!("failed to build http client: {error}"))?;
