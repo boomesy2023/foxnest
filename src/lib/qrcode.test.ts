@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { encodeQrCode } from "./qrcode";
 
 const URL_SAMPLE =
-  "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.21-android-arm64.apk?sharecode=J47IRRWZLB";
+  "https://foxnest.app.workbuddy.host/downloads/foxnest-0.1.21-android-arm64.apk?sharecode=J47IRRWZLB";
 
 describe("encodeQrCode", () => {
   it("produces a square matrix whose size matches the version", () => {

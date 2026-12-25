@@ -15,10 +15,10 @@ import { encodeQrCode } from "../../lib/qrcode";
 import { fetchUrl } from "../../lib/db";
 import { isShareCardStyle, type ShareCardStyle } from "../../types";
 
-export const APP_SITE_URL = "https://foxnest-reader.app.workbuddy.host/?sharecode=J47IRRWZLB";
-const UPDATE_MANIFEST_URL = "https://foxnest-reader.app.workbuddy.host/updates/android-arm64.json?sharecode=J47IRRWZLB";
+export const APP_SITE_URL = "https://foxnest.app.workbuddy.host/?sharecode=J47IRRWZLB";
+const UPDATE_MANIFEST_URL = "https://foxnest.app.workbuddy.host/updates/android-arm64.json?sharecode=J47IRRWZLB";
 const FALLBACK_APK_URL =
-  "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.21-android-arm64.apk?sharecode=J47IRRWZLB";
+  "https://foxnest.app.workbuddy.host/downloads/foxnest-0.1.29-android-arm64.apk?sharecode=J47IRRWZLB";
 
 const CARD_W = 750;
 const CARD_H = 960;

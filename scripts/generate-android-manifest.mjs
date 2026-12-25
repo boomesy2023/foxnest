@@ -84,7 +84,7 @@ const manifest = {
   versionCode,
   notes,
   pubDate: new Date().toISOString().replace(/\.\d{3}Z$/, ".000Z"),
-  url: `https://foxnest-reader.app.workbuddy.host/downloads/${fileName}?sharecode=J47IRRWZLB`,
+  url: `https://foxnest.app.workbuddy.host/downloads/${fileName}?sharecode=J47IRRWZLB`,
   size,
   sha256,
   signature,

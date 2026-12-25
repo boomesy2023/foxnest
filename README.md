@@ -98,7 +98,7 @@
 
 ## 安装
 
-各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，桌面端与 Android 端也可在应用内检查更新。iOS 暂不支持，后续计划以原生方式实现；浏览器版不再提供，[项目站点](https://foxnest-reader.app.workbuddy.host/?sharecode=J47IRRWZLB)仅用于下载客户端与查看隐私说明。
+各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，桌面端与 Android 端也可在应用内检查更新。iOS 暂不支持，后续计划以原生方式实现；浏览器版不再提供，[项目站点](https://foxnest.app.workbuddy.host/?sharecode=J47IRRWZLB)仅用于下载客户端与查看隐私说明。
 
 ## 维护推荐订阅源
 

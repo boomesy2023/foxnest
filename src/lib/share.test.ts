@@ -20,7 +20,7 @@ describe("buildSourceShareText", () => {
     const result = buildSourceShareText(article);
     expect(result).toContain("来自 Foxnest 阅读器");
     expect(result).toContain("下载 Foxnest：");
-    expect(result).toContain("foxnest-reader.app.workbuddy.host");
+    expect(result).toContain("foxnest.app.workbuddy.host");
   });
 
   it("is clearly different from the plain text", () => {

@@ -22,7 +22,7 @@ const REMOTE_SOURCES = {
   githubApi:
     "https://api.github.com/repos/boomesy2023/foxnest/contents/src/data/recommendedFeeds.json",
   workbuddy:
-    "https://foxnest-reader.app.workbuddy.host/recommendedFeeds.json?sharecode=J47IRRWZLB",
+    "https://foxnest.app.workbuddy.host/recommendedFeeds.json?sharecode=J47IRRWZLB",
   jsDelivr:
     "https://cdn.jsdelivr.net/gh/boomesy2023/foxnest@main/src/data/recommendedFeeds.json",
 } as const;

@@ -3,7 +3,7 @@
   "versionCode": 1028,
   "notes": "提升网络请求与本地文件打开的安全性，修复若干已知问题。",
   "pubDate": "2026-12-25T03:48:21.000Z",
-  "url": "https://foxnest-reader.app.workbuddy.host/downloads/foxnest-0.1.28-android-arm64.apk?sharecode=J47IRRWZLB",
+  "url": "https://foxnest.app.workbuddy.host/downloads/foxnest-0.1.28-android-arm64.apk?sharecode=J47IRRWZLB",
   "size": 14475135,
   "sha256": "26f4a137581118c77c427c0d00f3887dcabdc8b1869d594147bfa1e38b44f76f",
   "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4wYnJbWznn7FnjMeEwg8aHF96Gve+KHGqG+XfzLzOqgqNBi1AQDhHQ4ganW7RrRkffnvGzzI7N2ldHESo+GzFA8=\ntrusted comment: timestamp:1798170455\tfile:foxnest-0.1.28-android-arm64.apk\tversion:0.1.28\nxVmAKBVNCVJQe+4mkXvjQ3y0ZwQJjr9W4u+3W9RqDJcCPOhESPCZ/FwD2zlGGxSJzaIHBABSY+HmyuSqdfpWAw=="
