@@ -8,169 +8,136 @@
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/styles.css" />
     <title>Foxnest · Local-first, free RSS &amp; podcast reader</title>
-    <style>
-      :root {
-        --bg: #f7f7f5;
-        --surface: #ffffff;
-        --text: #1d1d1b;
-        --muted: #6b6a65;
-        --border: #e6e4de;
-        --accent: #b4532a;
-        --accent-soft: #f6ebe4;
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
-      }
-      a { color: inherit; }
-      .wrap { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
-      header { display: flex; align-items: center; gap: 16px; margin-bottom: 36px; }
-      header img { height: 44px; width: auto; }
-      .lang { margin-left: auto; font-size: 13px; color: var(--accent); text-decoration: none; }
-      .lang:hover { text-decoration: underline; }
-      .badge {
-        display: inline-block;
-        margin-left: 8px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: var(--accent-soft);
-        color: var(--accent);
-        font-size: 12px;
-        font-weight: 600;
-      }
-      h1 { font-size: clamp(26px, 4vw, 36px); margin: 0 0 12px; letter-spacing: -0.02em; }
-      .lead { font-size: 16px; color: var(--muted); margin: 0 0 28px; max-width: 680px; }
-      .promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 36px; }
-      .promise {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 16px 18px;
-      }
-      .promise h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--accent); }
-      .promise p { margin: 0; font-size: 13px; color: var(--muted); }
-      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 36px; }
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 22px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .card h2 { margin: 0; font-size: 16px; font-weight: 600; }
-      .card p { margin: 0; font-size: 13px; color: var(--muted); }
-      .btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-top: auto;
-        padding: 10px 14px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: opacity 0.15s;
-      }
-      .btn:hover { opacity: 0.88; }
-      .btn-primary { background: var(--accent); color: #fff; }
-      .btn-ghost { background: var(--accent-soft); color: var(--accent); }
-      .section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
-      .section h2 { margin: 0 0 12px; font-size: 15px; }
-      .section h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; }
-      .features { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
-      .features li { margin: 6px 0; }
-      .notes { margin: 10px 0 0; font-size: 13px; color: var(--muted); white-space: pre-line; }
-      .foot { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 28px; }
-      .foot a { text-decoration: underline; text-underline-offset: 3px; }
-      .privacy-note { font-size: 13px; color: var(--muted); margin: 0; }
-      details { margin-top: 12px; font-size: 13px; color: var(--muted); }
-      summary { cursor: pointer; color: var(--accent); }
-      code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 12px;
-        word-break: break-all;
-      }
-      .sha { display: block; margin-top: 8px; padding: 8px 10px; background: var(--bg); border-radius: 8px; }
-    </style>
   </head>
   <body>
     <div class="wrap">
       <header>
         <img src="/logo.svg" alt="Foxnest" />
-        <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
-        <span class="badge">Local-first · Free forever · Open source</span>
+        <nav class="nav">
+          <a href="#download">Download</a>
+          <a href="#preview">Screenshots</a>
+          <a href="#trust">Install with confidence</a>
+          <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
+        </nav>
       </header>
 
-      <h1>Keep your subscriptions in your hands</h1>
-      <p class="lead">
-        Foxnest is a local-first RSS and podcast reader with full-text reading, highlights and notes,
-        web clipping, translation and AI summaries.
-        No account, no server: your feeds, articles and reading data stay on your device.
-        All core features are free forever — no in-app purchases, no subscriptions, no ads, and no monetizing your reading data.
-      </p>
-
-      <div class="promises">
-        <div class="promise">
-          <h2>Local-first</h2>
-          <p>Your data lives only on your device, cached articles work offline, and you can export JSON / OPML backups anytime. Nothing is locked in the cloud.</p>
+      <section class="hero">
+        <div>
+          <span class="badge">Local-first · Free forever · Open source</span>
+          <h1>Keep your subscriptions <em>in your hands</em></h1>
+          <p class="lead">
+            Foxnest is a local-first RSS and podcast reader with full-text reading, highlights and notes,
+            web clipping, translation and AI summaries. No account, no server: your feeds, articles and
+            reading data stay on your device. All core features are free forever — no in-app purchases,
+            no subscriptions, no ads, and no monetizing your reading data.
+          </p>
+          <div class="promises">
+            <span class="pill">Data stays on device</span>
+            <span class="pill">Apache 2.0 open source</span>
+            <span class="pill">No telemetry · No ad SDK</span>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#download">Download Foxnest v{{VERSION}}</a>
+            <a class="btn btn-ghost" href="{{PRIVACY_URL}}">Read the privacy notice</a>
+          </div>
         </div>
-        <div class="promise">
-          <h2>Free forever</h2>
-          <p>No account, no in-app purchases, no ads, no telemetry. Open source under Apache 2.0, with every core feature available to use.</p>
+        <div class="preview-frame">
+          <div class="preview-bar"><i></i><i></i><i></i></div>
+          <img src="/screenshots/reader.png" alt="Foxnest reader view" />
         </div>
-        <div class="promise">
-          <h2>Install with confidence</h2>
-          <p>Minimal permissions, every network request documented, plus clear first-run guidance and a checksum so you can verify the download yourself.</p>
-        </div>
-      </div>
-
-      <div class="cards">
-        <section class="card">
-          <h2>Android</h2>
-          <p>arm64 · v{{ANDROID_VERSION}} · {{ANDROID_SIZE_MB}} MB<br />In-app update checks supported</p>
-          <a class="btn btn-primary" href="{{ANDROID_URL}}" download>Download Android APK</a>
-        </section>
-        <section class="card">
-          <h2>macOS / Windows</h2>
-          <p>Desktop client, current-user install only, in-app update checks supported<br />Windows: installer and portable zip available</p>
-          <a class="btn btn-ghost" href="{{RELEASES_URL}}">Go to GitHub Releases</a>
-        </section>
-        <section class="card">
-          <h2>Privacy notice</h2>
-          <p>A complete list of local storage and every network request the client makes</p>
-          <a class="btn btn-ghost" href="{{PRIVACY_URL}}">Read the privacy notice</a>
-        </section>
-      </div>
-
-      <section class="section">
-        <h2>Install with confidence — every step is verifiable</h2>
-        <ul class="features">
-          <li><strong>Open source</strong>: Apache 2.0 licensed, with source code and every build published on GitHub — no third-party distribution channel in between.</li>
-          <li><strong>Minimal permissions</strong>: on Android, only what is needed for background podcast playback, notifications and system sharing. No contacts, no location, no broad storage access.</li>
-          <li><strong>Auditable network activity</strong>: the <a href="{{PRIVACY_URL}}">privacy notice</a> lists every address the client contacts. No telemetry, no crash reporting, no ad SDK.</li>
-        </ul>
-        <h3>System prompts you may see on first install</h3>
-        <ul class="features">
-          <li><strong>Windows</strong>: if you see "Windows protected your PC", choose "More info → Run anyway". This is because this independent open-source project does not purchase a commercial Authenticode certificate. The installer runs as your user and does not request administrator rights.</li>
-          <li><strong>Android</strong>: when installing an APK from your browser, allow "Install from this source" if prompted. You can turn that permission off again right after installation. In-app updates verify the package signature.</li>
-        </ul>
-        <details>
-          <summary>Verify the Android APK SHA-256 (optional)</summary>
-          <code class="sha">{{ANDROID_SHA256}}</code>
-          <p class="privacy-note">After downloading, check with <code>sha256sum &lt;file&gt;</code> (macOS / Linux) or <code>certutil -hashfile &lt;file&gt; SHA256</code> (Windows).</p>
-        </details>
       </section>
 
-      <section class="section">
-        <h2>Key features</h2>
+      <section id="download">
+        <div class="section-head">
+          <h2>Choose your platform</h2>
+          <span class="version">Latest version v{{VERSION}} · Installers hosted right here, no GitHub download required</span>
+        </div>
+        <div class="cards">
+          <section class="card" data-platform="macos">
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-2.6 17.6"/><path d="M12 3a9 9 0 0 1 2.6 17.6"/><path d="M9 21c1-1.5 1.8-3.5 3-3.5s2 2 3 3.5"/></svg>
+              </span>
+              <h3>macOS</h3>
+              <span class="recommend">Recommended</span>
+            </div>
+            <p class="card-desc">Universal build (Apple Silicon / Intel), with in-app update checks</p>
+            <div class="files">
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">universal.dmg</span><span class="file-size">{{DMG_SIZE_MB}} MB · v{{VERSION}}</span></span>
+                <a class="btn btn-primary btn-sm" href="{{DMG_URL}}" download>Download</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" data-platform="windows">
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+              </span>
+              <h3>Windows</h3>
+              <span class="recommend">Recommended</span>
+            </div>
+            <p class="card-desc">Current-user install only, no administrator rights, in-app update checks</p>
+            <div class="files">
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">x64-setup.exe</span><span class="file-size">{{EXE_SIZE_MB}} MB · Installer</span></span>
+                <a class="btn btn-primary btn-sm" href="{{EXE_URL}}" download>Download</a>
+              </div>
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">Portable zip</span><span class="file-size">Available on GitHub Releases</span></span>
+                <a class="btn btn-ghost btn-sm" href="{{RELEASES_URL}}">View</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" data-platform="android">
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+              </span>
+              <h3>Android</h3>
+              <span class="recommend">Recommended</span>
+            </div>
+            <p class="card-desc">arm64 · Android 8.0+, verified in-app updates</p>
+            <div class="files">
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">android-arm64.apk</span><span class="file-size">{{ANDROID_SIZE_MB}} MB · v{{VERSION}}</span></span>
+                <a class="btn btn-primary btn-sm" href="{{ANDROID_URL}}" download>Download</a>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="panel" id="trust">
+          <h2>Install with confidence — every step is verifiable</h2>
+          <ul class="features">
+            <li><strong>Open source</strong>: Apache 2.0 licensed, with source code and every build published on GitHub — no third-party distribution channel in between.</li>
+            <li><strong>Minimal permissions</strong>: on Android, only what is needed for background podcast playback, notifications and system sharing. No contacts, no location, no broad storage access.</li>
+            <li><strong>Auditable network activity</strong>: the <a href="{{PRIVACY_URL}}">privacy notice</a> lists every address the client contacts. No telemetry, no crash reporting, no ad SDK.</li>
+          </ul>
+          <h3>System prompts you may see on first install</h3>
+          <ul class="features">
+            <li><strong>macOS</strong>: if macOS says the app is from an unidentified developer, right-click the app and choose "Open". This is because this independent open-source project has not gone through Apple notarization.</li>
+            <li><strong>Windows</strong>: if you see "Windows protected your PC", choose "More info → Run anyway". This is because this independent open-source project does not purchase a commercial Authenticode certificate. The installer runs as your user and does not request administrator rights.</li>
+            <li><strong>Android</strong>: when installing an APK from your browser, allow "Install from this source" if prompted. You can turn that permission off again right after installation. In-app updates verify the package signature.</li>
+          </ul>
+          <details>
+            <summary>Verify installer SHA-256 (optional)</summary>
+            <div class="sha-list">
+              <div class="sha-row"><strong>macOS · universal.dmg</strong><code>{{DMG_SHA256}}</code></div>
+              <div class="sha-row"><strong>Windows · x64-setup.exe</strong><code>{{EXE_SHA256}}</code></div>
+              <div class="sha-row"><strong>Android · arm64.apk</strong><code>{{ANDROID_SHA256}}</code></div>
+            </div>
+            <p class="notes">After downloading, check with <code>sha256sum &lt;file&gt;</code> (macOS / Linux) or <code>certutil -hashfile &lt;file&gt; SHA256</code> (Windows).</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="preview" class="panel">
+        <h2>Key features &amp; screenshots</h2>
         <ul class="features">
           <li>Full-text fetching with original-article view, plus clear reasons and a retry button when it fails</li>
           <li>Highlights and notes, web clipping, image zoom &amp; local saving, share cards</li>
@@ -178,15 +145,30 @@
           <li>Data console: reading stats, annual recap, backup &amp; restore preview, Markdown archive</li>
           <li>Desktop shortcuts <code>J / K / U</code> for reading</li>
         </ul>
-        <p class="notes">Latest version: v{{ANDROID_VERSION}} — see <a href="{{RELEASES_URL}}">GitHub Releases</a> for the full changelog.</p>
+        <div class="shots" style="margin-top:18px">
+          <figure><img src="/screenshots/reader.png" alt="Reading and selection translation" /><figcaption>Reading &amp; highlights</figcaption></figure>
+          <figure><img src="/screenshots/data.png" alt="Data console" /><figcaption>Data console</figcaption></figure>
+          <figure><img src="/screenshots/settings.png" alt="Settings and updates" /><figcaption>Settings &amp; updates</figcaption></figure>
+        </div>
+        <p class="notes">Latest version: v{{VERSION}} — {{RELEASE_NOTES}}</p>
       </section>
 
-      <footer class="foot">
+      <footer>
         <span>Platforms: macOS · Windows · Android (iOS not yet available, native version planned)</span>
         <a href="{{PRIVACY_URL}}">Privacy notice</a>
         <a href="{{RELEASES_URL}}">GitHub repository &amp; changelog</a>
         <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>
       </footer>
     </div>
+    <script>
+      (function () {
+        var ua = navigator.userAgent;
+        var os = /Android/i.test(ua) ? "android" : /Mac OS X|Macintosh/i.test(ua) ? "macos" : /Windows/i.test(ua) ? "windows" : "";
+        if (os) {
+          var card = document.querySelector('[data-platform="' + os + '"]');
+          if (card) card.setAttribute("data-recommended", "true");
+        }
+      })();
+    </script>
   </body>
 </html>

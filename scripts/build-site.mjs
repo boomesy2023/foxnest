@@ -3,11 +3,12 @@
  * Build the static distribution site (download / privacy landing page).
  *
  * The site no longer serves the React web app; it only hosts the Android
- * update manifest, signed APKs, recommended feeds list, privacy notices and
- * the Chinese / English landing pages. Everything is derived from the
- * published manifest so version numbers, download links and notes cannot
- * drift out of sync.
+ * update manifest, signed installers for every desktop/mobile platform,
+ * recommended feeds list, privacy notices and the Chinese / English landing
+ * pages. Everything is derived from the published manifest so version
+ * numbers, download links, sizes and checksums cannot drift out of sync.
  */
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +19,7 @@ const siteDir = join(root, "site");
 const distDir = join(root, "dist");
 const manifestPath = join(publicDir, "updates", "android-arm64.json");
 const feedsPath = join(root, "src", "data", "recommendedFeeds.json");
+const screenshotsDir = join(root, "docs", "screenshots");
 
 if (!existsSync(manifestPath)) {
   throw new Error(`Missing Android update manifest: ${manifestPath}`);
@@ -27,6 +29,9 @@ if (!existsSync(siteDir)) {
 }
 if (!existsSync(feedsPath)) {
   throw new Error(`Missing recommended feeds list: ${feedsPath}`);
+}
+if (!existsSync(screenshotsDir)) {
+  throw new Error(`Missing screenshots directory: ${screenshotsDir}`);
 }
 
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -53,6 +58,26 @@ const privacyUrl = `/privacy.html${query}`;
 const privacyEnUrl = `/privacy.en.html${query}`;
 const releasesUrl = "https://github.com/boomesy2023/foxnest/releases/latest";
 
+// Fixed, clean public filenames for desktop installers hosted alongside the APK.
+const version = manifest.version;
+const desktopFiles = {
+  DMG: `foxnest-${version}-universal.dmg`,
+  EXE: `foxnest-${version}-x64-setup.exe`,
+};
+const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
+const mb = (bytes) => (bytes / 1048576).toFixed(1);
+
+const desktopValues = {};
+for (const [key, fileName] of Object.entries(desktopFiles)) {
+  const path = join(publicDir, "downloads", fileName);
+  if (!existsSync(path)) {
+    throw new Error(`Desktop installer is missing: ${path}`);
+  }
+  desktopValues[`${key}_URL`] = `/downloads/${fileName}${query}`;
+  desktopValues[`${key}_SIZE_MB`] = mb(readFileSync(path).length);
+  desktopValues[`${key}_SHA256`] = sha256(path);
+}
+
 const escapeHtml = (value) =>
   String(value)
     .replaceAll("&", "&amp;")
@@ -61,12 +86,13 @@ const escapeHtml = (value) =>
     .replaceAll('"', "&quot;");
 
 const common = {
+  VERSION: escapeHtml(version),
   ANDROID_URL: escapeHtml(manifest.url),
-  ANDROID_VERSION: escapeHtml(manifest.version),
-  ANDROID_SIZE_MB: (Number(manifest.size) / 1048576).toFixed(1),
+  ANDROID_SIZE_MB: mb(Number(manifest.size)),
   ANDROID_SHA256: escapeHtml(manifest.sha256),
   RELEASES_URL: releasesUrl,
   RELEASE_NOTES: escapeHtml(manifest.notes),
+  ...desktopValues,
 };
 
 const zh = {
@@ -98,6 +124,8 @@ rmSync(distDir, { recursive: true, force: true });
 mkdirSync(distDir, { recursive: true });
 cpSync(publicDir, distDir, { recursive: true });
 cpSync(feedsPath, join(distDir, "recommendedFeeds.json"));
+cpSync(join(siteDir, "styles.css"), join(distDir, "styles.css"));
+cpSync(screenshotsDir, join(distDir, "screenshots"), { recursive: true });
 
 for (const [srcName, destName, values] of pages) {
   const src = join(siteDir, srcName);
@@ -114,5 +142,5 @@ for (const [srcName, destName, values] of pages) {
 }
 
 console.log(
-  `Static site built: v${manifest.version} (${apkFileName}, ${common.ANDROID_SIZE_MB} MB, ${pages.length} pages)`,
+  `Static site built: v${version} (${Object.keys(desktopFiles).length} desktop installers + APK, ${pages.length} pages)`,
 );
