@@ -4,9 +4,17 @@
 
 ## 界面预览
 
+阅读与划词翻译：
+
 ![阅读与划词翻译](docs/screenshots/reader.png)
 
+设置与翻译引擎：
+
 ![翻译引擎设置](docs/screenshots/settings.png)
+
+数据主控台：
+
+![数据主控台](docs/screenshots/data.png)
 
 ## 功能与特点
 
