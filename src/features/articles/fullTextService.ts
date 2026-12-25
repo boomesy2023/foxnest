@@ -13,6 +13,8 @@ export interface FullTextResult {
   /** Sanitized HTML preserving images and links, ready for controlled rendering. */
   html: string;
   status: "ok" | "empty" | "error";
+  /** Where the returned content came from: the original page or the RSS feed. */
+  source?: "web" | "rss";
   message?: string;
   error?: FullTextErrorInfo;
 }
@@ -45,6 +47,13 @@ function failure(
  * event handlers, iframes and javascript: URLs are stripped.
  */
 export async function fetchFullText(article: Article): Promise<FullTextResult> {
+  const result = await fetchOriginalFullText(article);
+  if (result.status === "ok") return result;
+  return feedContentFallback(article) ?? result;
+}
+
+/** Fetch the original page and extract its readable content. */
+async function fetchOriginalFullText(article: Article): Promise<FullTextResult> {
   if (!article.link) {
     return failure("error", {
       code: "no-link",
@@ -66,12 +75,12 @@ export async function fetchFullText(article: Article): Promise<FullTextResult> {
   }
 
   try {
-    const response = await fetchUrl(article.link, undefined, 30);
+    const response = await fetchUrl(article.link, undefined, 120);
     if (response.status >= 400) {
       return failure("error", classifyFullTextError(`HTTP ${response.status}`, response.status));
     }
     if (detectAntiBotPage(response.body)) {
-      return failure("error", classifyFullTextError("cloudflare challenge", 403));
+      return failure("error", classifyFullTextError("anti-bot challenge", 403));
     }
     if (!response.body || response.body.length < 200) {
       return failure("empty", {
@@ -107,9 +116,64 @@ export async function fetchFullText(article: Article): Promise<FullTextResult> {
         retryable: true,
       });
     }
-    return { text: text.slice(0, 100000), html: safeHtml, status: "ok" };
+    return { text: text.slice(0, 100000), html: safeHtml, status: "ok", source: "web" };
   } catch (error) {
     return failure("error", classifyFullTextError(error));
+  }
+}
+
+/** Use full HTML already delivered by the RSS feed when the original page is blocked. */
+function feedContentFallback(article: Article): FullTextResult | null {
+  if (!article.contentHtml.includes("feed-full-content")) return null;
+  const text = plainTextFromHtml(article.contentHtml) || article.content.trim();
+  if (text.length < 80) return null;
+  return {
+    text: text.slice(0, 100000),
+    html: sanitizeHtml(article.contentHtml, article.link ?? ""),
+    status: "ok",
+    source: "rss",
+  };
+}
+
+const SHARE_WIDGET_TEXT = /分享至|分享到微信|微信扫一扫|打开微信[“"']?扫一扫|点击屏幕右上角分享按钮|扫码分享|扫描二维码分享/;
+const SHARE_QR_URL = /qrcode|qr_code|sns\/share/i;
+const MAX_SHARE_BLOCK_LEN = 240;
+
+/**
+ * Remove WeChat/QR share panels that Readability often keeps as the first
+ * "paragraph" of article containers (e.g. 36kr newsflashes).
+ */
+function isShareOnlyContainer(node: HTMLElement): boolean {
+  const text = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+  if (!text || text.length > MAX_SHARE_BLOCK_LEN || !SHARE_WIDGET_TEXT.test(text)) return false;
+  const bodyBlocks = Array.from(node.querySelectorAll<HTMLElement>("p, pre, li, h1, h2, h3, blockquote"));
+  return !bodyBlocks.some((block) => {
+    const t = (block.textContent ?? "").trim();
+    return t.length > 20 && !SHARE_WIDGET_TEXT.test(t);
+  });
+}
+
+function stripShareWidgets(root: HTMLElement): void {
+  const candidates = Array.from(root.querySelectorAll<HTMLElement>("p, div, span, section, aside"));
+  const removed = new Set<Node>();
+  for (const el of candidates) {
+    if (removed.has(el)) continue;
+    if (!isShareOnlyContainer(el)) continue;
+    const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+
+    const hasQr = Array.from(el.querySelectorAll("img")).some((img) =>
+      SHARE_QR_URL.test(img.getAttribute("src") ?? "") || /二维码|qr/i.test(img.getAttribute("alt") ?? ""),
+    );
+    const isShareWidget = hasQr || /打开微信|微信扫一扫|右上角分享按钮|扫码分享|扫描二维码分享/.test(text);
+    if (!isShareWidget) continue;
+
+    let target: HTMLElement = el;
+    while (target.parentElement && target.parentElement !== root && isShareOnlyContainer(target.parentElement)) {
+      target = target.parentElement;
+    }
+    removed.add(target);
+    target.querySelectorAll("*").forEach((node) => removed.add(node));
+    target.remove();
   }
 }
 
@@ -117,6 +181,7 @@ export async function fetchFullText(article: Article): Promise<FullTextResult> {
 export function sanitizeHtml(rawHtml: string, baseUrl: string): string {
   const container = document.createElement("div");
   container.innerHTML = rawHtml;
+  stripShareWidgets(container);
 
   // Resolve relative URLs before sanitizing so DOMPurify can validate them.
   for (const el of Array.from(container.querySelectorAll("a[href], img[src], source[src]"))) {

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Foxnest privacy notice: local-first, with no collection or upload of your feeds, articles, reading state or clippings." />
+    <title>Privacy notice · Foxnest</title>
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #faf7f2;
+        --fg: #2b2622;
+        --muted: #6b625b;
+        --card: #ffffff;
+        --border: #e6ded5;
+        --accent: #b4532a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #191614;
+          --fg: #efe9e2;
+          --muted: #a89e96;
+          --card: #221e1b;
+          --border: #3a332e;
+          --accent: #e08a5d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 16px 64px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px 32px 36px;
+      }
+      h1 { margin: 0 0 6px; font-size: 24px; }
+      h2 { margin: 32px 0 10px; font-size: 17px; }
+      .lead { color: var(--muted); margin: 0 0 16px; }
+      .note { color: var(--muted); font-size: 13px; }
+      a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+      ul, ol { padding-left: 22px; }
+      li { margin: 6px 0; }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+      th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+      th { background: var(--bg); font-weight: 600; }
+      .topline { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+      .back { display: inline-block; font-size: 13px; }
+      .lang { margin-left: auto; font-size: 13px; }
+      code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="topline">
+        <a class="back" href="{{HOME_URL}}">← Back to Foxnest</a>
+        <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
+      </div>
+      <h1>Privacy notice</h1>
+      <p class="lead"><strong>Foxnest is a local-first reader. There is no account and no server; we never collect or upload your feeds, articles, reading state, clippings or notes.</strong></p>
+      <p class="note">This notice describes the actual behavior of Foxnest 0.1.28 and later. The source code is available on <a href="https://github.com/boomesy2023/foxnest">GitHub</a>.</p>
+
+      <h2>1. Data stored on your device</h2>
+      <p>The following is stored only locally on your device (a SQLite database and attachment files inside the app's private directory) and never passes through any Foxnest server:</p>
+      <ul>
+        <li>Your feed list, folders and custom settings (including Miniflux / FreshRSS access tokens)</li>
+        <li>Articles, summaries, cached full text and translations, reading progress, read / favorite status</li>
+        <li>Text clippings, page snapshots, image / PDF / video attachments and highlights</li>
+        <li>Podcast playback progress, plus app settings, theme, translation and AI engine configuration</li>
+      </ul>
+      <p>Credentials (feed tokens, translation API keys) are stored in the operating system keychain on desktop and in a credentials file inside the app's private directory on Android; neither is written to SQLite.</p>
+
+      <h2>2. Network requests made by the client</h2>
+      <p>Foxnest has no backend, but the following features connect directly to external addresses (all triggered by you or configured by you):</p>
+      <table>
+        <thead><tr><th>Feature</th><th>Destination</th><th>Data sent</th></tr></thead>
+        <tbody>
+          <tr><td>Refresh feeds</td><td>The RSS/Atom, Miniflux and FreshRSS addresses you added</td><td>Feed request and relevant authorization headers</td></tr>
+          <tr><td>Fetch full text / save images</td><td>Original article links, image URLs</td><td>Plain GET requests</td></tr>
+          <tr><td>Link metadata for clippings</td><td>The link you entered</td><td>Plain GET request</td></tr>
+          <tr><td>Highlight translation / AI summary</td><td>The engine address you configured (online API or local model)</td><td>Selected text or article content, model parameters, API key (only to the service you configured)</td></tr>
+          <tr><td>Recommended feed list</td><td>WorkBuddy distribution node, GitHub Contents API, jsDelivr CDN</td><td>GET request for a public list, no personal information</td></tr>
+          <tr><td>Check for app updates</td><td>Desktop: <code>latest.json</code> on GitHub Releases; Android: site update manifest and APK</td><td>Version check request, no reading data</td></tr>
+          <tr><td>Send feedback</td><td>GitHub new-issue page</td><td>App version, platform info and what you choose to write</td></tr>
+        </tbody>
+      </table>
+      <p>No telemetry, no crash reporting, no behavioral analytics, no ad SDK and no account login.</p>
+
+      <h2>3. Feedback</h2>
+      <p>"Send feedback" in Settings opens the GitHub new-issue page in your system browser and pre-fills your app version and platform info (<code>User-Agent</code>). <strong>You complete the submission yourself</strong>; Foxnest never sends an issue automatically and never attaches feeds, articles, clippings or notes. Please do not paste sensitive information into the feedback body.</p>
+
+      <h2>4. External links and third-party services</h2>
+      <ul>
+        <li>Links in articles open in your system browser, not in an embedded WebView.</li>
+        <li>Translation and AI summaries use the service you choose and configure; the relevant text is sent directly to that service according to your settings. Please review that provider's privacy terms.</li>
+        <li>Full-text fetching and image saving connect directly to the target site, which may log your IP address and request.</li>
+      </ul>
+
+      <h2>5. Data export and deletion</h2>
+      <ul>
+        <li>The data console can export a full JSON backup, a Markdown reading archive, notes and an OPML feed list; restoring a backup shows an item-count preview before you confirm.</li>
+        <li>Deleting a feed asks for confirmation and removes that feed's articles and related content; the data console also offers storage cleanup.</li>
+        <li>Uninstalling the app deletes its local data and credentials.</li>
+      </ul>
+
+      <h2>6. Source code and license</h2>
+      <p>The open-source edition of Foxnest is released under the <a href="https://github.com/boomesy2023/foxnest/blob/main/LICENSE">Apache License 2.0</a>; both the client code and its privacy behavior can be verified. If you have privacy questions or find an issue, please report it via <a href="https://github.com/boomesy2023/foxnest/issues">GitHub Issues</a>.</p>
+    </main>
+  </body>
+</html>

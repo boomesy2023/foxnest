@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, ToSocketAddrs};
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 mod android_updates;
 mod clipping_files;
@@ -472,7 +472,167 @@ async fn fetch_url(
     }
     let body = String::from_utf8_lossy(&bytes).into_owned();
 
+    // Some sites (e.g. 36kr with Volcengine WAF) answer HTTP 200 with a pure
+    // JavaScript proof-of-work challenge. A plain HTTP client cannot solve it,
+    // but the embedded WebView can execute the challenge and reload on its own.
+    if is_js_challenge_html(&body) {
+        if let Ok(result) = fetch_via_webview(&app, url, timeout_secs.unwrap_or(20)).await {
+            if !is_js_challenge_html(&result.body) && !result.body.is_empty() {
+                return Ok(result);
+            }
+        }
+    }
+
     Ok(FetchResult { body, status })
+}
+
+const HIDDEN_FETCH_LABEL: &str = "article-fetch";
+
+/// Detect Cloudflare / Volcengine WAF challenge HTML returned with HTTP 200.
+fn is_js_challenge_html(body: &str) -> bool {
+    let lower = body.to_ascii_lowercase();
+    let head = lower.get(..lower.len().min(8192)).unwrap_or(&lower);
+    let tail = lower
+        .get(lower.len().saturating_sub(4096)..)
+        .unwrap_or(&lower);
+    const MARKERS: &[&str] = &[
+        "__waf_verification_challenge",
+        "正在进行安全检测",
+        "cf-browser-verification",
+        "challenge-platform",
+        "turnstile",
+        "_cf_chl_opt",
+    ];
+    MARKERS
+        .iter()
+        .any(|marker| head.contains(marker) || tail.contains(marker))
+}
+
+/// Evaluate JavaScript in the hidden WebView and await its serialized result.
+async fn eval_hidden_window(window: &WebviewWindow, js: &str) -> Option<String> {
+    let slot = Arc::new(Mutex::new(None::<String>));
+    let writer = slot.clone();
+    window
+        .eval_with_callback(js, move |value| {
+            if let Ok(mut guard) = writer.lock() {
+                *guard = Some(value);
+            }
+        })
+        .ok()?;
+    for _ in 0..30 {
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        if let Some(value) = slot.lock().unwrap().take() {
+            return Some(value);
+        }
+    }
+    None
+}
+
+fn parse_eval_json(raw: &str) -> Option<serde_json::Value> {
+    let outer: serde_json::Value = serde_json::from_str(raw).ok()?;
+    if let Some(inner) = outer.as_str() {
+        serde_json::from_str(inner).ok().or(Some(outer))
+    } else {
+        Some(outer)
+    }
+}
+
+/// Load a JS-challenge URL in a hidden in-app WebView and return the rendered
+/// document HTML once the challenge clears. The window is always destroyed.
+async fn fetch_via_webview(
+    app: &AppHandle,
+    url: &str,
+    timeout_secs: u64,
+) -> Result<FetchResult, String> {
+    if cfg!(target_os = "android") || cfg!(target_os = "ios") {
+        return Err("hidden webview is desktop-only".into());
+    }
+    let parsed = reqwest::Url::parse(url).map_err(|e| format!("invalid URL: {e}"))?;
+    if let Some(previous) = app.get_webview_window(HIDDEN_FETCH_LABEL) {
+        let _ = previous.destroy();
+    }
+    let window = WebviewWindowBuilder::new(app, HIDDEN_FETCH_LABEL, WebviewUrl::External(parsed))
+        .visible(false)
+        .build()
+        .map_err(|e| format!("failed to create hidden webview: {e}"))?;
+
+    const PROBE_JS: &str = r#"(() => {
+      const title = document.title || "";
+      const root = document.documentElement;
+      const text = document.body ? document.body.innerText
+        : (root ? root.textContent || "" : "");
+      const captcha = /captcha|verifycenter/i.test(location.href)
+        || Boolean(document.querySelector('iframe[src*="captcha"], iframe[src*="verifycenter"]'));
+      return {
+        ready: document.readyState,
+        challenge: Boolean(document.getElementById("__waf_verification_challenge"))
+          || /just a moment|attention required|checking your browser|正在进行安全检测/i.test(title),
+        captcha: captcha,
+        len: text ? text.trim().length : 0,
+        title: title
+      };
+    })()"#;
+    const CAPTURE_JS: &str = r#"(() => {
+      const root = document.documentElement;
+      return root ? root.outerHTML.slice(0, 8000000) : "";
+    })()"#;
+
+    // First try silently: pure JS proof-of-work challenges clear in ~2s.
+    // If the site escalates to a slider/captcha, reveal the window so the user
+    // can finish verification and we automatically capture the resulting page.
+    let auto_deadline = tokio::time::Instant::now() + Duration::from_secs(12);
+    let manual_deadline = tokio::time::Instant::now()
+        + Duration::from_secs(timeout_secs.clamp(30, 120).min(100));
+    let mut revealed = false;
+    let mut captured: Option<String> = None;
+    loop {
+        if app.get_webview_window(HIDDEN_FETCH_LABEL).is_none() {
+            break;
+        }
+        let now = tokio::time::Instant::now();
+        if now > manual_deadline || (!revealed && now > auto_deadline) {
+            break;
+        }
+        if let Some(raw) = eval_hidden_window(&window, PROBE_JS).await {
+            if let Some(probe) = parse_eval_json(&raw) {
+                let ready = probe.get("ready").and_then(|v| v.as_str()).unwrap_or("");
+                let challenge = probe
+                    .get("challenge")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                let captcha = probe
+                    .get("captcha")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                let len = probe.get("len").and_then(|v| v.as_u64()).unwrap_or(0);
+                if ready == "complete" && !challenge && !captcha && len > 80 {
+                    if let Some(raw_html) = eval_hidden_window(&window, CAPTURE_JS).await {
+                        if let Some(html) = parse_eval_json(&raw_html)
+                            .and_then(|v| v.as_str().map(str::to_owned))
+                        {
+                            if !html.is_empty() && !is_js_challenge_html(&html) {
+                                captured = Some(html);
+                                break;
+                            }
+                        }
+                    }
+                }
+                if !revealed && (captcha || now > auto_deadline) {
+                    revealed = true;
+                    let _ = window.set_title("站点验证 · 完成后自动继续");
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(350)).await;
+    }
+    let _ = window.destroy();
+
+    match captured {
+        Some(body) if body.len() <= MAX_FETCH_BYTES => Ok(FetchResult { body, status: 200 }),
+        _ => Err("hidden webview could not clear the site challenge".into()),
+    }
 }
 
 #[tauri::command]

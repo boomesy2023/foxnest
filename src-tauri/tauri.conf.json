@@ -44,6 +44,11 @@
     "active": true,
     "createUpdaterArtifacts": true,
     "targets": "all",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
     "resources": ["../chrome-extension"],
     "icon": [
       "icons/32x32.png",

@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
-    <meta name="description" content="Foxnest，本地优先的 RSS / 播客阅读器。数据只保存在你的设备本地，覆盖 macOS、Windows 与 Android。" />
+    <meta name="description" content="Foxnest，本地优先的 RSS / 播客阅读器。完全免费、开源、无账号无服务器，数据只保存在你的设备本地，覆盖 macOS、Windows 与 Android。" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <title>Foxnest · 本地优先的 RSS / 播客阅读器</title>
+    <title>Foxnest · 本地优先、完全免费的 RSS / 播客阅读器</title>
     <style>
       :root {
         --bg: #f7f7f5;
@@ -32,9 +32,11 @@
       .wrap { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
       header { display: flex; align-items: center; gap: 16px; margin-bottom: 36px; }
       header img { height: 44px; width: auto; }
+      .lang { margin-left: auto; font-size: 13px; color: var(--accent); text-decoration: none; }
+      .lang:hover { text-decoration: underline; }
       .badge {
         display: inline-block;
-        margin-left: auto;
+        margin-left: 8px;
         padding: 4px 10px;
         border-radius: 999px;
         background: var(--accent-soft);
@@ -43,7 +45,16 @@
         font-weight: 600;
       }
       h1 { font-size: clamp(26px, 4vw, 36px); margin: 0 0 12px; letter-spacing: -0.02em; }
-      .lead { font-size: 16px; color: var(--muted); margin: 0 0 32px; max-width: 660px; }
+      .lead { font-size: 16px; color: var(--muted); margin: 0 0 28px; max-width: 680px; }
+      .promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 36px; }
+      .promise {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 18px;
+      }
+      .promise h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--accent); }
+      .promise p { margin: 0; font-size: 13px; color: var(--muted); }
       .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 36px; }
       .card {
         background: var(--surface);
@@ -73,26 +84,52 @@
       .btn-ghost { background: var(--accent-soft); color: var(--accent); }
       .section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
       .section h2 { margin: 0 0 12px; font-size: 15px; }
+      .section h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; }
       .features { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
       .features li { margin: 6px 0; }
       .notes { margin: 10px 0 0; font-size: 13px; color: var(--muted); white-space: pre-line; }
       .foot { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 28px; }
       .foot a { text-decoration: underline; text-underline-offset: 3px; }
       .privacy-note { font-size: 13px; color: var(--muted); margin: 0; }
+      details { margin-top: 12px; font-size: 13px; color: var(--muted); }
+      summary { cursor: pointer; color: var(--accent); }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        word-break: break-all;
+      }
+      .sha { display: block; margin-top: 8px; padding: 8px 10px; background: var(--bg); border-radius: 8px; }
     </style>
   </head>
   <body>
     <div class="wrap">
       <header>
         <img src="/logo.svg" alt="Foxnest" />
-        <span class="badge">本地优先 · 开源</span>
+        <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
+        <span class="badge">本地优先 · 完全免费 · 开源</span>
       </header>
 
       <h1>把订阅留在自己手里</h1>
       <p class="lead">
         Foxnest 是一个本地优先的 RSS / 播客阅读器，支持全文阅读、划词笔记、网页剪藏、翻译与 AI 摘要。
         没有账号，不设服务器，订阅、文章与阅读数据只保存在你的设备本地。
+        核心功能完全免费，无内购、无订阅、无广告，也不拿阅读数据做变现。
       </p>
+
+      <div class="promises">
+        <div class="promise">
+          <h2>本地优先</h2>
+          <p>数据只存在你的设备上，已缓存内容可离线阅读，随时导出 JSON / OPML 备份，不锁在云端。</p>
+        </div>
+        <div class="promise">
+          <h2>完全免费</h2>
+          <p>无账号、无内购、无广告、无遥测。Apache 2.0 开源，核心功能全部开放使用。</p>
+        </div>
+        <div class="promise">
+          <h2>放心安装</h2>
+          <p>权限克制、网络请求逐条公开，附首次安装提示与 APK 校验值，每一步都能自己核对。</p>
+        </div>
+      </div>
 
       <div class="cards">
         <section class="card">
@@ -102,7 +139,7 @@
         </section>
         <section class="card">
           <h2>macOS / Windows</h2>
-          <p>桌面客户端，支持应用内检查更新</p>
+          <p>桌面客户端，仅当前用户安装，支持应用内检查更新<br />Windows 提供安装包与免安装便携版</p>
           <a class="btn btn-ghost" href="{{RELEASES_URL}}">前往 GitHub Releases</a>
         </section>
         <section class="card">
@@ -111,6 +148,25 @@
           <a class="btn btn-ghost" href="{{PRIVACY_URL}}">阅读隐私说明</a>
         </section>
       </div>
+
+      <section class="section">
+        <h2>放心安装，每一步都可核验</h2>
+        <ul class="features">
+          <li><strong>开源可查</strong>：Apache 2.0 协议，代码与每次构建都在 GitHub 公开，不依赖任何第三方分发渠道。</li>
+          <li><strong>权限克制</strong>：Android 仅申请播客后台播放、通知与系统分享所需权限，不读通讯录、不取位置、不申请全盘存储。</li>
+          <li><strong>网络可查</strong>：<a href="{{PRIVACY_URL}}">隐私说明</a>逐条列出客户端会访问的全部地址；无遥测、无崩溃上报、无广告 SDK。</li>
+        </ul>
+        <h3>首次安装可能看到的系统提示</h3>
+        <ul class="features">
+          <li><strong>Windows</strong>：若弹出「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。这是个人开源项目未购买商业代码签名证书导致的提示，安装包为仅当前用户安装、不请求管理员权限。</li>
+          <li><strong>Android</strong>：从浏览器直接安装 APK 时，按提示允许「此来源」即可，安装完成后可随时在系统设置里关闭该权限；应用内更新会校验包签名。</li>
+        </ul>
+        <details>
+          <summary>核对 Android APK 的 SHA-256（可选）</summary>
+          <code class="sha">{{ANDROID_SHA256}}</code>
+          <p class="privacy-note">下载后可用 <code>sha256sum &lt;文件&gt;</code>（macOS / Linux）或 <code>certutil -hashfile &lt;文件&gt; SHA256</code>（Windows）核对。</p>
+        </details>
+      </section>
 
       <section class="section">
         <h2>主要特性</h2>

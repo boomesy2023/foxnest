@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { classifyFullTextError, detectAntiBotPage, sanitizeHtml } from "./fullTextService";
+import { describe, expect, it, vi } from "vitest";
+import type { Article } from "../../types";
+
+const WAF_CHALLENGE_HTML = `<html><head><script type="application/json" id="__waf_verification_challenge">{}</script></head>
+  <body><span>火山引擎</span><span>正在进行安全检测...</span></body></html>`;
+
+vi.mock("../../lib/db", () => ({
+  isTauri: () => true,
+  getDb: vi.fn(),
+  fetchUrl: vi.fn(async () => ({ status: 200, body: WAF_CHALLENGE_HTML })),
+}));
+
+import { classifyFullTextError, detectAntiBotPage, fetchFullText, sanitizeHtml } from "./fullTextService";
 
 describe("sanitizeHtml", () => {
   it("strips scripts, inline handlers and dangerous tags", () => {
@@ -46,6 +57,35 @@ describe("sanitizeHtml", () => {
     const out = sanitizeHtml(raw, "https://article.example.com/");
     expect(out.length).toBeLessThanOrEqual(300000);
   });
+
+  it("removes WeChat QR share panels while keeping article body", () => {
+    const raw = `<div><div>
+      <div><p><span>2026-12-25 16:23</span><span>分享至</span></p>
+        <div><p><img src="https://gateway.36kr.com/api/mis/sns/share/qrCodeUrl?partner_id=web" alt="36氪" />
+        打开微信“扫一扫”，打开网页后点击屏幕右上角分享按钮</p></div></div>
+      <div><pre>36氪获悉，近日，工业和信息化部监测发现存在安全漏洞。</pre></div>
+    </div></div>`;
+    const out = sanitizeHtml(raw, "https://36kr.com/newsflashes/4127375580191237");
+    expect(out).not.toContain("分享至");
+    expect(out).not.toContain("扫一扫");
+    expect(out).not.toContain("qrCodeUrl");
+    expect(out).toContain("36氪获悉，近日，工业和信息化部监测发现存在安全漏洞。");
+  });
+
+  it("cleans the real 36kr newsflash HTML captured from Readability", () => {
+    const raw = `<div id="readability-page-1" class="page"><div><div><div><p><span>2026-12-25 16:23</span><span>分享至</span></p><div><p><img src="https://gateway.36kr.com/api/mis/sns/share/qrCodeUrl?partner_id=web&amp;param.siteId=1&amp;param.platformId=2&amp;param.url=https://36kr.com/newsflashes/4127375580191237" alt="36氪" loading="lazy">打开微信“扫一扫”，打开网页后点击屏幕右上角分享按钮</p></div></div><div><pre>36氪获悉，近日，工业和信息化部网络安全威胁和漏洞信息共享平台（NVDB）监测发现，Apache Traffic Server存在5个超高危安全漏洞，危害严重。</pre></div></div></div></div>`;
+    const out = sanitizeHtml(raw, "https://36kr.com/newsflashes/4127375580191237?f=rss");
+    expect(out).not.toContain("分享至");
+    expect(out).not.toContain("扫一扫");
+    expect(out).not.toContain("qrCodeUrl");
+    expect(out).toContain("36氪获悉，近日，工业和信息化部网络安全威胁和漏洞信息共享平台（NVDB）监测发现");
+  });
+
+  it("does not strip ordinary paragraphs mentioning sharing", () => {
+    const raw = `<p>这篇文章讨论了如何分享至社交平台，以及二维码在营销中的作用。</p>`;
+    const out = sanitizeHtml(raw, "https://article.example.com/");
+    expect(out).toContain("这篇文章讨论了如何分享至社交平台");
+  });
 });
 
 describe("detectAntiBotPage", () => {
@@ -53,8 +93,36 @@ describe("detectAntiBotPage", () => {
     expect(detectAntiBotPage("<html><head><title>Just a moment...</title><script src='/cdn-cgi/challenge-platform/x.js'></script></head></html>")).toBe(true);
   });
 
+  it("recognizes Volcengine WAF challenge pages", () => {
+    expect(detectAntiBotPage(WAF_CHALLENGE_HTML)).toBe(true);
+  });
+
   it("does not flag ordinary articles", () => {
     expect(detectAntiBotPage("<html><head><title>一篇文章</title></head><body><p>正文</p></body></html>")).toBe(false);
+  });
+});
+
+describe("fetchFullText", () => {
+  const article = (contentHtml: string) => ({
+    id: "a1",
+    link: "https://36kr.com/p/123?f=rss",
+    content: "订阅源正文",
+    contentHtml,
+  }) as Article;
+
+  it("reports anti-bot when the source page is blocked and no RSS fallback exists", async () => {
+    const result = await fetchFullText(article(""));
+    expect(result.status).toBe("error");
+    expect(result.error?.code).toBe("anti-bot");
+    expect(result.error?.hint).toContain("查看原文");
+  });
+
+  it("falls back to RSS full content when the original page is blocked", async () => {
+    const html = `<div class="feed-full-content"><p>${"订阅源提供的完整正文内容。".repeat(12)}</p></div>`;
+    const result = await fetchFullText(article(html));
+    expect(result.status).toBe("ok");
+    expect(result.source).toBe("rss");
+    expect(result.text).toContain("订阅源提供的完整正文内容");
   });
 });
 

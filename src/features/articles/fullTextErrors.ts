@@ -21,12 +21,16 @@ export interface FullTextErrorInfo {
 const CHALLENGE_PATTERNS = [
   /<title>[^<]*(just a moment|attention required|checking your browser|access denied|verify you are human)/i,
   /(cf-browser-verification|challenge-platform|turnstile|_cf_chl_opt)/i,
+  // Volcengine WAF (e.g. 36kr) returns HTTP 200 with a JS verification challenge.
+  /__waf_verification_challenge/i,
+  /正在进行安全检测/i,
 ];
 
-/** Detect Cloudflare / anti-bot challenge HTML returned with HTTP 200. */
+/** Detect Cloudflare / Volcengine WAF challenge HTML returned with HTTP 200. */
 export function detectAntiBotPage(html: string): boolean {
   const head = html.slice(0, 8192);
-  return CHALLENGE_PATTERNS.some((pattern) => pattern.test(head));
+  const tail = html.slice(-4096);
+  return CHALLENGE_PATTERNS.some((pattern) => pattern.test(head) || pattern.test(tail));
 }
 
 /** Turn raw fetch errors and HTTP statuses into actionable Chinese guidance. */
@@ -35,7 +39,7 @@ export function classifyFullTextError(input: unknown, status?: number): FullText
     return input as FullTextErrorInfo;
   }
   const raw = input instanceof Error ? input.message : String(input ?? "");
-  const antiBotHint = "站点要求人机验证，自动抓取被拦截。可点「查看原文」在浏览器完成验证后重试。";
+  const antiBotHint = "站点要求人机验证，自动抓取被拦截。若弹出验证窗口，完成验证后会自动继续；也可点「查看原文」直接在浏览器阅读。";
 
   if (status === 403 || status === 429 || status === 503 || CHALLENGE_PATTERNS.some((p) => p.test(raw))) {
     return { code: "anti-bot", message: "站点拦截了自动抓取", hint: antiBotHint, retryable: true };
@@ -43,7 +47,7 @@ export function classifyFullTextError(input: unknown, status?: number): FullText
   if (/timed?\s*out|timeout/i.test(raw)) {
     return {
       code: "timeout",
-      message: "抓取超时（30 秒）",
+      message: "抓取超时（120 秒）",
       hint: "站点响应较慢，可稍后重试，或直接打开原文阅读。",
       retryable: true,
     };

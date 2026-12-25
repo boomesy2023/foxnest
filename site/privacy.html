@@ -52,13 +52,18 @@
       table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
       th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
       th { background: var(--bg); font-weight: 600; }
-      .back { display: inline-block; margin-bottom: 20px; font-size: 13px; }
+      .topline { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+      .back { display: inline-block; font-size: 13px; }
+      .lang { margin-left: auto; font-size: 13px; }
       code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
     </style>
   </head>
   <body>
     <main>
-      <a class="back" href="/">← 返回 Foxnest</a>
+      <div class="topline">
+        <a class="back" href="{{HOME_URL}}">← 返回 Foxnest</a>
+        <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
+      </div>
       <h1>隐私说明</h1>
       <p class="lead"><strong>Foxnest 是本地优先的阅读器，没有账号，不设服务器，不收集或上传你的订阅源、文章、阅读状态、剪藏与笔记。</strong></p>
       <p class="note">本说明对应 Foxnest 0.1.28 及后续版本，描述客户端的实际行为。仓库源码见 <a href="https://github.com/boomesy2023/foxnest">GitHub</a>。</p>

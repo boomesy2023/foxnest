@@ -74,6 +74,17 @@ fn make_id() -> String {
 }
 
 fn app_data_dir() -> Result<PathBuf, String> {
+    // Portable builds ship a `.portable` marker next to the executable and
+    // override Tauri's app directories to `<exe dir>/data`. Chrome launches the
+    // native messaging host without our environment, so detect the marker here
+    // to keep browser clippings in the same portable data folder.
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            if dir.join(".portable").is_file() {
+                return Ok(dir.join("data"));
+            }
+        }
+    }
     #[cfg(target_os = "macos")]
     {
         let home = std::env::var("HOME").map_err(|e| format!("HOME missing: {e}"))?;

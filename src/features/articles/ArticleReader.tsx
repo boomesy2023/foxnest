@@ -88,6 +88,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const [summaryError, setSummaryError] = useState("");
   const [fullTextOpen, setFullTextOpen] = useState(false);
   const [fullTextError, setFullTextError] = useState<FullTextErrorInfo | null>(null);
+  const [fullTextSource, setFullTextSource] = useState<"web" | "rss" | null>(null);
   const [immersive, setImmersive] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
@@ -366,6 +367,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       return;
     }
     setFullTextError(null);
+    setFullTextSource(null);
     setFullTextOpen(true);
     if (!isTauri()) {
       setFullTextError({
@@ -378,6 +380,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     }
     const result = await loadFullText(article.id, true);
     if (useAppStore.getState().selectedArticleId !== article.id) return;
+    if (result?.source) setFullTextSource(result.source);
     if (result && result.status !== "ok") {
       setFullTextError(result.error ?? {
         code: "unknown",
@@ -1098,7 +1101,9 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           <div className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4 md:px-7 md:py-5">
               <div className="min-w-0">
-                <p className="mb-1 text-[12px] font-medium text-[var(--accent)]">全文</p>
+                <p className="mb-1 text-[12px] font-medium text-[var(--accent)]">
+                  全文{fullTextSource === "rss" ? " · 来自订阅源" : ""}
+                </p>
                 <h2 className="line-clamp-2 text-[17px] font-semibold leading-snug md:text-xl">
                   {displayText(article.title)}
                 </h2>
@@ -1143,7 +1148,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             )}
             {loadingFull && (
               <p className="border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--muted)] md:px-7">
-                正在抓取原文正文，最多等待 30 秒…
+                正在抓取原文正文；若站点要求人机验证，会弹出验证窗口，完成后自动继续…
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-5 py-2 md:px-7">
