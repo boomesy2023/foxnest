@@ -34,14 +34,16 @@ jobs:
           ASSET="${{ inputs.asset }}"
           mkdir -p /tmp/signwork
           gh release download "$TAG" -p "$ASSET" -p latest.json -D /tmp/signwork
-          node node_modules/@tauri-apps/cli/tauri.js signer sign -k "$TAURI_SIGNING_PRIVATE_KEY" "/tmp/signwork/$ASSET" > /tmp/signwork/sig.txt
-          cp /tmp/signwork/sig.txt "/tmp/signwork/$ASSET.sig"
+          node node_modules/@tauri-apps/cli/tauri.js signer sign -k "$TAURI_SIGNING_PRIVATE_KEY" "/tmp/signwork/$ASSET"
+          test -s "/tmp/signwork/$ASSET.sig"
           gh release upload "$TAG" "/tmp/signwork/$ASSET.sig" --clobber
+          SIG="$(cat "/tmp/signwork/$ASSET.sig")"
+          export SIG
           node -e '
             const fs = require("fs");
             const dir = "/tmp/signwork";
             const d = JSON.parse(fs.readFileSync(dir + "/latest.json", "utf8"));
-            const sig = fs.readFileSync(dir + "/sig.txt", "utf8").trim();
+            const sig = process.env.SIG.trim();
             for (const k of ["windows-x86_64", "windows-x86_64-nsis", "windows-x86_64-msi"]) {
               if (d.platforms[k]) d.platforms[k].signature = sig;
             }
