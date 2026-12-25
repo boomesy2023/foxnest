@@ -1,10 +1,10 @@
 {
-  "version": "0.1.28",
-  "versionCode": 1028,
-  "notes": "提升网络请求与本地文件打开的安全性，修复若干已知问题。",
-  "pubDate": "2026-12-25T03:48:21.000Z",
-  "url": "https://foxnest.app.workbuddy.host/downloads/foxnest-0.1.28-android-arm64.apk?sharecode=J47IRRWZLB",
-  "size": 14475135,
-  "sha256": "26f4a137581118c77c427c0d00f3887dcabdc8b1869d594147bfa1e38b44f76f",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4wYnJbWznn7FnjMeEwg8aHF96Gve+KHGqG+XfzLzOqgqNBi1AQDhHQ4ganW7RrRkffnvGzzI7N2ldHESo+GzFA8=\ntrusted comment: timestamp:1798170455\tfile:foxnest-0.1.28-android-arm64.apk\tversion:0.1.28\nxVmAKBVNCVJQe+4mkXvjQ3y0ZwQJjr9W4u+3W9RqDJcCPOhESPCZ/FwD2zlGGxSJzaIHBABSY+HmyuSqdfpWAw=="
+  "version": "0.1.29",
+  "versionCode": 1029,
+  "notes": "提升应用更新服务的稳定性，修复若干已知问题。",
+  "pubDate": "2026-12-25T06:23:12.000Z",
+  "url": "https://foxnest.app.workbuddy.host/downloads/foxnest-0.1.29-android-arm64.apk?sharecode=J47IRRWZLB",
+  "size": 14458751,
+  "sha256": "ac64a08a41f52eb775164b878a260a59bd3fce52c9f9c7fde829a14984b46a52",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko41m1F7x18sho/S43WBzeGAAkN4kW60ARKZhDfuPj14eTkW3bjCfxDnC+9B4Jx97ySlOsF/I/WPjQMZfTbSRfFQw=\ntrusted comment: timestamp:1798179749\tfile:foxnest-0.1.29-android-arm64.apk\tversion:0.1.29\nStBzOiUUBdMdaCJDa6BeE6HcRwSWxlql0sCtfaDp+1cdWBqZEqzdjaG45lIIkXorSBDTIRBDAJ2Eov/uwe8TDA=="
 }
