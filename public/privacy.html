@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Foxnest 隐私说明：本地优先，不收集或上传订阅源、文章、阅读状态与剪藏。" />
+    <title>隐私说明 · Foxnest</title>
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #faf7f2;
+        --fg: #2b2622;
+        --muted: #6b625b;
+        --card: #ffffff;
+        --border: #e6ded5;
+        --accent: #b4532a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #191614;
+          --fg: #efe9e2;
+          --muted: #a89e96;
+          --card: #221e1b;
+          --border: #3a332e;
+          --accent: #e08a5d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 16px 64px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px 32px 36px;
+      }
+      h1 { margin: 0 0 6px; font-size: 24px; }
+      h2 { margin: 32px 0 10px; font-size: 17px; }
+      .lead { color: var(--muted); margin: 0 0 16px; }
+      .note { color: var(--muted); font-size: 13px; }
+      a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+      ul, ol { padding-left: 22px; }
+      li { margin: 6px 0; }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+      th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+      th { background: var(--bg); font-weight: 600; }
+      .back { display: inline-block; margin-bottom: 20px; font-size: 13px; }
+      code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← 返回 Foxnest</a>
+      <h1>隐私说明</h1>
+      <p class="lead"><strong>Foxnest 是本地优先的阅读器，没有账号，不设服务器，不收集或上传你的订阅源、文章、阅读状态、剪藏与笔记。</strong></p>
+      <p class="note">本说明对应 Foxnest 0.1.28 及后续版本，描述客户端的实际行为。仓库源码见 <a href="https://github.com/boomesy2023/foxnest">GitHub</a>。</p>
+
+      <h2>1. 保存在本地的数据</h2>
+      <p>以下内容只保存在你的设备本地（桌面端与 Android 为应用私有目录下的 SQLite 数据库及附件文件；浏览器版为浏览器 IndexedDB），不经过任何 Foxnest 服务器：</p>
+      <ul>
+        <li>订阅源列表、分组与自定义参数（含 Miniflux / FreshRSS 的访问令牌）</li>
+        <li>文章列表、摘要、已缓存的全文与译文、阅读进度、已读 / 收藏状态</li>
+        <li>文本剪藏、网页快照、图片 / PDF / 视频附件、划词摘录</li>
+        <li>播客收听进度，以及应用设置、主题、翻译与 AI 引擎配置</li>
+      </ul>
+      <p>凭据（订阅源令牌、翻译服务 API Key）在桌面端存于操作系统钥匙串，在 Android 端存于应用私有目录内的凭据文件，均不写入 SQLite。</p>
+
+      <h2>2. 客户端会发起的网络请求</h2>
+      <p>Foxnest 没有后端，但以下功能需要直接访问外部地址（均为用户主动触发或用户配置的来源）：</p>
+      <table>
+        <thead><tr><th>功能</th><th>请求目标</th><th>发送内容</th></tr></thead>
+        <tbody>
+          <tr><td>刷新订阅源</td><td>你添加的 RSS/Atom、Miniflux、FreshRSS 地址</td><td>订阅请求与相应鉴权头</td></tr>
+          <tr><td>查看全文 / 保存图片</td><td>文章原始链接、图片 URL</td><td>普通 GET 请求</td></tr>
+          <tr><td>添加剪藏抓取链接信息</td><td>你填写的链接</td><td>普通 GET 请求</td></tr>
+          <tr><td>划词翻译 / AI 摘要</td><td>你在设置中填写的引擎地址（在线接口或本机模型）</td><td>选中文本或文章内容、模型参数、API Key（仅发往你配置的服务）</td></tr>
+          <tr><td>推荐订阅源清单</td><td>WorkBuddy 分发节点、GitHub Contents API、jsDelivr CDN</td><td>公开清单的 GET 请求，不含个人信息</td></tr>
+          <tr><td>检查应用更新</td><td>桌面端 GitHub Release 的 <code>latest.json</code>；Android 端站点更新清单与 APK</td><td>版本检查请求，不含阅读数据</td></tr>
+          <tr><td>提交反馈</td><td>GitHub 新建 Issue 页面</td><td>应用版本、平台信息与用户主动填写的内容</td></tr>
+        </tbody>
+      </table>
+      <p>无遥测、无崩溃上报、无行为分析、无广告 SDK、无账号登录。</p>
+
+      <h2>3. 反馈</h2>
+      <p>设置页「提交反馈」会在系统浏览器打开 GitHub 的新建 Issue 页面，并自动填入当前版本号与平台信息（<code>User-Agent</code>）。<strong>提交动作由你本人完成</strong>，Foxnest 不会自动发送 Issue；不会附带订阅源、文章、剪藏或笔记内容。请勿在反馈正文中粘贴敏感信息。</p>
+
+      <h2>4. 外部链接与第三方服务</h2>
+      <ul>
+        <li>文章中的链接在系统浏览器打开，不在应用内嵌 WebView 中加载。</li>
+        <li>翻译与 AI 摘要由你自行选择服务并填写地址与密钥；相关文本会按你的配置直连该服务，请自行阅读对应服务商的隐私条款。</li>
+        <li>全文抓取与图片保存会直连目标站点，目标站点可能记录你的 IP 与请求。</li>
+      </ul>
+
+      <h2>5. 数据导出与删除</h2>
+      <ul>
+        <li>数据主控台支持导出完整 JSON 备份、Markdown 阅读归档、笔记导出与 OPML 订阅源列表；导入备份会先预览条目数再由你确认。</li>
+        <li>删除订阅源时会二次确认，并一并删除该源的文章与关联内容；数据主控台提供存储清理功能。</li>
+        <li>卸载应用即删除本地数据；浏览器版清除站点数据即可移除 IndexedDB 内容。</li>
+      </ul>
+
+      <h2>6. 源码与协议</h2>
+      <p>Foxnest 开源版本采用 <a href="https://github.com/boomesy2023/foxnest/blob/main/LICENSE">Apache License 2.0</a>，客户端代码与隐私行为均可核验。对隐私有疑问或发现问题，请通过 <a href="https://github.com/boomesy2023/foxnest/issues">GitHub Issues</a> 反馈。</p>
+    </main>
+  </body>
+</html>

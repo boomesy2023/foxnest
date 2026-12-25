@@ -9,6 +9,7 @@ import { usePlayerStore } from "../podcast/playerStore";
 import { episodeFromArticle } from "../podcast/types";
 import { filterScrollKey, getListScroll, setListScroll } from "./listScrollMemory";
 import { isReadingInProgress } from "./readingProgress";
+import { RecommendedFeedsPanel } from "../feeds/RecommendedFeedsPanel";
 
 function timeLabel(timestamp: number): string {
   const diff = Date.now() - timestamp;
@@ -414,9 +415,18 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         {rows.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[var(--muted)]">
-            {emptyText ?? "暂无文章，可在「订阅源」中逐个刷新"}
-          </p>
+          !emptyText && feeds.length === 0 ? (
+            <div className="mx-auto max-w-[560px] px-4 py-6">
+              <p className="mb-4 text-center text-sm text-[var(--muted)]">
+                还没有订阅源，先挑几个推荐源开始阅读吧
+              </p>
+              <RecommendedFeedsPanel compact />
+            </div>
+          ) : (
+            <p className="px-4 py-10 text-center text-[var(--muted)]">
+              {emptyText ?? "暂无文章，可在「订阅源」中逐个刷新"}
+            </p>
+          )
         ) : (
           rows.map((row) =>
             "article" in row ? (

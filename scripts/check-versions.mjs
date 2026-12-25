@@ -24,6 +24,9 @@ const patch = pkg.split(".")[2];
 if (!Number.isInteger(manifest.versionCode) || !String(manifest.versionCode).endsWith(String(patch))) {
   errors.push(`versionCode ${manifest.versionCode} does not match patch ${patch}`);
 }
+if (typeof manifest.notes !== "string" || !manifest.notes.trim()) {
+  errors.push("android-arm64.json notes is empty (release notes required)");
+}
 
 if (errors.length > 0) {
   console.error("version check failed:");

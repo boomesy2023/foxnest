@@ -12,6 +12,7 @@ import {
   installNativeClipHost,
   isTauri,
   nativeClipHostStatus,
+  openExternalUrl,
   type NativeHostInstallResult,
 } from "../../lib/db";
 import {
@@ -25,7 +26,8 @@ import {
   type UpdateInfo,
   type UpdatePlatformInfo,
 } from "../../lib/updater";
-import { openFeedbackIssue } from "./feedback";
+import { detectFeedbackPlatform, openFeedbackIssue } from "./feedback";
+import { version as appVersion } from "../../../package.json";
 import { AccountSettingsEntry } from "../account/accountSlot";
 import { isDesktopShortcutsEnabled } from "../reader/useReadingShortcuts";
 
@@ -625,6 +627,39 @@ export function SettingsPanel() {
           <p className="mt-2 break-all text-[11px] leading-relaxed text-[var(--muted)]">
             如未自动打开，可访问 github.com/boomesy2023/foxnest/issues 手动提交。
           </p>
+        </section>
+
+        <section className="mt-7 pb-6">
+          <h2 className="text-sm font-medium">关于</h2>
+          <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs leading-relaxed text-[var(--muted)]">
+            <p className="font-medium text-[var(--text)]">
+              Foxnest v{appVersion} · {detectFeedbackPlatform(navigator.userAgent)}
+            </p>
+            <p className="mt-1">本地优先的 RSS / 播客阅读器，数据只保存在这台设备上。</p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-[var(--text)]"
+                onClick={() => void openExternalUrl("https://github.com/boomesy2023/foxnest/blob/main/PRIVACY.md")}
+              >
+                隐私说明
+              </button>
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-[var(--text)]"
+                onClick={() => void openExternalUrl("https://github.com/boomesy2023/foxnest/blob/main/LICENSE")}
+              >
+                Apache 2.0 协议
+              </button>
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-[var(--text)]"
+                onClick={() => void openExternalUrl("https://github.com/boomesy2023/foxnest")}
+              >
+                项目主页
+              </button>
+            </div>
+          </div>
         </section>
       </div>
     </div>
