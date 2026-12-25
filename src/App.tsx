@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, ListFilter, Database, BookOpen } from "lucide-react";
+import { Rss, Settings as SettingsIcon, Star, ChevronDown, ChevronRight, Folder, Inbox, ListFilter, Database, BookOpen, X } from "lucide-react";
 import { useAppStore } from "./store/useAppStore";
 import { leaveArticle, useArticleHistory } from "./features/articles/readerHistory";
 import { isReadingInProgress } from "./features/articles/readingProgress";
@@ -13,6 +13,7 @@ import { subscribeShare, type ClippingDraft } from "./features/clippings/shareCa
 import { isTauri } from "./lib/db";
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
+import { isErrorToast, toastDurationMs } from "./lib/toast";
 
 // Non-default pages and on-demand overlays are split into separate chunks so
 // the reader shell stays small on first paint.
@@ -107,7 +108,7 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(clearToast, 4000);
+    const timer = window.setTimeout(clearToast, toastDurationMs(toast));
     return () => window.clearTimeout(timer);
   }, [toast, clearToast]);
 
@@ -374,14 +375,17 @@ export default function App() {
       )}
 
       {toast && (
-        <div className={cn(
-          "fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 rounded-md bg-[var(--text)] px-4 py-2 text-xs text-[var(--surface)] shadow-lg",
-          toastAction && toastAction.toast === toast ? "pointer-events-auto" : "pointer-events-none",
-          hasPlayer
-            ? "bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-20"
-            : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5",
-        )}>
-          <span>{toast}</span>
+        <div
+          className={cn(
+            "fixed left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-md bg-[var(--text)] px-4 py-2 text-xs text-[var(--surface)] shadow-lg",
+            hasPlayer
+              ? "bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-20"
+              : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5",
+          )}
+          role={isErrorToast(toast) ? "alert" : "status"}
+          aria-live={isErrorToast(toast) ? "assertive" : "polite"}
+        >
+          <span className="min-w-0 break-words">{toast}</span>
           {toastAction && toastAction.toast === toast && (
             <button
               className="shrink-0 font-medium underline underline-offset-2 hover:opacity-80"
@@ -390,6 +394,14 @@ export default function App() {
               {toastAction.label}
             </button>
           )}
+          <button
+            type="button"
+            className="shrink-0 opacity-70 hover:opacity-100"
+            aria-label="关闭提示"
+            onClick={clearToast}
+          >
+            <X size={13} />
+          </button>
         </div>
       )}
     </div>

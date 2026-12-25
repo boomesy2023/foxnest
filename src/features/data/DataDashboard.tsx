@@ -20,7 +20,7 @@ import { cn } from "../../lib/cn";
 import { loadDashboardStats, loadReviewArticles, type DashboardStats } from "./dashboardRepo";
 import { buildReadingReview, type FeedRank, type YearSummary } from "./readingReview";
 import { exportLibraryMarkdown } from "./libraryExport";
-import { exportBackupJson, saveBackupFile, pickBackupFile } from "../settings/backup";
+import { exportBackupJson, saveBackupFile, pickBackupFile, parseBackup, type BackupPayload } from "../settings/backup";
 import { saveOpmlFile } from "../feeds/opmlFile";
 import { exportNotes } from "../notes/noteExport";
 import { countCleanableArticles } from "../articles/retentionRepo";
@@ -144,6 +144,11 @@ export function DataDashboard() {
   const [cleanable, setCleanable] = useState<number | null>(null);
   const [confirmCleanup, setConfirmCleanup] = useState(false);
   const [cleaning, setCleaning] = useState(false);
+  const [backupPreview, setBackupPreview] = useState<{
+    name: string;
+    text: string;
+    payload: BackupPayload;
+  } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -214,10 +219,23 @@ export function DataDashboard() {
   const handleImport = async () => {
     const file = await pickBackupFile();
     if (!file) return;
+    try {
+      const payload = parseBackup(file.text);
+      setBackupPreview({ name: file.name, text: file.text, payload });
+    } catch (err) {
+      showToast(`备份文件无效：${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const confirmImport = async () => {
+    if (!backupPreview) return;
     setBusy(true);
     try {
-      await importBackup(file.text);
+      await importBackup(backupPreview.text);
+      setBackupPreview(null);
       await load();
+    } catch (err) {
+      showToast(`导入失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }
@@ -319,6 +337,25 @@ export function DataDashboard() {
                   导入备份
                 </Button>
               </div>
+              {backupPreview && (
+                <div className="mt-3 rounded-md border border-[var(--accent)]/40 bg-[var(--accent-soft)]/40 p-3" role="alert">
+                  <p className="text-xs font-medium">确认导入「{backupPreview.name}」？</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">
+                    将导入 {backupPreview.payload.feeds.length} 个订阅源、
+                    {backupPreview.payload.articles.length} 篇文章、
+                    {backupPreview.payload.notes.length} 条笔记、
+                    {backupPreview.payload.clippings.length} 条剪藏；同 ID 记录会被覆盖，其他现有数据保留。
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" disabled={busy} onClick={() => void confirmImport()}>
+                      确认导入
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => setBackupPreview(null)}>
+                      取消
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">

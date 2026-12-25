@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { isTauri } from "../../lib/db";
 
 export interface ReadingShortcutContext {
   enabled: boolean;
@@ -42,6 +43,15 @@ export function resolveReadingShortcut(
   if (key === "k") return "prev";
   if (key === "u") return "back";
   return null;
+}
+
+/** True only on desktop Tauri shells; Android WebView and browsers are excluded. */
+export function isDesktopShortcutsEnabled(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    isTauri() &&
+    !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  );
 }
 
 /** Desktop-only reading efficiency keys: j/k switch articles, u returns to list. */

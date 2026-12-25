@@ -27,6 +27,7 @@ import {
 } from "../../lib/updater";
 import { openFeedbackIssue } from "./feedback";
 import { AccountSettingsEntry } from "../account/accountSlot";
+import { isDesktopShortcutsEnabled } from "../reader/useReadingShortcuts";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -47,6 +48,7 @@ const TRANSLATION_ENGINES: Array<{ value: TranslationEngine; label: string; hint
 ];
 
 export function SettingsPanel() {
+  const desktopShortcuts = isDesktopShortcutsEnabled();
   const settings = useAppStore((s) => s.settings);
   const setPage = useAppStore((s) => s.setPage);
   const setTheme = useAppStore((s) => s.setTheme);
@@ -582,6 +584,32 @@ export function SettingsPanel() {
             ))}
           </div>
         </section>
+
+        {desktopShortcuts && (
+          <section className="mt-7">
+            <h2 className="text-sm font-medium">键盘快捷键</h2>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+              阅读文章时可使用以下快捷键；在输入框、弹窗与沉浸阅读中自动禁用。
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                ["J", "下一篇"],
+                ["K", "上一篇"],
+                ["U", "返回列表"],
+              ].map(([key, label]) => (
+                <span
+                  key={key}
+                  className="flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--muted)]"
+                >
+                  <kbd className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--accent)]">
+                    {key}
+                  </kbd>
+                  {label}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="mt-7 pb-6">
           <h2 className="text-sm font-medium">反馈与建议</h2>

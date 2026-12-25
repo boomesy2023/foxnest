@@ -17,7 +17,7 @@ import {
   ImmersiveEntryButton,
   ImmersivePanel,
 } from "../reader/immersiveSlot";
-import { useDesktopReadingShortcuts } from "../reader/useReadingShortcuts";
+import { isDesktopShortcutsEnabled, useDesktopReadingShortcuts } from "../reader/useReadingShortcuts";
 import {
   SUMMARY_STYLES,
   summarizeArticle,
@@ -140,7 +140,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     onNext: nextArticleId ? navigateNext : undefined,
   });
 
-  const desktopShortcuts = isTauri() && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const desktopShortcuts = isDesktopShortcutsEnabled();
   useDesktopReadingShortcuts({
     enabled: desktopShortcuts,
     modalOpen:
@@ -1067,6 +1067,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               size="sm"
               variant="ghost"
               disabled={!previousArticle}
+              title={desktopShortcuts ? "上一篇（K）" : "上一篇"}
               onClick={() => previousArticle && openArticle(previousArticle.id)}
             >
               <ChevronLeft size={14} /> 上一篇
@@ -1075,6 +1076,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               size="sm"
               variant="ghost"
               disabled={!nextArticle}
+              title={desktopShortcuts ? "下一篇（J）" : "下一篇"}
               onClick={() => nextArticle && openArticle(nextArticle.id)}
             >
               下一篇 <ChevronRight size={14} />
