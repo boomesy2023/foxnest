@@ -2,7 +2,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { VitePWA } from "vite-plugin-pwa";
 import { copyFileSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error type error without @types/node package
@@ -41,66 +40,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
-      registerType: "autoUpdate",
-      includeAssets: [
-        "icons/*.png",
-        "dictionary/en-zh.json",
-        "dictionary/ECDICT-LICENSE.txt",
-      ],
-      manifest: {
-        name: "Foxnest",
-        short_name: "Foxnest",
-        description: "本地优先的 RSS / 播客阅读器，支持全文阅读、划词笔记、网页剪藏与离线翻译。",
-        lang: "zh-CN",
-        start_url: "/",
-        scope: "/",
-        display: "standalone",
-        orientation: "any",
-        background_color: "#f7f7f5",
-        theme_color: "#b4532a",
-        icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-        ],
-      },
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,json,png,svg,wasm,txt}"],
-        // These must always be fetched fresh; precaching them would serve
-        // stale version info / recommended feeds until the worker updates.
-        globIgnores: ["updates/android-arm64.json", "recommendedFeeds.json"],
-        // Without a denylist the SPA navigation fallback answers download link
-        // clicks with index.html, corrupting browser APK downloads.
-        navigateFallbackDenylist: [/^\/downloads\//, /^\/updates\//],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: ({ request }) => request.destination === "image",
-            handler: "CacheFirst",
-            options: {
-              cacheName: "foxnest-images",
-              expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
-      },
-      devOptions: { enabled: false },
-    }),
-    // Publish the community-maintained source list at the deployed site root
-    // so already-installed apps can refresh it without a new release.
-    {
-      name: "copy-recommended-feeds",
-      closeBundle() {
-        copyFileSync(
-          fileURLToPath(new URL("./src/data/recommendedFeeds.json", import.meta.url)),
-          fileURLToPath(new URL("./dist/recommendedFeeds.json", import.meta.url)),
-        );
-      },
-    },
-    // Tauri bundles the whole frontendDist. The APK is only useful on the
-    // deployed PWA/site, so strip it from app builds to avoid a 32MB penalty.
+    // Tauri bundles the whole frontendDist. The APK is only served by the
+    // static distribution site (build:site), so strip it from app builds.
     ...(mode === "app"
       ? [
           {

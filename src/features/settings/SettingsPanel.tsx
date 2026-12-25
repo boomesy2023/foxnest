@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Copy, Database, Download, Globe, MessageCircle, RefreshCw, Smartphone } from "lucide-react";
+import { ArrowRight, Copy, Database, Download, Globe, MessageCircle, RefreshCw } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import type { TranslationEngine } from "../../types";
 import { TARGET_LANGUAGES } from "../translation/languageDetect";
@@ -30,11 +30,6 @@ import { detectFeedbackPlatform, openFeedbackIssue } from "./feedback";
 import { version as appVersion } from "../../../package.json";
 import { AccountSettingsEntry } from "../account/accountSlot";
 import { isDesktopShortcutsEnabled } from "../reader/useReadingShortcuts";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
 
 const AUTO_REFRESH_OPTIONS = [
   { value: 0, label: "关闭" },
@@ -70,7 +65,6 @@ export function SettingsPanel() {
   const apiKeyLoaded = useRef(false);
   const [savingTranslation, setSavingTranslation] = useState(false);
   const [translationError, setTranslationError] = useState("");
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [updatePlatform, setUpdatePlatform] = useState<UpdatePlatformInfo | null>(null);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -82,32 +76,10 @@ export function SettingsPanel() {
   const browserMode = !isTauri();
   const mobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const desktopApp = !browserMode && !mobileDevice;
-  const [apkRelease, setApkRelease] = useState<{ version: string; url: string; size: number } | null>(null);
   const [nativeHostInstalled, setNativeHostInstalled] = useState(false);
   const [nativeHostBusy, setNativeHostBusy] = useState(false);
   const [nativeHostResult, setNativeHostResult] = useState<NativeHostInstallResult | null>(null);
   const [nativeHostError, setNativeHostError] = useState("");
-
-  useEffect(() => {
-    if (!browserMode) return;
-    let cancelled = false;
-    void fetch("/updates/android-arm64.json", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ version?: string; url?: string; size?: number }>) : null))
-      .then((data) => {
-        if (!cancelled && data?.version && data.url) {
-          // Download from this same origin: the APK ships in /downloads of the
-          // published site and is served with the session cookie. The manifest
-          // still carries the absolute CDN URL for the Android in-app updater.
-          const fileName = data.url.split("/").pop() || "";
-          const downloadUrl = fileName ? `/downloads/${fileName}` : data.url;
-          setApkRelease({ version: data.version, url: downloadUrl, size: data.size ?? 0 });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [browserMode]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -120,15 +92,6 @@ export function SettingsPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  useEffect(() => {
-    const handleInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
   }, []);
 
   useEffect(() => {
@@ -284,63 +247,6 @@ export function SettingsPanel() {
           </span>
           <ArrowRight size={16} className="shrink-0 text-[var(--muted)]" />
         </button>
-
-        {browserMode && (
-          <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 text-[var(--accent)]"><Smartphone size={18} /></span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-medium">安装到主屏幕</h2>
-                {installPrompt ? (
-                  <>
-                    <p className="mt-1 text-xs text-[var(--muted)]">安装后可像普通应用一样打开，并支持离线阅读。</p>
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      className="mt-3"
-                      onClick={() => {
-                        void installPrompt.prompt();
-                        void installPrompt.userChoice.finally(() => setInstallPrompt(null));
-                      }}
-                    >
-                      安装 Foxnest
-                    </Button>
-                  </>
-                ) : (
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-                    iPhone / iPad：用 Safari 打开后，点“分享”并选择“添加到主屏幕”。Android：在浏览器菜单中选择“安装应用”或“添加到主屏幕”。
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {!isTauri() && (
-          <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 text-[var(--accent)]"><Smartphone size={18} /></span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-medium">Android 客户端</h2>
-                <p className="mt-1 text-xs text-[var(--muted)]">直接下载安装包，无需通过电脑连接手机。</p>
-                {apkRelease ? (
-                  <a
-                    href={apkRelease.url}
-                    download={apkRelease.url.split("/").pop()}
-                    className="mt-3 inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
-                  >
-                    下载 Android APK v{apkRelease.version}（arm64，{(apkRelease.size / 1048576).toFixed(1)} MB）
-                  </a>
-                ) : (
-                  <p className="mt-3 text-xs text-[var(--muted)]">正在获取最新版本信息…</p>
-                )}
-                <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
-                  仅支持 Android 8.0+、arm64。首次安装时需在系统设置中允许浏览器或文件管理器“安装未知应用”。
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
 
         {desktopApp && (
           <section className="mb-7 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
