@@ -1,6 +1,6 @@
 # Foxnest
 
-本地优先的 RSS / 播客阅读器，支持播客收听、全文阅读、划词笔记、网页剪藏、翻译与 AI 摘要。可运行在 macOS、Windows、Android 和浏览器上，数据只保存在本地。
+本地优先的 RSS / 播客阅读器，支持播客收听、全文阅读、划词笔记、网页剪藏、翻译与 AI 摘要。可运行在 macOS、Windows 和 Android 上，数据只保存在本地。
 
 ## 界面预览
 
@@ -90,17 +90,15 @@
 
 - 桌面端（macOS / Windows）可在设置中检查并应用更新
 - Android 端在设置中检查新版本，显示下载进度并直接完成安装
-- 浏览器版在设置页提供最新 APK 下载
 
 ### 本地优先与数据管理
 
 - 文章、剪藏、收藏和播放进度保存在本地，已缓存内容可离线阅读
 - 数据主控台提供阅读统计与年度回顾、完整备份（JSON）与恢复预览、阅读归档（Markdown）、笔记导出、OPML 导出与存储清理
-- 浏览器版可安装到主屏幕，像普通应用一样打开
 
 ## 安装
 
-各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，桌面端与 Android 端也可在应用内检查更新。iOS 暂不支持，后续计划以原生方式实现。
+各平台安装包见 [GitHub Releases](https://github.com/boomesy2023/foxnest/releases)，桌面端与 Android 端也可在应用内检查更新。iOS 暂不支持，后续计划以原生方式实现；浏览器版不再提供，[项目站点](https://foxnest-reader.app.workbuddy.host/?sharecode=J47IRRWZLB)仅用于下载客户端与查看隐私说明。
 
 ## 维护推荐订阅源
 

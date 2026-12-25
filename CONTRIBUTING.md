@@ -16,9 +16,12 @@ pnpm install
 pnpm dev              # 前端开发服务
 pnpm test:run         # 单元测试
 pnpm exec tsc --noEmit
-pnpm build            # 免费版构建（含 open-core 门禁所需的 dist）
+pnpm build            # 免费版应用构建（含 open-core 门禁所需的 dist）
+pnpm build:site       # 生成静态分发站点 dist（下载页、隐私页、更新清单与 APK）
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
+
+站点仅提供客户端下载、隐私说明与更新清单，不再提供 Web 版应用。部署站点前必须运行 `pnpm build:site`（它会清空 `dist` 并依据 `public/updates/android-arm64.json` 生成静态下载页），不要直接部署 `pnpm build` 的应用产物。
 
 ## 提交前检查
 

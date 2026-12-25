@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#b4532a" />
+    <meta name="description" content="Foxnest，本地优先的 RSS / 播客阅读器。数据只保存在你的设备本地，覆盖 macOS、Windows 与 Android。" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Foxnest · 本地优先的 RSS / 播客阅读器</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1b;
+        --muted: #6b6a65;
+        --border: #e6e4de;
+        --accent: #b4532a;
+        --accent-soft: #f6ebe4;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: inherit; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 48px 20px 64px; }
+      header { display: flex; align-items: center; gap: 16px; margin-bottom: 36px; }
+      header img { height: 44px; width: auto; }
+      .badge {
+        display: inline-block;
+        margin-left: auto;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      h1 { font-size: clamp(26px, 4vw, 36px); margin: 0 0 12px; letter-spacing: -0.02em; }
+      .lead { font-size: 16px; color: var(--muted); margin: 0 0 32px; max-width: 660px; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 36px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+      .card p { margin: 0; font-size: 13px; color: var(--muted); }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: auto;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: opacity 0.15s;
+      }
+      .btn:hover { opacity: 0.88; }
+      .btn-primary { background: var(--accent); color: #fff; }
+      .btn-ghost { background: var(--accent-soft); color: var(--accent); }
+      .section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
+      .section h2 { margin: 0 0 12px; font-size: 15px; }
+      .features { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+      .features li { margin: 6px 0; }
+      .notes { margin: 10px 0 0; font-size: 13px; color: var(--muted); white-space: pre-line; }
+      .foot { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 28px; }
+      .foot a { text-decoration: underline; text-underline-offset: 3px; }
+      .privacy-note { font-size: 13px; color: var(--muted); margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <img src="/logo.svg" alt="Foxnest" />
+        <span class="badge">本地优先 · 开源</span>
+      </header>
+
+      <h1>把订阅留在自己手里</h1>
+      <p class="lead">
+        Foxnest 是一个本地优先的 RSS / 播客阅读器，支持全文阅读、划词笔记、网页剪藏、翻译与 AI 摘要。
+        没有账号，不设服务器，订阅、文章与阅读数据只保存在你的设备本地。
+      </p>
+
+      <div class="cards">
+        <section class="card">
+          <h2>Android</h2>
+          <p>arm64 · v{{ANDROID_VERSION}} · {{ANDROID_SIZE_MB}} MB<br />支持应用内检查更新</p>
+          <a class="btn btn-primary" href="{{ANDROID_URL}}" download>下载 Android APK</a>
+        </section>
+        <section class="card">
+          <h2>macOS / Windows</h2>
+          <p>桌面客户端，支持应用内检查更新</p>
+          <a class="btn btn-ghost" href="{{RELEASES_URL}}">前往 GitHub Releases</a>
+        </section>
+        <section class="card">
+          <h2>隐私说明</h2>
+          <p>如实列出本地存储与客户端发起的全部网络请求</p>
+          <a class="btn btn-ghost" href="{{PRIVACY_URL}}">阅读隐私说明</a>
+        </section>
+      </div>
+
+      <section class="section">
+        <h2>主要特性</h2>
+        <ul class="features">
+          <li>全文抓取与原文对照，全文失败时给出原因与重试入口</li>
+          <li>划词笔记、网页剪藏、图片放大预览与保存、分享卡片</li>
+          <li>播客收听与进度记忆、阅读位置与「继续阅读」</li>
+          <li>数据主控台：阅读统计、年度回顾、备份恢复预览与 Markdown 归档</li>
+          <li>桌面端支持 <code>J / K / U</code> 阅读快捷键</li>
+        </ul>
+        <p class="notes">最新版本：v{{ANDROID_VERSION}} — {{RELEASE_NOTES}}</p>
+      </section>
+
+      <footer class="foot">
+        <span>支持平台：macOS · Windows · Android（iOS 暂不支持，计划以原生方式实现）</span>
+        <a href="{{PRIVACY_URL}}">隐私说明</a>
+        <a href="{{RELEASES_URL}}">GitHub 仓库与更新日志</a>
+        <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>
+      </footer>
+    </div>
+  </body>
+</html>
