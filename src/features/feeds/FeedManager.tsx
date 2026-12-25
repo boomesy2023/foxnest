@@ -52,6 +52,7 @@ export function FeedManager() {
   const [presetAdding, setPresetAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState("");
   const [activeCategory, setActiveCategory] = useState<FeedCategory>(FEED_CATEGORIES[0]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const existingFolders = Array.from(
     new Set(feeds.map((f) => f.folder).filter((v): v is string => Boolean(v))),
@@ -284,43 +285,76 @@ export function FeedManager() {
                       <span className="truncate">刷新失败：{feed.lastError}</span>
                     </p>
                   )}
+                  {confirmDeleteId === feed.id && (
+                    <p className="mt-1 flex items-center gap-1 text-[10px] text-red-600" role="alert">
+                      <CircleAlert size={11} className="shrink-0" />
+                      <span>确认删除？将同时删除该源的文章与笔记，且无法撤销</span>
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center gap-0.5">
-                  {feed.kind === "rss" && isTauri() && (
+                {confirmDeleteId === feed.id ? (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      className="h-8 px-2 text-xs"
+                      disabled={busy}
+                      aria-label={`确认删除 ${feed.title}`}
+                      onClick={() => {
+                        setConfirmDeleteId(null);
+                        void deleteFeed(feed.id);
+                      }}
+                    >
+                      确认删除
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 px-2 text-xs"
+                      disabled={busy}
+                      onClick={() => setConfirmDeleteId(null)}
+                    >
+                      取消
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-0.5">
+                    {feed.kind === "rss" && isTauri() && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 w-8 px-0"
+                        disabled={busy}
+                        title="站点有人机验证时，打开窗口完成验证并抓取"
+                        aria-label="验证此订阅源"
+                        onClick={() => void verifyFeed(feed.id)}
+                      >
+                        <ShieldCheck size={13} />
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
                       className="h-8 w-8 px-0"
                       disabled={busy}
-                      title="站点有人机验证时，打开窗口完成验证并抓取"
-                      aria-label="验证此订阅源"
-                      onClick={() => void verifyFeed(feed.id)}
+                      title="刷新此订阅源"
+                      aria-label={`刷新 ${feed.title}`}
+                      onClick={() => void refreshOne(feed.id)}
                     >
-                      <ShieldCheck size={13} />
+                      <RefreshCw size={13} className={refreshingFeedId === feed.id ? "animate-spin" : ""} />
                     </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-8 w-8 px-0"
-                    disabled={busy}
-                    title="刷新此订阅源"
-                    aria-label={`刷新 ${feed.title}`}
-                    onClick={() => void refreshOne(feed.id)}
-                  >
-                    <RefreshCw size={13} className={refreshingFeedId === feed.id ? "animate-spin" : ""} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    className="h-8 w-8 px-0"
-                    title="删除此订阅源"
-                    aria-label={`删除 ${feed.title}`}
-                    onClick={() => void deleteFeed(feed.id)}
-                  >
-                    <Trash2 size={13} />
-                  </Button>
-                </div>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      className="h-8 w-8 px-0"
+                      title="删除此订阅源"
+                      aria-label={`删除 ${feed.title}`}
+                      onClick={() => setConfirmDeleteId(feed.id)}
+                    >
+                      <Trash2 size={13} />
+                    </Button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

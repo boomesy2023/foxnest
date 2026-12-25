@@ -25,12 +25,34 @@ import { parseBackup, restoreBackup } from "../features/settings/backup";
 import { makeId } from "../lib/utils";
 import { closeVerificationWindow, deleteTranslationApiKey, isFeedVerified, openVerificationWindow, saveTranslationApiKey } from "../lib/db";
 import { deleteClippingFile } from "../lib/clippingFiles";
+import { mapWithConcurrency } from "../lib/concurrency";
 
 // Guard against overlapping refreshes. Two concurrent fetches of the same feed
 // both see "no existing article" before either inserts, producing duplicates.
 let refreshInFlight = false;
 let verificationController: AbortController | null = null;
-let verifyingFeedId: string | null = null;
+let articleHydrationSeq = 0;
+const REFRESH_CONCURRENCY = 4;
+
+/** Drop heavy prose fields from a list entry that is no longer open. */
+function stripArticleBody(article: Article): Article {
+  if (!article.contentHtml && !article.fullContent && !article.fullContentHtml && !article.aiSummary) {
+    return article;
+  }
+  return {
+    ...article,
+    contentHtml: "",
+    fullContent: "",
+    fullContentHtml: "",
+    aiSummary: "",
+    aiSummaryStyle: "",
+    aiSummaryModel: "",
+  };
+}
+
+function stripAllLoadedBodies(articles: Article[]): Article[] {
+  return articles.map(stripArticleBody);
+}
 
 /** Promise delay that rejects when aborted, for cancellable feed verification. */
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
@@ -202,13 +224,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   loadRecommendedFeeds: async () => {
-    const cached = await loadCachedRecommendedFeeds();
-    if (cached && isCacheFresh(cached)) return;
-    const remote = await fetchRemoteRecommendedFeeds();
-    if (remote && remote.length > 0) {
-      set({ recommendedFeeds: remote });
-      // Best effort: a storage failure must not discard a successful refresh.
-      await saveCachedRecommendedFeeds(remote).catch(() => undefined);
+    try {
+      const cached = await loadCachedRecommendedFeeds();
+      if (cached && isCacheFresh(cached)) return;
+      const remote = await fetchRemoteRecommendedFeeds();
+      if (remote && remote.length > 0) {
+        set({ recommendedFeeds: remote });
+        // Best effort: a storage failure must not discard a successful refresh.
+        await saveCachedRecommendedFeeds(remote).catch(() => undefined);
+      }
+    } catch {
+      // Background refresh is best-effort: keep the cached or bundled list
+      // instead of emitting an unhandled rejection when the network fails.
     }
   },
 
@@ -219,13 +246,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ page });
   },
   setFilter: (filter) =>
-    set({ activeFilter: filter, selectedArticleId: null, unreadSessionReadIds: new Set<string>() }),
+    set({
+      activeFilter: filter,
+      selectedArticleId: null,
+      unreadSessionReadIds: new Set<string>(),
+      articles: stripAllLoadedBodies(get().articles),
+    }),
   selectArticle: (id) => {
     if (!id) {
       // Return to the page the reader was opened from (e.g. favorites), so a
       // platform back gesture does not drop the user on the article list.
       const returnPage = get().articleReturnPage;
-      set({ selectedArticleId: null, articleReturnPage: null, ...(returnPage ? { page: returnPage } : {}) });
+      set({
+        selectedArticleId: null,
+        articleReturnPage: null,
+        articles: stripAllLoadedBodies(get().articles),
+        ...(returnPage ? { page: returnPage } : {}),
+      });
       return;
     }
     const currentPage = get().page;
@@ -239,11 +276,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const article = get().articles.find((item) => item.id === id);
     if (!article) {
       // Search can surface articles outside the loaded list window.
-      void getArticle(id)
+      void hydrateArticleBody(id)
         .then((found) => {
-          if (!found || get().articles.some((item) => item.id === found.id)) return;
-          set({ articles: [found, ...get().articles] });
-          if (found.isRead) return;
+          if (!found || found.isRead) return;
           return setArticleRead(found.id, true).then(() => {
             set({
               articles: get().articles.map((item) =>
@@ -255,6 +290,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         .catch((error) => set({ toast: `打开文章失败：${errorText(error)}` }));
       return;
     }
+    void hydrateArticleBody(id).catch((error) => set({ toast: `打开文章失败：${errorText(error)}` }));
     // Opening an article marks it read; manual "mark unread" stays available.
     if (!article.isRead) {
       void setArticleRead(id, true)
@@ -279,7 +315,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   loadFullText: async (id, force = false) => {
-    const article = get().articles.find((item) => item.id === id);
+    // Ensure the full row is hydrated before deciding whether cached prose exists.
+    const article = (await hydrateArticleBody(id)) ?? get().articles.find((item) => item.id === id);
     if (!article || !article.link || article.audioUrl) return null;
     if (get().fullTextLoadingId === id) return null;
 
@@ -360,13 +397,16 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ busy: true, refreshingFeedId: null, reports: [] });
     const reports: RefreshReport[] = [];
     try {
-      for (const feed of feeds) {
-        let result;
+      // Fetch with bounded concurrency, then apply state updates in feed order
+      // so progress reports and error summaries stay stable.
+      const outcomes = await mapWithConcurrency(feeds, REFRESH_CONCURRENCY, async (feed) => {
         try {
-          result = await refreshFeed(feed);
+          return { feed, result: await refreshFeed(feed) };
         } catch (error) {
-          result = { added: 0, duplicates: 0, total: 0, error: errorText(error) };
+          return { feed, result: { added: 0, duplicates: 0, total: 0, error: errorText(error) } };
         }
+      });
+      for (const { feed, result } of outcomes) {
         const lastError = result.error ?? null;
         if (feed.lastError !== lastError) {
           await updateFeed(feed.id, { lastError });
@@ -438,7 +478,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     verificationController?.abort();
     const controller = new AbortController();
     verificationController = controller;
-    verifyingFeedId = id;
     try {
       const siteUrl = new URL(feed.url).origin;
       await openVerificationWindow(siteUrl, feed.url);
@@ -463,7 +502,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     } finally {
       if (verificationController === controller) {
         verificationController = null;
-        verifyingFeedId = null;
       }
     }
   },
@@ -531,7 +569,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   deleteFeed: async (id) => {
-    if (verifyingFeedId === id) verificationController?.abort();
+    // Only one verification flow can be active at a time; abort it on any delete.
+    verificationController?.abort();
     try {
       await repoDeleteFeed(id);
       const current = get().activeFilter;
@@ -960,6 +999,22 @@ export const useAppStore = create<AppState>((set, get) => ({
 
 let themeMediaQuery: MediaQueryList | null = null;
 let themeMediaListener: (() => void) | null = null;
+
+/** Load the full article row for the currently open article into the store. */
+async function hydrateArticleBody(id: string): Promise<Article | null> {
+  if (useAppStore.getState().selectedArticleId !== id) return null;
+  const seq = ++articleHydrationSeq;
+  const full = await getArticle(id);
+  if (seq !== articleHydrationSeq || useAppStore.getState().selectedArticleId !== id || !full) return null;
+  const current = useAppStore.getState().articles;
+  const exists = current.some((item) => item.id === id);
+  useAppStore.setState({
+    articles: exists
+      ? current.map((item) => (item.id === id ? full : stripArticleBody(item)))
+      : [full, ...stripAllLoadedBodies(current)],
+  });
+  return full;
+}
 
 function applyTheme(theme: Settings["theme"]) {
   const root = document.documentElement;

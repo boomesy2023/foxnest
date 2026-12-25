@@ -68,10 +68,24 @@ const SELECT_WITH_FEED = `
   FROM articles a JOIN feeds f ON a.feed_id = f.id
 `;
 
+/**
+ * Lightweight columns for list rendering. Heavy body/HTML/AI-summary columns
+ * are excluded so a 500-row list does not pull megabytes of prose into memory;
+ * getArticle(id) loads the full row when an article is opened.
+ * full_content_fetched_at is kept so loadFullText still knows when to retry.
+ */
+const LIST_COLUMNS = `
+  a.id, a.feed_id, f.title AS feed_title, a.title, a.link, a.author, a.summary,
+  a.content, a.published_at, a.fetched_at, a.is_read, a.is_starred, a.fingerprint,
+  a.entities, a.full_content_fetched_at, a.audio_url, a.audio_duration_secs,
+  a.audio_mime, a.audio_size, a.ai_summary_at, a.reading_progress
+`;
+
 export async function listArticles(limit = 500): Promise<Article[]> {
   const db = await getDb();
   const rows = await db.select<ArticleRow[]>(
-    `${SELECT_WITH_FEED} ORDER BY a.published_at DESC LIMIT ?`,
+    `SELECT ${LIST_COLUMNS} FROM articles a JOIN feeds f ON a.feed_id = f.id
+     ORDER BY a.published_at DESC LIMIT ?`,
     [limit],
   );
   return rows.map(toArticle);
