@@ -142,8 +142,10 @@ pub fn delete_clipping_file(
 
 /// Open a local clipping file with the system default application.
 ///
-/// Uses the OS shell directly instead of the `opener` plugin so it is not
-/// subject to that plugin's ACL.
+/// Uses the OS launcher directly instead of the `opener` plugin so it is not
+/// subject to that plugin's ACL. On Windows `open::that` calls ShellExecuteW
+/// rather than `cmd.exe`, so filenames containing shell metacharacters cannot
+/// be interpreted as commands.
 #[tauri::command]
 pub fn open_clipping_file(
     window: WebviewWindow,
@@ -173,15 +175,13 @@ pub fn open_clipping_file(
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     {
         #[cfg(target_os = "macos")]
-        let result = std::process::Command::new("open").arg(&target).spawn();
+        let result = std::process::Command::new("open").arg(&target).spawn().map(|_| ());
         #[cfg(target_os = "windows")]
-        let result = std::process::Command::new("cmd")
-            .args(["/C", "start", "", &path])
-            .spawn();
+        let result = open::that(&target);
         #[cfg(target_os = "linux")]
-        let result = std::process::Command::new("xdg-open").arg(&target).spawn();
+        let result = std::process::Command::new("xdg-open").arg(&target).spawn().map(|_| ());
 
-        return result.map(|_| ()).map_err(|e| format!("无法用系统应用打开文件：{e}"));
+        return result.map_err(|e| format!("无法用系统应用打开文件：{e}"));
     }
 
     #[cfg(not(any(

@@ -44,6 +44,13 @@ const VERIFIED_TTL_SECS: u64 = 12 * 60 * 60;
 /// Cap on a single `fetch_url` response (8 MiB). XML/RSS and article HTML are
 /// far smaller; without a cap a hostile endpoint can exhaust the process heap.
 const MAX_FETCH_BYTES: usize = 8 * 1024 * 1024;
+/// Cap on a single `post_json` response (4 MiB). Translation/summary payloads
+/// are a few KB at most; streaming enforcement prevents a hostile or broken
+/// endpoint from exhausting the process heap.
+const MAX_POST_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
+const MAX_POST_HEADERS: usize = 16;
+const MAX_POST_HEADER_KEY_LEN: usize = 128;
+const MAX_POST_HEADER_VALUE_LEN: usize = 8192;
 const CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.feed-tokens";
 const TRANSLATION_CREDENTIAL_SERVICE: &str = "com.ifox.foxnest.translation";
 const TRANSLATION_CREDENTIAL_USER: &str = "api-key";
@@ -350,6 +357,59 @@ fn validate_fetch_url(url: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Validate a user-configured translation/AI endpoint for `post_json`.
+///
+/// Unlike `fetch_url`, these URLs are explicitly supplied by the user and
+/// commonly point at a local Ollama instance (`http://127.0.0.1:11434`), so
+/// loopback and private addresses are allowed. Cloud metadata endpoints and
+/// redirects are still blocked: a misconfigured or coerced endpoint must not
+/// be able to read instance credentials, and a public host must not bounce
+/// into a metadata address after the initial check.
+fn validate_post_url(url: &str) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(url).map_err(|_| "invalid request URL".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https")
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+    {
+        return Err("invalid request URL".into());
+    }
+    let Some(host) = parsed.host_str() else {
+        return Err("invalid request URL".into());
+    };
+    if host.eq_ignore_ascii_case("metadata.google.internal") || host.eq_ignore_ascii_case("metadata") {
+        return Err("cloud metadata endpoints are not allowed".into());
+    }
+    let authority = format!("{}:{}", host, parsed.port_or_known_default().unwrap_or(443));
+    let resolved = authority
+        .to_socket_addrs()
+        .map_err(|e| format!("failed to resolve request host: {e}"))?;
+    if resolved.into_iter().any(|addr| match addr.ip() {
+        IpAddr::V4(v4) => v4.is_link_local(),
+        IpAddr::V6(v6) => (v6.segments()[0] & 0xffc0) == 0xfe80,
+    }) {
+        return Err("cloud metadata endpoints are not allowed".into());
+    }
+    Ok(())
+}
+
+fn validate_post_headers(headers: &Option<HashMap<String, String>>) -> Result<(), String> {
+    let Some(map) = headers else {
+        return Ok(());
+    };
+    if map.len() > MAX_POST_HEADERS {
+        return Err("too many request headers".into());
+    }
+    for (key, value) in map {
+        if key.len() > MAX_POST_HEADER_KEY_LEN || value.len() > MAX_POST_HEADER_VALUE_LEN {
+            return Err("request header is too large".into());
+        }
+        if key.contains(['\r', '\n']) || value.contains(['\r', '\n']) {
+            return Err("invalid request header".into());
+        }
+    }
+    Ok(())
+}
+
 /// Keep the HTTP User-Agent aligned with the packaged version and real repo.
 fn user_agent(app: &AppHandle) -> String {
     format!(
@@ -423,15 +483,15 @@ async fn post_json(
     body: String,
     timeout_secs: Option<u64>,
 ) -> Result<FetchResult, String> {
-    if !url.starts_with("https://") && !url.starts_with("http://") {
-        return Err("invalid request URL".into());
-    }
+    validate_post_url(url)?;
     if body.len() > 2_000_000 {
         return Err("request body is too large".into());
     }
+    validate_post_headers(&headers)?;
     let client = reqwest::Client::builder()
         .user_agent(user_agent(&app))
-        .timeout(std::time::Duration::from_secs(timeout_secs.unwrap_or(60)))
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(timeout_secs.unwrap_or(60).min(300)))
         .build()
         .map_err(|error| format!("failed to build http client: {error}"))?;
     let mut request = client
@@ -443,17 +503,24 @@ async fn post_json(
             request = request.header(&key, value);
         }
     }
-    let response = request
+    let mut response = request
         .send()
         .await
         .map_err(|error| format!("request failed: {error}"))?;
     let status = response.status().as_u16();
-    let response_body = response
-        .text()
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
         .await
-        .map_err(|error| format!("failed to read response body: {error}"))?;
+        .map_err(|error| format!("failed to read response body: {error}"))?
+    {
+        if bytes.len().saturating_add(chunk.len()) > MAX_POST_RESPONSE_BYTES {
+            return Err(format!("response body exceeds {MAX_POST_RESPONSE_BYTES} bytes"));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
     Ok(FetchResult {
-        body: response_body,
+        body: String::from_utf8_lossy(&bytes).into_owned(),
         status,
     })
 }
@@ -780,4 +847,74 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_, _| {});
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{validate_fetch_url, validate_post_headers, validate_post_url, MAX_POST_HEADER_VALUE_LEN, MAX_POST_HEADERS};
+    use std::collections::HashMap;
+
+    #[test]
+    fn blocks_private_and_metadata_urls() {
+        for url in [
+            "file:///etc/passwd",
+            "http://localhost/a.png",
+            "http://foo.localhost/a.png",
+            "http://127.0.0.1:8080/a.png",
+            "http://10.0.0.1/a.png",
+            "http://192.168.1.1/a.png",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://[::1]/a.png",
+            "http://[fc00::1]/a.png",
+        ] {
+            assert!(validate_fetch_url(url).is_err(), "expected block for {url}");
+        }
+    }
+
+    #[test]
+    fn allows_public_ip_literal_urls() {
+        assert!(validate_fetch_url("https://93.184.216.34/a.png").is_ok());
+    }
+
+    #[test]
+    fn post_url_allows_local_engines_but_blocks_metadata() {
+        for url in [
+            "http://127.0.0.1:11434/api/chat",
+            "http://192.168.1.10:8080/v1/chat/completions",
+            "https://93.184.216.34/v1/chat/completions",
+        ] {
+            assert!(validate_post_url(url).is_ok(), "expected allow for {url}");
+        }
+        for url in [
+            "file:///etc/passwd",
+            "ftp://example.com/v1",
+            "http://user:pass@example.com/v1",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://metadata.google.internal/computeMetadata/v1/",
+            "http://[fe80::1]/",
+        ] {
+            assert!(validate_post_url(url).is_err(), "expected block for {url}");
+        }
+    }
+
+    #[test]
+    fn post_headers_reject_oversized_or_injected_values() {
+        let valid = Some(HashMap::from([("Authorization".into(), "Bearer sk-test".into())]));
+        assert!(validate_post_headers(&valid).is_ok());
+        assert!(validate_post_headers(&None).is_ok());
+        assert!(validate_post_headers(&Some(HashMap::from([(
+            "Authorization".into(),
+            "Bearer x\r\nX-Injected: 1".into(),
+        )])))
+        .is_err());
+        assert!(validate_post_headers(&Some(HashMap::from([(
+            "X-Big".into(),
+            "v".repeat(MAX_POST_HEADER_VALUE_LEN + 1),
+        )])))
+        .is_err());
+        let many = (0..=MAX_POST_HEADERS)
+            .map(|i| (format!("X-{i}"), "1".into()))
+            .collect();
+        assert!(validate_post_headers(&Some(many)).is_err());
+    }
 }
