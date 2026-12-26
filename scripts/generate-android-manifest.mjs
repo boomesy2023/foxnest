@@ -79,12 +79,13 @@ const sigBase64 = readFileSync(`${cleanApk}.sig`, "utf8").trim();
 const signature = Buffer.from(sigBase64, "base64").toString("utf8");
 writeFileSync(resolve(downloadsDir, `${fileName}.sig`), sigBase64);
 
+const siteOrigin = process.env.FOXNEST_SITE_ORIGIN ?? "https://foxnest.ifox.dev";
 const manifest = {
   version,
   versionCode,
   notes,
   pubDate: new Date().toISOString().replace(/\.\d{3}Z$/, ".000Z"),
-  url: `https://foxnest.app.workbuddy.host/downloads/${fileName}?sharecode=J47IRRWZLB`,
+  url: `${siteOrigin}/downloads/${fileName}`,
   size,
   sha256,
   signature,

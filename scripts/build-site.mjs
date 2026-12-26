@@ -48,10 +48,13 @@ if (!existsSync(join(publicDir, "downloads", `${apkFileName}.sig`))) {
   throw new Error(`Signature referenced by manifest is missing: ${apkFileName}.sig`);
 }
 
-// Preserve the sharecode query on same-origin links, because the hosting
-// gateway requires it for access.
+// The hosted preview gateway requires a sharecode on every same-origin
+// request. When building for a standalone domain (--standalone), emit clean
+// relative links instead, while leaving the published update manifest in
+// public/updates/ untouched so already-installed clients keep updating.
+const standalone = process.argv.includes("--standalone");
 const shareCode = new URL(manifest.url).searchParams.get("sharecode");
-const query = shareCode ? `?sharecode=${encodeURIComponent(shareCode)}` : "";
+const query = standalone ? "" : shareCode ? `?sharecode=${encodeURIComponent(shareCode)}` : "";
 const homeUrl = `/${query}`;
 const homeEnUrl = `/index.en.html${query}`;
 const privacyUrl = `/privacy.html${query}`;
@@ -63,6 +66,7 @@ const version = manifest.version;
 const desktopFiles = {
   DMG: `foxnest-${version}-universal.dmg`,
   EXE: `foxnest-${version}-x64-setup.exe`,
+  PORTABLE: `foxnest-${version}-x64-portable.zip`,
 };
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 const mb = (bytes) => (bytes / 1048576).toFixed(1);
@@ -87,7 +91,7 @@ const escapeHtml = (value) =>
 
 const common = {
   VERSION: escapeHtml(version),
-  ANDROID_URL: escapeHtml(manifest.url),
+  ANDROID_URL: standalone ? `/downloads/${apkFileName}` : escapeHtml(manifest.url),
   ANDROID_SIZE_MB: mb(Number(manifest.size)),
   ANDROID_SHA256: escapeHtml(manifest.sha256),
   RELEASES_URL: releasesUrl,

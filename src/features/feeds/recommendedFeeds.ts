@@ -21,8 +21,7 @@ export interface RecommendedFeed {
 const REMOTE_SOURCES = {
   githubApi:
     "https://api.github.com/repos/boomesy2023/foxnest/contents/src/data/recommendedFeeds.json",
-  workbuddy:
-    "https://foxnest.app.workbuddy.host/recommendedFeeds.json?sharecode=J47IRRWZLB",
+  site: "https://foxnest.ifox.dev/recommendedFeeds.json",
   jsDelivr:
     "https://cdn.jsdelivr.net/gh/boomesy2023/foxnest@main/src/data/recommendedFeeds.json",
 } as const;
@@ -137,7 +136,7 @@ export async function fetchRemoteRecommendedFeeds(): Promise<RecommendedFeed[] |
 
   // 2. WorkBuddy-hosted copy — fast in mainland China, but only as fresh as the
   // last site publish.
-  const hostedPayload = await fetchJson(REMOTE_SOURCES.workbuddy, 12);
+  const hostedPayload = await fetchJson(REMOTE_SOURCES.site, 12);
   if (hostedPayload) {
     const feeds = parseRecommendedFeeds(hostedPayload);
     if (feeds) return feeds;

@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
-    <meta name="description" content="Foxnest，本地优先、完全免费的 RSS / 播客阅读器。无账号、无服务器、无广告，数据只保存在你的设备本地，覆盖 macOS、Windows 与 Android。" />
+    <meta name="description" content="Foxnest，安静干净的 RSS / 播客阅读器。全文阅读、划词笔记与网页剪藏，无推荐流、无广告、无账号，数据只留在你的设备；完全免费开源，覆盖 macOS、Windows 与 Android。" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="/styles.css" />
-    <title>Foxnest · 本地优先、完全免费的 RSS / 播客阅读器</title>
+    <title>Foxnest · 干净的 RSS / 播客阅读器，让阅读只是阅读</title>
   </head>
   <body>
     <div class="wrap">
@@ -25,20 +25,21 @@
 
       <section class="hero">
         <div>
-          <span class="badge">本地优先 · 完全免费 · 开源</span>
-          <h1>把订阅留在<em>自己手里</em></h1>
+          <span class="badge">干净阅读 · 完全免费 · 开源</span>
+          <h1>让阅读，只<em>是阅读</em></h1>
           <p class="lead">
-            Foxnest 是一个本地优先的 RSS / 播客阅读器，支持全文阅读、划词笔记、网页剪藏、翻译与 AI 摘要。
-            没有账号，不设服务器，订阅、文章与阅读数据只保存在你的设备本地。核心功能完全免费，无内购、无订阅、无广告。
+            Foxnest 是一个安静干净的 RSS / 播客阅读器：全文阅读、划词笔记、网页剪藏、翻译与 AI 摘要，
+            都收进没有推荐流与弹窗打扰的版面里。没有账号，不设服务器，订阅与阅读数据只留在你的设备；
+            核心功能完全免费，无内购、无广告。
           </p>
           <div class="promises">
+            <span class="pill">无推荐流 · 无广告</span>
             <span class="pill">数据不出设备</span>
             <span class="pill">Apache 2.0 开源</span>
-            <span class="pill">无遥测 · 无广告 SDK</span>
           </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#download">下载 Foxnest v{{VERSION}}</a>
-            <a class="btn btn-ghost" href="{{PRIVACY_URL}}">阅读隐私说明</a>
+            <a class="btn btn-ghost" href="#preview">看看界面与特性</a>
           </div>
         </div>
         <div class="preview-frame">
@@ -85,8 +86,8 @@
                 <a class="btn btn-primary btn-sm" href="{{EXE_URL}}" download>下载</a>
               </div>
               <div class="file-row">
-                <span class="file-meta"><span class="file-name">免安装便携版</span><span class="file-size">可在 GitHub Releases 获取</span></span>
-                <a class="btn btn-ghost btn-sm" href="{{RELEASES_URL}}">查看</a>
+                <span class="file-meta"><span class="file-name">x64-portable.zip</span><span class="file-size">{{PORTABLE_SIZE_MB}} MB · 免安装</span></span>
+                <a class="btn btn-primary btn-sm" href="{{PORTABLE_URL}}" download>下载</a>
               </div>
             </div>
           </section>
@@ -127,6 +128,7 @@
             <div class="sha-list">
               <div class="sha-row"><strong>macOS · universal.dmg</strong><code>{{DMG_SHA256}}</code></div>
               <div class="sha-row"><strong>Windows · x64-setup.exe</strong><code>{{EXE_SHA256}}</code></div>
+              <div class="sha-row"><strong>Windows · x64-portable.zip</strong><code>{{PORTABLE_SHA256}}</code></div>
               <div class="sha-row"><strong>Android · arm64.apk</strong><code>{{ANDROID_SHA256}}</code></div>
             </div>
             <p class="notes">下载后可用 <code>shasum -a 256 &lt;文件&gt;</code>（macOS / Linux）或 <code>certutil -hashfile &lt;文件&gt; SHA256</code>（Windows）核对。</p>

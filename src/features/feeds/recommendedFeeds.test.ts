@@ -138,7 +138,7 @@ describe("fetchRemoteRecommendedFeeds source order", () => {
   it("falls through to the hosted copy when GitHub is malformed", async () => {
     mockedFetchUrl.mockImplementation(async (url: string) => {
       if (url.includes("api.github.com")) return { status: 200, body: JSON.stringify({ content: "!!!" }) };
-      if (url.includes("workbuddy.host")) return { status: 200, body: JSON.stringify([other]) };
+      if (url.includes("foxnest.ifox.dev")) return { status: 200, body: JSON.stringify([other]) };
       return { status: 200, body: JSON.stringify([valid]) };
     });
     expect(await fetchRemoteRecommendedFeeds()).toEqual([other]);
@@ -148,7 +148,7 @@ describe("fetchRemoteRecommendedFeeds source order", () => {
   it("falls through to jsDelivr when both earlier sources fail", async () => {
     mockedFetchUrl.mockImplementation(async (url: string) => {
       if (url.includes("api.github.com")) return { status: 403, body: "" };
-      if (url.includes("workbuddy.host")) return { status: 500, body: "" };
+      if (url.includes("foxnest.ifox.dev")) return { status: 500, body: "" };
       return { status: 200, body: JSON.stringify([other]) };
     });
     expect(await fetchRemoteRecommendedFeeds()).toEqual([other]);

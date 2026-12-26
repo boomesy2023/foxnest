@@ -8,7 +8,7 @@ export interface ArticleShareData {
 
 export type ArticleShareResult = "shared" | "copied" | "cancelled" | "failed";
 
-const APP_SITE_URL = "https://foxnest.app.workbuddy.host/?sharecode=J47IRRWZLB";
+const APP_SITE_URL = "https://foxnest.ifox.dev/";
 
 /** Plain share text: only the article's own title / excerpt / link. */
 export function buildPlainShareText({ title, text, url }: ArticleShareData): string {

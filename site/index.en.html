@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
-    <meta name="description" content="Foxnest is a local-first RSS and podcast reader. Free forever, open source, no account or server — your data stays on your device, on macOS, Windows and Android." />
+    <meta name="description" content="Foxnest is a calm, ad-free RSS and podcast reader with full-text reading, notes and web clipping. No account, no recommendations, no tracking; your data stays on your device. Free and open source for macOS, Windows and Android." />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="/styles.css" />
-    <title>Foxnest · Local-first, free RSS &amp; podcast reader</title>
+    <title>Foxnest · A calm RSS &amp; podcast reader — reading, nothing else</title>
   </head>
   <body>
     <div class="wrap">
@@ -25,22 +25,22 @@
 
       <section class="hero">
         <div>
-          <span class="badge">Local-first · Free forever · Open source</span>
-          <h1>Keep your subscriptions <em>in your hands</em></h1>
+          <span class="badge">Calm reading · Free forever · Open source</span>
+          <h1>Let reading be <em>just reading</em></h1>
           <p class="lead">
-            Foxnest is a local-first RSS and podcast reader with full-text reading, highlights and notes,
-            web clipping, translation and AI summaries. No account, no server: your feeds, articles and
-            reading data stay on your device. All core features are free forever — no in-app purchases,
-            no subscriptions, no ads, and no monetizing your reading data.
+            Foxnest is a calm, uncluttered RSS and podcast reader: full-text articles, highlights and
+            notes, web clipping, translation and AI summaries, all in a quiet layout with no feed to
+            chase and no pop-ups. No account, no server — your feeds and reading data stay on your
+            device. All core features are free forever, with no in-app purchases and no ads.
           </p>
           <div class="promises">
+            <span class="pill">No feed to chase · No ads</span>
             <span class="pill">Data stays on device</span>
             <span class="pill">Apache 2.0 open source</span>
-            <span class="pill">No telemetry · No ad SDK</span>
           </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#download">Download Foxnest v{{VERSION}}</a>
-            <a class="btn btn-ghost" href="{{PRIVACY_URL}}">Read the privacy notice</a>
+            <a class="btn btn-ghost" href="#preview">Explore the interface</a>
           </div>
         </div>
         <div class="preview-frame">
@@ -87,8 +87,8 @@
                 <a class="btn btn-primary btn-sm" href="{{EXE_URL}}" download>Download</a>
               </div>
               <div class="file-row">
-                <span class="file-meta"><span class="file-name">Portable zip</span><span class="file-size">Available on GitHub Releases</span></span>
-                <a class="btn btn-ghost btn-sm" href="{{RELEASES_URL}}">View</a>
+                <span class="file-meta"><span class="file-name">x64-portable.zip</span><span class="file-size">{{PORTABLE_SIZE_MB}} MB · Portable</span></span>
+                <a class="btn btn-primary btn-sm" href="{{PORTABLE_URL}}" download>Download</a>
               </div>
             </div>
           </section>
@@ -129,6 +129,7 @@
             <div class="sha-list">
               <div class="sha-row"><strong>macOS · universal.dmg</strong><code>{{DMG_SHA256}}</code></div>
               <div class="sha-row"><strong>Windows · x64-setup.exe</strong><code>{{EXE_SHA256}}</code></div>
+              <div class="sha-row"><strong>Windows · x64-portable.zip</strong><code>{{PORTABLE_SHA256}}</code></div>
               <div class="sha-row"><strong>Android · arm64.apk</strong><code>{{ANDROID_SHA256}}</code></div>
             </div>
             <p class="notes">After downloading, check with <code>sha256sum &lt;file&gt;</code> (macOS / Linux) or <code>certutil -hashfile &lt;file&gt; SHA256</code> (Windows).</p>

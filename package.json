@@ -1,7 +1,7 @@
 {
   "name": "foxnest",
   "private": true,
-  "version": "0.1.29",
+  "version": "0.1.30",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
     "build:pro": "FOXNEST_EDITION=pro tsc -p tsconfig.pro.json && FOXNEST_EDITION=pro vite build",
     "build:pro:app": "FOXNEST_EDITION=pro tsc -p tsconfig.pro.json && FOXNEST_EDITION=pro vite build --mode app",
     "build:site": "node scripts/build-site.mjs",
+    "build:site:standalone": "node scripts/build-site.mjs --standalone",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",

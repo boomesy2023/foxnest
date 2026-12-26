@@ -1,14 +1,11 @@
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewWindow, ipc::Channel};
 
-// The WorkBuddy-hosted Reader site is share-code gated. The share code (J47IRRWZLB)
-// is part of the public share link, not a secret; it is sent as a query parameter
-// so the plain HTTP updater can fetch the manifest and APK without browser cookies.
+// The official site hosts the Android update manifest and signed APK.
 #[cfg(target_os = "android")]
-const UPDATE_HOST: &str = "foxnest.app.workbuddy.host";
+const UPDATE_HOST: &str = "foxnest.ifox.dev";
 #[cfg(target_os = "android")]
-const UPDATE_MANIFEST_URL: &str =
-    "https://foxnest.app.workbuddy.host/updates/android-arm64.json?sharecode=J47IRRWZLB";
+const UPDATE_MANIFEST_URL: &str = "https://foxnest.ifox.dev/updates/android-arm64.json";
 #[cfg(target_os = "android")]
 const UPDATE_PUBLIC_KEY: &str = "RWTmNywlLMko4883EpKTiTOx69dMRAMwN04Io60I+9ff/gYv3p0oNOhP";
 #[cfg(target_os = "android")]
