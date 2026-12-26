@@ -9,7 +9,7 @@
  * numbers, download links, sizes and checksums cannot drift out of sync.
  */
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -66,8 +66,14 @@ const version = manifest.version;
 const desktopFiles = {
   DMG: `foxnest-${version}-universal.dmg`,
   EXE: `foxnest-${version}-x64-setup.exe`,
-  PORTABLE: `foxnest-${version}-x64-portable.zip`,
 };
+// The portable zip is produced separately on Windows; serve the newest
+// available one and label its version honestly when it trails the release.
+const portableFiles = readdirSync(join(publicDir, "downloads"))
+  .filter((name) => /^foxnest-\d+\.\d+\.\d+-x64-portable\.zip$/.test(name))
+  .sort()
+  .reverse();
+if (portableFiles.length > 0) desktopFiles.PORTABLE = portableFiles[0];
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 const mb = (bytes) => (bytes / 1048576).toFixed(1);
 
@@ -81,6 +87,13 @@ for (const [key, fileName] of Object.entries(desktopFiles)) {
   desktopValues[`${key}_SIZE_MB`] = mb(readFileSync(path).length);
   desktopValues[`${key}_SHA256`] = sha256(path);
 }
+const portableVersion = desktopFiles.PORTABLE?.match(/^foxnest-(\d+\.\d+\.\d+)-/)?.[1];
+desktopValues.PORTABLE_LABEL = portableVersion === version
+  ? `${desktopValues.PORTABLE_SIZE_MB} MB · 免安装`
+  : `${desktopValues.PORTABLE_SIZE_MB} MB · 免安装 (v${portableVersion})`;
+desktopValues.PORTABLE_LABEL_EN = portableVersion === version
+  ? `${desktopValues.PORTABLE_SIZE_MB} MB · Portable`
+  : `${desktopValues.PORTABLE_SIZE_MB} MB · Portable (v${portableVersion})`;
 
 const escapeHtml = (value) =>
   String(value)

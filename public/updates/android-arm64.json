@@ -2,9 +2,9 @@
   "version": "0.1.30",
   "versionCode": 1030,
   "notes": "应用更新与推荐源服务切换至官方独立域名 foxnest.ifox.dev，提升访问稳定性。",
-  "pubDate": "2026-12-25T06:23:12.000Z",
+  "pubDate": "2026-12-26T10:47:12.000Z",
   "url": "https://foxnest.ifox.dev/downloads/foxnest-0.1.30-android-arm64.apk",
-  "size": 14458751,
-  "sha256": "ac64a08a41f52eb775164b878a260a59bd3fce52c9f9c7fde829a14984b46a52",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko41m1F7x18sho/S43WBzeGAAkN4kW60ARKZhDfuPj14eTkW3bjCfxDnC+9B4Jx97ySlOsF/I/WPjQMZfTbSRfFQw=\ntrusted comment: timestamp:1798179749\tfile:foxnest-0.1.29-android-arm64.apk\tversion:0.1.29\nStBzOiUUBdMdaCJDa6BeE6HcRwSWxlql0sCtfaDp+1cdWBqZEqzdjaG45lIIkXorSBDTIRBDAJ2Eov/uwe8TDA=="
+  "size": 14471039,
+  "sha256": "fb3b0a88951fa1b682afa92f8966b9d773eb8f0bd7e1257e736e676f63f475cc",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko42zB96A8SYYmhzA0avn29Kx+PeaViy7EV8SGH99obj1/X2uzQlORrkQXDDDy0PekyFvGwUOacZwgQQuF/sSaZgo=\ntrusted comment: timestamp:1798282032\tfile:foxnest-0.1.30-android-arm64.apk\tversion:0.1.30\n103pRg0ZQWEuM1gnJjOfEFGkZEYJP6RZxC8J7lg4czUVK5YvHIC6NOvEfhIaLxejxSUyr7SI6XT3mpxHffJPDg==\n"
 }
