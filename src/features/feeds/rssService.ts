@@ -4,6 +4,7 @@ import { sanitizeHtml } from "../articles/fullTextService";
 import { findArticleByFingerprint, insertArticle, setArticleAudio, setArticleContentHtml } from "../articles/articleRepo";
 import type { Article, ArticleAudio, Feed } from "../../types";
 import { updateFeed } from "./feedRepo";
+import { lenientRssFallback, sanitizeFeedXml } from "./xmlSanitize";
 
 /** Canonicalize a link for dedup: drop tracking params and trailing slash. */
 export function canonicalize(link: string | null | undefined): string {
@@ -512,7 +513,7 @@ function orderRdfItems(root: Element, items: Element[]): Element[] {
 
 /** Parse RSS 1.0/2.0, Atom 1.0 and JSON Feed using browser-native parsers. */
 export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed> {
-  const clean = xml.replace(/^\uFEFF/, "").trim();
+  const clean = sanitizeFeedXml(xml.replace(/^\uFEFF/, "").trim());
   if (clean.startsWith("{") || clean.startsWith("[")) return parseJsonFeed(clean, baseUrl);
   if (looksLikeHtml(clean)) {
     const bodyOnly = clean.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
@@ -520,8 +521,18 @@ export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed
     throw new Error(`站点返回的是网页而非 RSS（可能被安全检测拦截）：${hint || "HTML 页面"}`);
   }
 
-  const doc = new DOMParser().parseFromString(clean, "text/xml");
-  const parseError = doc.getElementsByTagName("parsererror")[0];
+  let doc = new DOMParser().parseFromString(clean, "text/xml");
+  let parseError: Element | null = doc.getElementsByTagName("parsererror")[0] ?? null;
+  if (parseError) {
+    const fallback = lenientRssFallback(xml);
+    if (fallback) {
+      const recovered = new DOMParser().parseFromString(fallback, "text/xml");
+      if (!recovered.getElementsByTagName("parsererror").length) {
+        doc = recovered;
+        parseError = null;
+      }
+    }
+  }
   if (parseError) throw new Error(`XML 解析失败：${parseError.textContent?.slice(0, 120)}`);
 
   const root = doc.documentElement;

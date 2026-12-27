@@ -425,7 +425,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         articles,
         feeds: updatedFeeds,
         toast: failed.length > 0
-          ? `${failed.length} 个源更新失败：${failed[0].error}`
+          ? `${failed.length} 个源更新失败：${failed[0].feedTitle} — ${failed[0].error}`
           : `已更新 ${reports.length} 个订阅源，新增 ${totalAdded} 篇文章`,
       });
     } catch (error) {

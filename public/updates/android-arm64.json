@@ -1,9 +1,9 @@
 {
-  "version": "0.1.30",
-  "versionCode": 1030,
-  "notes": "应用更新与推荐源服务切换至官方独立域名 foxnest.ifox.dev，提升访问稳定性。",
+  "version": "0.1.31",
+  "versionCode": 1031,
+  "notes": "提升订阅源 XML 解析容错，修复个别站点正文含非法字符导致的刷新失败。",
   "pubDate": "2026-12-26T10:47:12.000Z",
-  "url": "https://foxnest.ifox.dev/downloads/foxnest-0.1.30-android-arm64.apk",
+  "url": "https://foxnest.ifox.dev/downloads/foxnest-0.1.31-android-arm64.apk",
   "size": 14471039,
   "sha256": "fb3b0a88951fa1b682afa92f8966b9d773eb8f0bd7e1257e736e676f63f475cc",
   "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko42zB96A8SYYmhzA0avn29Kx+PeaViy7EV8SGH99obj1/X2uzQlORrkQXDDDy0PekyFvGwUOacZwgQQuF/sSaZgo=\ntrusted comment: timestamp:1798282032\tfile:foxnest-0.1.30-android-arm64.apk\tversion:0.1.30\n103pRg0ZQWEuM1gnJjOfEFGkZEYJP6RZxC8J7lg4czUVK5YvHIC6NOvEfhIaLxejxSUyr7SI6XT3mpxHffJPDg==\n"
