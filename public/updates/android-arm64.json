@@ -2,9 +2,9 @@
   "version": "0.1.31",
   "versionCode": 1031,
   "notes": "提升订阅源 XML 解析容错，修复个别站点正文含非法字符导致的刷新失败。",
-  "pubDate": "2026-12-26T10:47:12.000Z",
+  "pubDate": "2026-12-27T02:21:41.000Z",
   "url": "https://foxnest.ifox.dev/downloads/foxnest-0.1.31-android-arm64.apk",
   "size": 14471039,
-  "sha256": "fb3b0a88951fa1b682afa92f8966b9d773eb8f0bd7e1257e736e676f63f475cc",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko42zB96A8SYYmhzA0avn29Kx+PeaViy7EV8SGH99obj1/X2uzQlORrkQXDDDy0PekyFvGwUOacZwgQQuF/sSaZgo=\ntrusted comment: timestamp:1798282032\tfile:foxnest-0.1.30-android-arm64.apk\tversion:0.1.30\n103pRg0ZQWEuM1gnJjOfEFGkZEYJP6RZxC8J7lg4czUVK5YvHIC6NOvEfhIaLxejxSUyr7SI6XT3mpxHffJPDg==\n"
+  "sha256": "f734d828a86104e07adfc071423f25683046c0c151cc3781c3c33ac149503faa",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko4x+0zYRofA9vsI3L4k6SP4NRuC5+39nAUeVirvR12e9kFPXxRjssNUcIlXBnaFrkrR9xUgc2g3xsGmffI7fOpg0=\ntrusted comment: timestamp:1798338101\tfile:foxnest-0.1.31-android-arm64.apk\tversion:0.1.31\nFRmgJV2o3kinzdXBOK3S5oOQD9jF61RYb+b36mV+8G64JW4NvEdio+ngrMmLgl56uiBPTd3vHDISrPKUEMxhDw==\n"
 }

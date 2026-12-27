@@ -10,7 +10,7 @@
  * Run only after deploying the primary dist/ to Cloudflare Pages, then deploy
  * this transformed dist/ to the legacy host and rebuild pnpm build:site.
  */
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,8 +51,9 @@ for (const [file, lang] of [
   writeFileSync(join(distDir, file), redirect(`${primaryOrigin}/${file}`, lang));
 }
 
-// Keep the previous APK reachable for any shared direct links.
-for (const file of ["foxnest-0.1.29-android-arm64.apk", "foxnest-0.1.29-android-arm64.apk.sig"]) {
+// Keep older APKs reachable for shared direct links and previous-version clients.
+for (const file of readdirSync(publicDownloads)) {
+  if (!/^foxnest-\d+\.\d+\.\d+-android-arm64\.apk(\.sig)?$/.test(file)) continue;
   const src = join(publicDownloads, file);
   if (existsSync(src)) copyFileSync(src, join(distDir, "downloads", file));
 }
