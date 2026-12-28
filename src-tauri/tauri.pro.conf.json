@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "foxnest-pro",
+  "identifier": "com.ifox.foxnest.pro",
+  "build": {
+    "beforeBuildCommand": "pnpm build:pro:app"
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://foxnest.ifox.dev/pro/updates/latest-pro.json"
+      ]
+    }
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Foxnest Pro",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 600
+      }
+    ]
+  }
+}
