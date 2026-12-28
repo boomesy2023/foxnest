@@ -3,6 +3,7 @@ import { stripHtml, truncate } from "../../lib/utils";
 import { findArticleByFingerprint, insertArticle } from "../articles/articleRepo";
 import type { Article, Feed } from "../../types";
 import type { RefreshResult } from "./rssService";
+import { t } from "../../i18n";
 
 interface SavedArticle {
   id: string;
@@ -17,7 +18,7 @@ interface SavedArticle {
 
 async function requireApiToken(feed: Feed): Promise<string> {
   const token = await getFeedToken(feed.id);
-  if (!token) throw new Error("未配置 API Token，请删除并重新添加订阅源");
+  if (!token) throw new Error(t("未配置 API Token，请删除并重新添加订阅源"));
   return token;
 }
 
@@ -70,7 +71,7 @@ export async function refreshMiniflux(feed: Feed): Promise<RefreshResult> {
   try {
     const token = await requireApiToken(feed);
     const base = (feed.apiBase ?? "").replace(/\/+$/, "");
-    if (!base) throw new Error("未配置服务地址，请删除并重新添加订阅源");
+    if (!base) throw new Error(t("未配置服务地址，请删除并重新添加订阅源"));
     // feed.url is a local identifier only. Sending the token to it would leak
     // credentials to an arbitrary user-supplied host.
     const target = `${base}/v1/entries?limit=200&order=desc&direction=desc`;
@@ -94,7 +95,7 @@ export async function refreshMiniflux(feed: Feed): Promise<RefreshResult> {
       const fingerprint = entry.url || `miniflux-${entry.id}`;
       return {
         id: `miniflux-${entry.id}`,
-        title: entry.title || "无标题",
+        title: entry.title || t("无标题"),
         link: entry.url || null,
         author: entry.author ?? null,
         summary: truncate(stripHtml(entry.content ?? ""), 400),
@@ -120,7 +121,7 @@ export async function refreshFreshRss(feed: Feed): Promise<RefreshResult> {
   try {
     const token = await requireApiToken(feed);
     const base = (feed.apiBase ?? "").replace(/\/+$/, "");
-    if (!base) throw new Error("未配置服务地址，请删除并重新添加订阅源");
+    if (!base) throw new Error(t("未配置服务地址，请删除并重新添加订阅源"));
     const headers = { Authorization: `GoogleLogin auth=${token}` };
     const streamUrl = `${base}/reader/api/0/stream/contents/${encodeURIComponent(feed.url)}?n=200&xt=`;
     const result = await fetchUrl(streamUrl, headers, 25);
@@ -144,7 +145,7 @@ export async function refreshFreshRss(feed: Feed): Promise<RefreshResult> {
       const link = item.canonical?.[0]?.href ?? item.id;
       return {
         id: `freshrss-${item.id}`,
-        title: item.title || "无标题",
+        title: item.title || t("无标题"),
         link,
         author: item.author ?? null,
         summary: truncate(stripHtml(item.summary?.content ?? ""), 400),

@@ -5,6 +5,7 @@ import { formatClock, formatSize } from "./format";
 import { ProgressBar, RateButton, TransportButtons } from "./PlayerControls";
 import { usePlayerStore } from "./playerStore";
 import { episodeFromArticle } from "./types";
+import { t } from "../../i18n";
 
 /** In-reader podcast card: start an episode, then control it in place. */
 export function EpisodeAudio({ article }: { article: Article }) {
@@ -14,7 +15,7 @@ export function EpisodeAudio({ article }: { article: Article }) {
 
   const active = currentId === article.id;
   const details = [
-    article.audioDurationSecs > 0 ? formatClock(article.audioDurationSecs) : "时长未知",
+    article.audioDurationSecs > 0 ? formatClock(article.audioDurationSecs) : t("时长未知"),
     formatSize(article.audioSize),
     displayText(article.feedTitle),
   ]
@@ -28,10 +29,10 @@ export function EpisodeAudio({ article }: { article: Article }) {
           <Headphones size={19} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">播客单集</p>
+          <p className="text-[13px] font-medium">{t("播客单集")}</p>
           <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
             {details}
-            {article.contentHtml ? " · 点击正文里的时间线可跳转" : ""}
+            {article.contentHtml ? t(" · 点击正文里的时间线可跳转") : ""}
           </p>
         </div>
         {active ? (
@@ -42,7 +43,7 @@ export function EpisodeAudio({ article }: { article: Article }) {
             onClick={() => playEpisode(episodeFromArticle(article))}
             className="flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-2 text-xs font-medium text-white hover:opacity-90"
           >
-            <Play size={13} className="fill-current" /> 播放这一期
+            <Play size={13} className="fill-current" /> {t("播放这一期")}
           </button>
         )}
       </div>
@@ -52,7 +53,7 @@ export function EpisodeAudio({ article }: { article: Article }) {
           <ProgressBar />
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-[11px] text-[var(--muted)]">
-              {audio.buffering ? "正在缓冲…" : "后台播放：切换页面或文章都不会中断"}
+              {audio.buffering ? t("正在缓冲…") : t("后台播放：切换页面或文章都不会中断")}
             </span>
             <RateButton />
           </div>

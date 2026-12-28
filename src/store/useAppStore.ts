@@ -22,10 +22,12 @@ import { deleteNote, listNotes, updateNote as repoUpdateNote } from "../features
 import { deleteClipping as repoDeleteClipping, insertClipping, listClippings, updateClippingFields } from "../features/clippings/clippingRepo";
 import { loadSettings, saveSettings } from "../features/settings/settingsRepo";
 import { parseBackup, restoreBackup } from "../features/settings/backup";
+import { setUILanguage as applyUILanguage, type UILanguage } from "../i18n";
 import { makeId } from "../lib/utils";
 import { closeVerificationWindow, deleteTranslationApiKey, isFeedVerified, openVerificationWindow, saveTranslationApiKey } from "../lib/db";
 import { deleteClippingFile } from "../lib/clippingFiles";
 import { mapWithConcurrency } from "../lib/concurrency";
+import { t } from "../i18n";
 
 // Guard against overlapping refreshes. Two concurrent fetches of the same feed
 // both see "no existing article" before either inserts, producing duplicates.
@@ -145,6 +147,7 @@ interface AppState {
   syncClippings: () => Promise<number>;
   openNote: (id: string) => Promise<void>;
   setTheme: (theme: Settings["theme"]) => Promise<void>;
+  setUILanguage: (language: UILanguage) => Promise<void>;
   setAutoRefreshMinutes: (minutes: number) => Promise<void>;
   setTranslationEnabled: (enabled: boolean) => Promise<void>;
   setTranslationEngine: (engine: TranslationEngine) => Promise<void>;
@@ -211,13 +214,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         settings,
         // Paint the last successfully fetched list immediately; no network wait.
         ...(cachedRecommended ? { recommendedFeeds: cachedRecommended.feeds } : {}),
-        ...(cleanedUp > 0 ? { toast: `已按保留策略清理 ${cleanedUp} 篇旧文章` } : {}),
+        ...(cleanedUp > 0 ? { toast: t("已按保留策略清理 {v0} 篇旧文章", { v0: cleanedUp }) } : {}),
       });
       applyTheme(settings.theme);
+      applyUILanguage(settings.uiLanguage);
       // Keep startup fast: refresh the recommended list silently in the background.
       void get().loadRecommendedFeeds();
     } catch (error) {
-      set({ toast: `初始化失败：${errorText(error)}` });
+      set({ toast: t("初始化失败：{v0}", { v0: errorText(error) }) });
     } finally {
       set({ loading: false });
     }
@@ -287,10 +291,10 @@ export const useAppStore = create<AppState>((set, get) => ({
             });
           });
         })
-        .catch((error) => set({ toast: `打开文章失败：${errorText(error)}` }));
+        .catch((error) => set({ toast: t("打开文章失败：{v0}", { v0: errorText(error) }) }));
       return;
     }
-    void hydrateArticleBody(id).catch((error) => set({ toast: `打开文章失败：${errorText(error)}` }));
+    void hydrateArticleBody(id).catch((error) => set({ toast: t("打开文章失败：{v0}", { v0: errorText(error) }) }));
     // Opening an article marks it read; manual "mark unread" stays available.
     if (!article.isRead) {
       void setArticleRead(id, true)
@@ -301,7 +305,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             ),
           });
         })
-        .catch((error) => set({ toast: `标记已读失败：${errorText(error)}` }));
+        .catch((error) => set({ toast: t("标记已读失败：{v0}", { v0: errorText(error) }) }));
     }
   },
   saveReadingProgress: (id, progress) => {
@@ -338,7 +342,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       if (result.status !== "ok") {
         return {
           ...result,
-          error: result.error ?? classifyFullTextError(result.message ?? "未能提取到正文"),
+          error: result.error ?? classifyFullTextError(result.message ?? t("未能提取到正文")),
         };
       }
       await cacheFullText(id, result);
@@ -390,7 +394,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (refreshInFlight) return;
     const { feeds } = get();
     if (feeds.length === 0) {
-      set({ toast: "还没有订阅源，先添加一个吧" });
+      set({ toast: t("还没有订阅源，先添加一个吧") });
       return;
     }
     refreshInFlight = true;
@@ -425,11 +429,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         articles,
         feeds: updatedFeeds,
         toast: failed.length > 0
-          ? `${failed.length} 个源更新失败：${failed[0].feedTitle} — ${failed[0].error}`
-          : `已更新 ${reports.length} 个订阅源，新增 ${totalAdded} 篇文章`,
+          ? t("{v0} 个源更新失败：{v1} — {v2}", { v0: failed.length, v1: failed[0].feedTitle, v2: failed[0].error })
+          : t("已更新 {v0} 个订阅源，新增 {v1} 篇文章", { v0: reports.length, v1: totalAdded }),
       });
     } catch (error) {
-      set({ toast: `刷新失败：${errorText(error)}` });
+      set({ toast: t("刷新失败：{v0}", { v0: errorText(error) }) });
     } finally {
       // Always release both flags, even on error, so the UI never sticks.
       refreshInFlight = false;
@@ -460,11 +464,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         articles,
         feeds,
         toast: result.error
-          ? `${feed.title} 更新失败：${result.error}`
-          : `${feed.title}：新增 ${result.added} 篇，重复 ${result.duplicates} 篇`,
+          ? t("{v0} 更新失败：{v1}", { v0: feed.title, v1: result.error })
+          : t("{v0}：新增 {v1} 篇，重复 {v2} 篇", { v0: feed.title, v1: result.added, v2: result.duplicates }),
       });
     } catch (error) {
-      set({ toast: `刷新失败：${errorText(error)}` });
+      set({ toast: t("刷新失败：{v0}", { v0: errorText(error) }) });
     } finally {
       refreshInFlight = false;
       set({ busy: false, refreshingFeedId: null });
@@ -481,23 +485,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const siteUrl = new URL(feed.url).origin;
       await openVerificationWindow(siteUrl, feed.url);
-      set({ toast: "已在单独窗口打开站点，请完成验证；完成后会自动抓取（切换页面会取消等待）" });
+      set({ toast: t("已在单独窗口打开站点，请完成验证；完成后会自动抓取（切换页面会取消等待）") });
 
       // Poll for the verified feed captured by the in-app browser.
       for (let attempt = 0; attempt < 60; attempt += 1) {
         await delay(2000, controller.signal);
         if (controller.signal.aborted) return;
         if (await isFeedVerified(feed.url)) {
-          set({ toast: "验证成功，正在抓取文章…" });
+          set({ toast: t("验证成功，正在抓取文章…") });
           await closeVerificationWindow().catch(() => undefined);
           await get().refreshOne(id);
           return;
         }
       }
-      set({ toast: "等待验证超时，请确认已在弹出窗口完成验证后，再点一次盾牌按钮" });
+      set({ toast: t("等待验证超时，请确认已在弹出窗口完成验证后，再点一次盾牌按钮") });
     } catch (error) {
       if (!controller.signal.aborted) {
-        set({ toast: `验证失败：${errorText(error)}` });
+        set({ toast: t("验证失败：{v0}", { v0: errorText(error) }) });
       }
     } finally {
       if (verificationController === controller) {
@@ -530,7 +534,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         collapsedInList: false,
         createdAt: Date.now(),
       }, input.apiToken?.trim() || null);
-      set({ feeds: await listFeeds(), toast: "订阅源已添加" });
+      set({ feeds: await listFeeds(), toast: t("订阅源已添加") });
       // Bounded wait for an unrelated refresh; never spin forever on a slow
       // feed, and tell the user to retry instead of silently dropping it.
       const deadline = Date.now() + 3000;
@@ -538,21 +542,21 @@ export const useAppStore = create<AppState>((set, get) => ({
         await delay(100);
       }
       if (refreshInFlight) {
-        set({ toast: "订阅源已添加；当前正在刷新其他源，请稍后手动刷新" });
+        set({ toast: t("订阅源已添加；当前正在刷新其他源，请稍后手动刷新") });
         return;
       }
       await get().refreshOne(id);
     } catch (error) {
-      set({ toast: `添加订阅源失败：${errorText(error)}` });
+      set({ toast: t("添加订阅源失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
   setFeedFolder: async (id, folder) => {
     try {
       await updateFeed(id, { folder });
-      set({ feeds: await listFeeds(), toast: folder ? `已移入分组「${folder}」` : "已移出分组" });
+      set({ feeds: await listFeeds(), toast: folder ? t("已移入分组「{v0}」", { v0: folder }) : t("已移出分组") });
     } catch (error) {
-      set({ toast: `移动分组失败：${errorText(error)}` });
+      set({ toast: t("移动分组失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -561,10 +565,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       await updateFeed(id, { collapsedInList: collapsed });
       set({
         feeds: await listFeeds(),
-        toast: collapsed ? "该订阅源已在文章列表中折叠" : "该订阅源已在文章列表中展开",
+        toast: collapsed ? t("该订阅源已在文章列表中折叠") : t("该订阅源已在文章列表中展开"),
       });
     } catch (error) {
-      set({ toast: `更新列表折叠设置失败：${errorText(error)}` });
+      set({ toast: t("更新列表折叠设置失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -581,19 +585,19 @@ export const useAppStore = create<AppState>((set, get) => ({
         articles: await listArticles(),
         notes: await listNotes(),
         activeFilter: nextFilter,
-        toast: "订阅源已删除",
+        toast: t("订阅源已删除"),
       });
     } catch (error) {
-      set({ toast: `删除订阅源失败：${errorText(error)}` });
+      set({ toast: t("删除订阅源失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
   importFeedsFromOpml: async (xml) => {
     try {
       const count = await importOpml(xml);
-      set({ feeds: await listFeeds(), toast: `已从 OPML 导入 ${count} 个订阅源` });
+      set({ feeds: await listFeeds(), toast: t("已从 OPML 导入 {v0} 个订阅源", { v0: count }) });
     } catch (error) {
-      set({ toast: `OPML 导入失败：${errorText(error)}` });
+      set({ toast: t("OPML 导入失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -614,7 +618,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         unreadSessionReadIds: retained,
       });
     } catch (error) {
-      set({ toast: `标记已读失败：${errorText(error)}` });
+      set({ toast: t("标记已读失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -642,13 +646,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
 
       const label =
-        mode.type === "all" ? "全部已读" : `已清除较早的 ${targetIds.length} 篇未读`;
+        mode.type === "all" ? t("全部已读") : t("已清除较早的 {v0} 篇未读", { v0: targetIds.length });
       get().showToast(
         mode.type === "all"
-          ? `已将 ${targetIds.length} 篇标为已读`
+          ? t("已将 {v0} 篇标为已读", { v0: targetIds.length })
           : label,
         {
-          label: "撤销",
+          label: t("撤销"),
           onClick: () => {
             void setArticlesRead(targetIds, false)
               .then(() => {
@@ -661,18 +665,18 @@ export const useAppStore = create<AppState>((set, get) => ({
                   unreadSessionReadIds: restored,
                 });
                 get().clearToast();
-                get().showToast("已撤销");
+                get().showToast(t("已撤销"));
               })
               .catch((error) => {
                 get().clearToast();
-                get().showToast(`撤销失败：${errorText(error)}`);
+                get().showToast(t("撤销失败：{v0}", { v0: errorText(error) }));
               });
           },
         },
       );
       return true;
     } catch (error) {
-      set({ toast: `批量标记已读失败：${errorText(error)}`, toastAction: null });
+      set({ toast: t("批量标记已读失败：{v0}", { v0: errorText(error) }), toastAction: null });
       return false;
     }
   },
@@ -687,7 +691,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         articles: get().articles.map((item) => item.id === id ? { ...item, isStarred: next } : item),
       });
     } catch (error) {
-      set({ toast: `收藏失败：${errorText(error)}` });
+      set({ toast: t("收藏失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -709,9 +713,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         createdAt: Date.now(),
       };
       await insertClipping(clipping);
-      set({ clippings: [clipping, ...get().clippings], toast: "已保存为笔记" });
+      set({ clippings: [clipping, ...get().clippings], toast: t("已保存为笔记") });
     } catch (error) {
-      set({ toast: `笔记保存失败：${errorText(error)}` });
+      set({ toast: t("笔记保存失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -723,10 +727,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         notes: await listNotes(),
         clippings: get().clippings.map((c) => c.id === id ? { ...c, summary: text } : c),
-        toast: "笔记已更新",
+        toast: t("笔记已更新"),
       });
     } catch (error) {
-      set({ toast: `笔记更新失败：${errorText(error)}` });
+      set({ toast: t("笔记更新失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -736,10 +740,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         notes: get().notes.filter((note) => note.id !== id),
         clippings: get().clippings.filter((c) => c.id !== id),
-        toast: "笔记已删除",
+        toast: t("笔记已删除"),
       });
     } catch (error) {
-      set({ toast: `笔记删除失败：${errorText(error)}` });
+      set({ toast: t("笔记删除失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -749,10 +753,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         clippings: [clipping, ...get().clippings],
         ...(clipping.kind === "note" ? { notes: await listNotes() } : {}),
-        toast: "已保存到剪藏",
+        toast: t("已保存到剪藏"),
       });
     } catch (error) {
-      set({ toast: `剪藏保存失败：${errorText(error)}` });
+      set({ toast: t("剪藏保存失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -770,10 +774,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         clippings: get().clippings.map((item) => item.id === id ? next : item),
         ...(current.kind === "note" ? { notes: await listNotes() } : {}),
-        toast: "剪藏已更新",
+        toast: t("剪藏已更新"),
       });
     } catch (error) {
-      set({ toast: `剪藏更新失败：${errorText(error)}` });
+      set({ toast: t("剪藏更新失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -787,8 +791,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         clippings: latest,
         toast: fresh.length === 1
-          ? `已收到剪藏：${fresh[0].title || "新内容"}`
-          : `已收到 ${fresh.length} 条剪藏`,
+          ? t("已收到剪藏：{v0}", { v0: fresh[0].title || t("新内容") })
+          : t("已收到 {v0} 条剪藏", { v0: fresh.length }),
       });
       return fresh.length;
     } catch {
@@ -809,10 +813,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       set({
         clippings: get().clippings.filter((clipping) => clipping.id !== id),
-        toast: "剪藏已删除",
+        toast: t("剪藏已删除"),
       });
     } catch (error) {
-      set({ toast: `剪藏删除失败：${errorText(error)}` });
+      set({ toast: t("剪藏删除失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -823,7 +827,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const existing = get().articles.find((item) => item.id === note.articleId);
       const article = existing ?? await getArticle(note.articleId);
       if (!article) {
-        set({ notes: await listNotes(), toast: "这篇原文已被删除" });
+        set({ notes: await listNotes(), toast: t("这篇原文已被删除") });
         return;
       }
       set({
@@ -837,7 +841,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
       get().selectArticle(article.id);
     } catch (error) {
-      set({ toast: `打开原文失败：${errorText(error)}` });
+      set({ toast: t("打开原文失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -848,7 +852,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       applyTheme(theme);
       set({ settings });
     } catch (error) {
-      set({ toast: `主题设置失败：${errorText(error)}` });
+      set({ toast: t("主题设置失败：{v0}", { v0: errorText(error) }) });
+    }
+  },
+
+  setUILanguage: async (language) => {
+    const settings = { ...get().settings, uiLanguage: language };
+    try {
+      await saveSettings(settings);
+      applyUILanguage(language);
+      set({ settings });
+    } catch (error) {
+      set({ toast: t("界面语言设置失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -856,9 +871,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const settings = { ...get().settings, autoRefreshMinutes: minutes };
     try {
       await saveSettings(settings);
-      set({ settings, toast: minutes === 0 ? "已关闭自动刷新" : `已设置为每 ${minutes} 分钟自动刷新` });
+      set({ settings, toast: minutes === 0 ? t("已关闭自动刷新") : t("已设置为每 {v0} 分钟自动刷新", { v0: minutes }) });
     } catch (error) {
-      set({ toast: `设置自动刷新失败：${errorText(error)}` });
+      set({ toast: t("设置自动刷新失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -868,7 +883,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await saveSettings(settings);
       set({ settings });
     } catch (error) {
-      set({ toast: `翻译设置失败：${errorText(error)}` });
+      set({ toast: t("翻译设置失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -878,7 +893,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await saveSettings(settings);
       set({ settings });
     } catch (error) {
-      set({ toast: `翻译引擎设置失败：${errorText(error)}` });
+      set({ toast: t("翻译引擎设置失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -888,7 +903,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await saveSettings(settings);
       set({ settings });
     } catch (error) {
-      set({ toast: `目标语言设置失败：${errorText(error)}` });
+      set({ toast: t("目标语言设置失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -898,7 +913,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await saveSettings(settings);
       set({ settings });
     } catch (error) {
-      set({ toast: `分享风格保存失败：${errorText(error)}` });
+      set({ toast: t("分享风格保存失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -908,10 +923,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       await saveSettings(settings);
       set({
         settings,
-        toast: days > 0 ? `自动清理已开启：只保留最近 ${days} 天` : "自动清理已关闭",
+        toast: days > 0 ? t("自动清理已开启：只保留最近 {v0} 天", { v0: days }) : t("自动清理已关闭"),
       });
     } catch (error) {
-      set({ toast: `保留策略保存失败：${errorText(error)}` });
+      set({ toast: t("保留策略保存失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -921,7 +936,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       await saveSettings(settings);
       set({ settings });
     } catch (error) {
-      set({ toast: `阅读排版保存失败：${errorText(error)}` });
+      set({ toast: t("阅读排版保存失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -936,10 +951,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         articles,
         notes,
         selectedArticleId: selected && alive.has(selected) ? selected : null,
-        toast: removed > 0 ? `已清理 ${removed} 篇文章` : "没有符合条件的文章",
+        toast: removed > 0 ? t("已清理 {v0} 篇文章", { v0: removed }) : t("没有符合条件的文章"),
       });
     } catch (error) {
-      set({ toast: `清理失败：${errorText(error)}` });
+      set({ toast: t("清理失败：{v0}", { v0: errorText(error) }) });
     } finally {
       set({ busy: false });
     }
@@ -951,10 +966,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       const summary = await restoreBackup(parseBackup(text));
       await get().initialize();
       set({
-        toast: `备份已导入：${summary.feeds} 个订阅源、${summary.articles} 篇文章、${summary.notes} 条笔记、${summary.clippings} 条剪藏`,
+        toast: t("备份已导入：{v0} 个订阅源、{v1} 篇文章、{v2} 条笔记、{v3} 条剪藏", { v0: summary.feeds, v1: summary.articles, v2: summary.notes, v3: summary.clippings }),
       });
     } catch (error) {
-      set({ toast: `导入备份失败：${errorText(error)}` });
+      set({ toast: t("导入备份失败：{v0}", { v0: errorText(error) }) });
     } finally {
       set({ busy: false });
     }
@@ -968,27 +983,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     };
     try {
       await saveSettings(settings);
-      set({ settings, toast: "翻译引擎配置已保存" });
+      set({ settings, toast: t("翻译引擎配置已保存") });
     } catch (error) {
-      set({ toast: `翻译配置保存失败：${errorText(error)}` });
+      set({ toast: t("翻译配置保存失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
   saveTranslationKey: async (key) => {
     try {
       await saveTranslationApiKey(key.trim());
-      set({ toast: key.trim() ? "翻译 API Key 已保存到系统钥匙串" : "翻译 API Key 已清除" });
+      set({ toast: key.trim() ? t("翻译 API Key 已保存到系统钥匙串") : t("翻译 API Key 已清除") });
     } catch (error) {
-      set({ toast: `保存翻译 API Key 失败：${errorText(error)}` });
+      set({ toast: t("保存翻译 API Key 失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
   clearTranslationKey: async () => {
     try {
       await deleteTranslationApiKey();
-      set({ toast: "翻译 API Key 已清除" });
+      set({ toast: t("翻译 API Key 已清除") });
     } catch (error) {
-      set({ toast: `清除翻译 API Key 失败：${errorText(error)}` });
+      set({ toast: t("清除翻译 API Key 失败：{v0}", { v0: errorText(error) }) });
     }
   },
 
@@ -1045,6 +1060,6 @@ function errorText(error: unknown): string {
 
 if (typeof window !== "undefined") {
   window.addEventListener("foxnest:storage-error", () => {
-    useAppStore.getState().showToast("本地数据保存失败，请检查浏览器存储空间或隐私模式");
+    useAppStore.getState().showToast(t("本地数据保存失败，请检查浏览器存储空间或隐私模式"));
   });
 }

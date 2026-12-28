@@ -1,4 +1,5 @@
-import { addPluginListener, invoke, type PluginListener } from "@tauri-apps/api/core";
+import { addPluginListener, invoke, type PluginListener } from "@tauri-apps/api/core";import { t } from "../../i18n";
+
 import {
   INITIAL_AUDIO_STATE,
   type AudioEngine,
@@ -110,7 +111,7 @@ export class NativeAudioEngine implements AudioEngine {
     void invoke(`plugin:foxnest-audio|${command}`, { payload }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
       this.clearStatePoll();
-      this.emit({ paused: true, buffering: false, error: `后台播放失败：${message}` });
+      this.emit({ paused: true, buffering: false, error: t("后台播放失败：{v0}", { v0: message }) });
     });
   }
 
@@ -129,7 +130,7 @@ export class NativeAudioEngine implements AudioEngine {
     this.call("play", {
       id: source.id,
       url: source.url,
-      title: source.title ?? "播客播放",
+      title: source.title ?? t("播客播放"),
       positionSecs: 0,
       durationSecs: source.durationSecs,
       rate,

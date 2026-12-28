@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { t } from "../i18n";
 
 export interface ArticleShareData {
   title: string;
@@ -25,9 +26,9 @@ export function buildSourceShareText({ title, text, url }: ArticleShareData): st
   return [
     title,
     summary,
-    "—— 来自 Foxnest 阅读器 · 本地优先的 RSS 与播客",
-    url ? `原文：${url}` : "",
-    `下载 Foxnest：${APP_SITE_URL}`,
+    t("—— 来自 Foxnest 阅读器 · 本地优先的 RSS 与播客"),
+    url ? t("原文：{v0}", { v0: url }) : "",
+    t("下载 Foxnest：{v0}", { v0: APP_SITE_URL }),
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -119,7 +120,7 @@ export async function saveImage(dataUrl: string, defaultName: string): Promise<"
       ]);
       const path = await save({
         defaultPath: defaultName,
-        filters: [{ name: "图片", extensions: ["png"] }],
+        filters: [{ name: t("图片"), extensions: ["png"] }],
       });
       if (!path) return "cancelled";
       await writeFile(path, bytes);

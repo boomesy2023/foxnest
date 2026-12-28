@@ -8,7 +8,8 @@ import { cn } from "../../lib/cn";
 import { safeJsonArray } from "../../lib/utils";
 import type { Clipping, ClippingKind } from "../../types";
 import { ClippingEditor } from "./ClippingEditor";
-import { emptyClippingDraft, type ClippingDraft } from "./shareCapture";
+import { emptyClippingDraft, type ClippingDraft } from "./shareCapture";import { t } from "../../i18n";
+
 import {
   ClippingPreview,
   PreviewThumb,
@@ -17,13 +18,13 @@ import {
 } from "./clippingUi";
 
 const FILTERS: Array<{ value: ClippingKind | "all"; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "link", label: "链接" },
-  { value: "image", label: "图片" },
-  { value: "video", label: "视频" },
-  { value: "note", label: "文本" },
+  { value: "all", label: t("全部") },
+  { value: "link", label: t("链接") },
+  { value: "image", label: t("图片") },
+  { value: "video", label: t("视频") },
+  { value: "note", label: t("文本") },
   { value: "pdf", label: "PDF" },
-  { value: "html", label: "正文" },
+  { value: "html", label: t("正文") },
 ];
 
 export function ClippingsView({ embedded = false }: { embedded?: boolean }) {
@@ -50,11 +51,11 @@ export function ClippingsView({ embedded = false }: { embedded?: boolean }) {
         {!embedded && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-base font-medium">剪藏</h1>
-              <p className="mt-1 text-xs text-[var(--muted)]">链接、截图、视频、文本、PDF 和正文，按类型预览</p>
+              <h1 className="text-base font-medium">{t("剪藏")}</h1>
+              <p className="mt-1 text-xs text-[var(--muted)]">{t("链接、截图、视频、文本、PDF 和正文，按类型预览")}</p>
             </div>
             <Button variant="primary" size="sm" onClick={() => setDraft(emptyClippingDraft())}>
-              <Plus size={14} /> 添加链接
+              <Plus size={14} /> {t("添加链接")}
             </Button>
           </div>
         )}
@@ -62,10 +63,10 @@ export function ClippingsView({ embedded = false }: { embedded?: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           {embedded && (
             <Button variant="primary" size="sm" onClick={() => setDraft(emptyClippingDraft())}>
-              <Plus size={14} /> 添加
+              <Plus size={14} /> {t("添加")}
             </Button>
           )}
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索剪藏" className="max-w-[180px]" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("搜索剪藏")} className="max-w-[180px]" />
           <div className="flex flex-wrap gap-1">
             {FILTERS.map((item) => (
               <button
@@ -86,8 +87,8 @@ export function ClippingsView({ embedded = false }: { embedded?: boolean }) {
 
         {visible.length === 0 && (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <p className="text-sm font-medium">没有匹配的剪藏</p>
-            <p className="text-xs text-[var(--muted)]">在分享菜单里选择 Foxnest，或手动添加链接</p>
+            <p className="text-sm font-medium">{t("没有匹配的剪藏")}</p>
+            <p className="text-xs text-[var(--muted)]">{t("在分享菜单里选择 Foxnest，或手动添加链接")}</p>
           </div>
         )}
 
@@ -149,11 +150,11 @@ function ClippingRow({
       </button>
       <div className="flex shrink-0 items-center gap-0.5">
         {item.url && (
-          <button onClick={() => void openExternalUrl(item.url)} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="查看原始链接">
+          <button onClick={() => void openExternalUrl(item.url)} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title={t("查看原始链接")}>
             <ExternalLink size={14} />
           </button>
         )}
-        <button onClick={onDelete} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600" title="删除剪藏" aria-label="删除剪藏">
+        <button onClick={onDelete} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600" title={t("删除剪藏")} aria-label={t("删除剪藏")}>
           <Trash2 size={14} />
         </button>
       </div>

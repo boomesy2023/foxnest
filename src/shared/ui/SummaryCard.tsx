@@ -9,6 +9,7 @@ import {
   type SummaryStyle,
 } from "../../features/translation/summaryService";
 import { Button } from "./Button";
+import { t } from "../../i18n";
 
 interface SummaryCardProps {
   summary: string;
@@ -30,7 +31,7 @@ function engineLabel(modelLabel: string): string {
   const [engine, ...rest] = modelLabel.split(":");
   const model = rest.join(":");
   if (engine === "ollama") return model ? `Ollama · ${model}` : "Ollama";
-  if (engine === "openai") return model ? `OpenAI 兼容 · ${model}` : "OpenAI 兼容";
+  if (engine === "openai") return model ? t("OpenAI 兼容 · {v0}", { v0: model }) : t("OpenAI 兼容");
   return modelLabel;
 }
 
@@ -51,7 +52,7 @@ export function SummaryCard({
   const hasSummary = Boolean(summary);
   const copy = async () => {
     if (!hasSummary) return;
-    onToast((await copyText(summary)) ? "摘要已复制" : "复制失败，请重试");
+    onToast((await copyText(summary)) ? t("摘要已复制") : t("复制失败，请重试"));
   };
 
   return (
@@ -59,10 +60,10 @@ export function SummaryCard({
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles size={15} className="shrink-0 text-[var(--accent)]" />
-          <h2 className="text-[13px] font-medium">AI 摘要</h2>
+          <h2 className="text-[13px] font-medium">{t("AI 摘要")}</h2>
           {hasSummary && !loading && (
             <span className="truncate text-[11px] text-[var(--muted)]">
-              {SUMMARY_STYLE_LABELS[summaryStyle as SummaryStyle] ?? "摘要"}
+              {t(SUMMARY_STYLE_LABELS[summaryStyle as SummaryStyle] ?? "摘要")}
               {model ? ` · ${engineLabel(model)}` : ""}
               {generatedAt
                 ? ` · ${formatDistanceToNow(generatedAt, { addSuffix: true, locale: zhCN })}`
@@ -74,7 +75,7 @@ export function SummaryCard({
           type="button"
           className="rounded p-1 text-[var(--muted)] hover:bg-[var(--accent-soft)]"
           onClick={onClose}
-          aria-label="收起摘要"
+          aria-label={t("收起摘要")}
         >
           <X size={15} />
         </button>
@@ -94,7 +95,7 @@ export function SummaryCard({
             onClick={() => onStyleChange(option)}
             disabled={loading}
           >
-            {SUMMARY_STYLE_LABELS[option]}
+            {t(SUMMARY_STYLE_LABELS[option])}
           </button>
         ))}
       </div>
@@ -103,12 +104,12 @@ export function SummaryCard({
 
       {loading ? (
         <p className="mt-3 text-[13px] text-[var(--muted)]">
-          {progress ? `生成中 ${progress}…` : "生成摘要中…"}
+          {progress ? t("生成中 {v0}…", { v0: progress }) : t("生成摘要中…")}
         </p>
       ) : hasSummary ? (
         <p className="mt-3 whitespace-pre-wrap text-[13px] leading-6">{summary}</p>
       ) : (
-        !error && <p className="mt-3 text-[12px] text-[var(--muted)]">选择风格后点击下方按钮生成摘要。</p>
+        !error && <p className="mt-3 text-[12px] text-[var(--muted)]">{t("选择风格后点击下方按钮生成摘要。")}</p>
       )}
 
       <div className="mt-3 flex items-center gap-2">
@@ -119,11 +120,11 @@ export function SummaryCard({
           onClick={onGenerate}
         >
           <Sparkles size={14} />
-          {loading ? "生成中…" : hasSummary ? "重新生成" : "生成摘要"}
+          {loading ? t("生成中…") : hasSummary ? t("重新生成") : t("生成摘要")}
         </Button>
         {hasSummary && !loading && (
           <Button size="sm" variant="ghost" onClick={() => void copy()}>
-            <Copy size={14} /> 复制
+            <Copy size={14} /> {t("复制")}
           </Button>
         )}
       </div>

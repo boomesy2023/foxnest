@@ -4,6 +4,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { Button } from "../../shared/ui/Button";
 import { cn } from "../../lib/cn";
 import { FEED_CATEGORIES, type FeedCategory, type RecommendedFeed } from "./recommendedFeeds";
+import { t } from "../../i18n";
 
 const CATEGORY_ICONS: Record<FeedCategory, typeof Cpu> = {
   科技: Cpu,
@@ -43,7 +44,7 @@ export function RecommendedFeedsPanel({ compact = false }: RecommendedFeedsPanel
     try {
       await addFeed({ title: preset.title, url: preset.url, folder: preset.category, kind: "rss" });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "订阅源添加失败");
+      setError(cause instanceof Error ? cause.message : t("订阅源添加失败"));
     } finally {
       setPresetAdding(null);
     }
@@ -60,8 +61,8 @@ export function RecommendedFeedsPanel({ compact = false }: RecommendedFeedsPanel
     >
       <div className="flex min-h-16 items-center border-b border-[var(--border)] px-4 py-3">
         <div>
-          <h2 className="text-sm font-medium">推荐订阅源</h2>
-          <p className="mt-0.5 text-[11px] text-[var(--muted)]">官方或长期维护的 RSS / Atom</p>
+          <h2 className="text-sm font-medium">{t("推荐订阅源")}</h2>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">{t("官方或长期维护的 RSS / Atom")}</p>
         </div>
       </div>
       {error && (
@@ -98,7 +99,7 @@ export function RecommendedFeedsPanel({ compact = false }: RecommendedFeedsPanel
       </div>
       <div className={cn("divide-y divide-[var(--border)]", compact && "max-h-[46vh] overflow-y-auto")} role="tabpanel">
         {categoryFeeds.length === 0 && (
-          <p className="px-4 py-8 text-center text-xs text-[var(--muted)]">该分类暂无推荐订阅源</p>
+          <p className="px-4 py-8 text-center text-xs text-[var(--muted)]">{t("该分类暂无推荐订阅源")}</p>
         )}
         {categoryFeeds.map((preset) => {
           const presetUrl = normalizeFeedUrl(preset.url);
@@ -129,7 +130,7 @@ export function RecommendedFeedsPanel({ compact = false }: RecommendedFeedsPanel
                 disabled={added || presetAdding !== null}
                 onClick={() => void addPreset(preset)}
               >
-                {added ? <><Check size={12} />已添加</> : presetAdding === preset.url ? "添加中…" : "添加"}
+                {added ? <><Check size={12} />{t("已添加")}</> : presetAdding === preset.url ? t("添加中…") : t("添加")}
               </Button>
             </div>
           );

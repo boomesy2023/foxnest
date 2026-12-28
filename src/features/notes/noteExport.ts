@@ -1,11 +1,12 @@
 import { saveTextFile } from "../../lib/saveTextFile";
 import type { NoteWithArticle } from "../../types";
+import { t } from "../../i18n";
 
 export function notesToMarkdown(notes: NoteWithArticle[]): string {
   const lines = [
-    "# Foxnest 笔记",
+    t("# Foxnest 笔记"),
     "",
-    `导出时间：${new Date().toLocaleString("zh-CN")}`,
+    t("导出时间：{v0}", { v0: new Date().toLocaleString("zh-CN") }),
     "",
   ];
   for (const note of notes) {
@@ -14,8 +15,8 @@ export function notesToMarkdown(notes: NoteWithArticle[]): string {
       "",
       ...note.quote.split("\n").map((line) => `> ${line}`),
       "",
-      `- 订阅源：${note.feedTitle}`,
-      `- 记录时间：${new Date(note.createdAt).toLocaleString("zh-CN")}`,
+      t("- 订阅源：{v0}", { v0: note.feedTitle }),
+      t("- 记录时间：{v0}", { v0: new Date(note.createdAt).toLocaleString("zh-CN") }),
       "",
     );
   }

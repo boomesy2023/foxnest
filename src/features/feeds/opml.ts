@@ -2,6 +2,7 @@ import { getDb } from "../../lib/db";
 import { makeId } from "../../lib/utils";
 import type { Feed } from "../../types";
 import { insertFeed, listFeeds } from "./feedRepo";
+import { t } from "../../i18n";
 
 export interface OpmlFeed {
   title: string;
@@ -47,9 +48,9 @@ function walkOutlines(nodes: Element[], folder: string | null): OpmlFeed[] {
 export function parseOpml(xml: string): OpmlFeed[] {
   const doc = new DOMParser().parseFromString(xml.replace(/^\uFEFF/, ""), "text/xml");
   const error = doc.getElementsByTagName("parsererror")[0];
-  if (error) throw new Error(`OPML 解析失败：${error.textContent?.slice(0, 120)}`);
+  if (error) throw new Error(t("OPML 解析失败：{v0}", { v0: error.textContent?.slice(0, 120) }));
   const body = doc.getElementsByTagName("body")[0];
-  if (!body) throw new Error("OPML 缺少 body 节点");
+  if (!body) throw new Error(t("OPML 缺少 body 节点"));
   const result = walkOutlines(Array.from(body.children), null);
   return result.filter((f) => /^https?:\/\//i.test(f.url));
 }

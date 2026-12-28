@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "./db";
+import { t } from "../i18n";
 
 /** Remove a locally stored clipping attachment (PDF, HTML, screenshot). */
 export async function deleteClippingFile(path: string): Promise<void> {
@@ -15,10 +16,10 @@ interface SaveResult {
 }
 
 const FILTERS: Record<ManualMediaKind, { name: string; extensions: string[] }[]> = {
-  image: [{ name: "图片", extensions: ["png", "jpg", "jpeg", "gif", "webp"] }],
-  video: [{ name: "视频", extensions: ["mp4", "mov", "webm"] }],
+  image: [{ name: t("图片"), extensions: ["png", "jpg", "jpeg", "gif", "webp"] }],
+  video: [{ name: t("视频"), extensions: ["mp4", "mov", "webm"] }],
   pdf: [{ name: "PDF", extensions: ["pdf"] }],
-  html: [{ name: "网页 / 文本", extensions: ["html", "htm", "txt", "md"] }],
+  html: [{ name: t("网页 / 文本"), extensions: ["html", "htm", "txt", "md"] }],
 };
 
 /**

@@ -1,5 +1,6 @@
 import { version as appVersion } from "../../../package.json";
 import { openExternalUrl } from "../../lib/db";
+import { t } from "../../i18n";
 
 const FEEDBACK_ISSUE_URL = "https://github.com/boomesy2023/foxnest/issues/new";
 
@@ -15,20 +16,20 @@ export function detectFeedbackPlatform(userAgent: string): string {
 
 function buildFeedbackBody(platform: string, version: string): string {
   return [
-    "## 环境",
-    `- 平台：${platform}`,
-    `- 版本：v${version}`,
+    t("## 环境"),
+    t("- 平台：{v0}", { v0: platform }),
+    t("- 版本：v{v0}", { v0: version }),
     "",
-    "## 遇到了什么 / 建议是什么",
+    t("## 遇到了什么 / 建议是什么"),
     "",
-    "（请在这里描述）",
+    t("（请在这里描述）"),
     "",
-    "## 复现步骤（问题反馈请填写）",
+    t("## 复现步骤（问题反馈请填写）"),
     "",
     "1. ",
     "2. ",
     "",
-    "## 期望的结果",
+    t("## 期望的结果"),
     "",
     "",
   ].join("\n");
@@ -44,7 +45,7 @@ export function buildFeedbackIssueUrl(opts: {
 }): string {
   const params = new URLSearchParams({
     template: "feedback.md",
-    title: "[反馈] ",
+    title: t("[反馈] "),
     body: buildFeedbackBody(
       detectFeedbackPlatform(opts.userAgent),
       opts.version,

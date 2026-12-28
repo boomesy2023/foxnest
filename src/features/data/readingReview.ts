@@ -1,4 +1,5 @@
 import type { ReviewArticle } from "./dashboardRepo";
+import { t } from "../../i18n";
 
 export interface YearSummary {
   year: number;
@@ -61,7 +62,7 @@ export function buildReadingReview(
     const feedId = article.feedId || "__unknown__";
     let rank = byFeed.get(feedId);
     if (!rank) {
-      rank = { feedId, title: article.feedTitle || "未命名订阅源", count: 0 };
+      rank = { feedId, title: article.feedTitle || t("未命名订阅源"), count: 0 };
       byFeed.set(feedId, rank);
     }
     rank.count += 1;

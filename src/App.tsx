@@ -14,6 +14,7 @@ import { isTauri } from "./lib/db";
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
 import { isErrorToast, toastDurationMs } from "./lib/toast";
+import { t } from "./i18n";
 
 // Non-default pages and on-demand overlays are split into separate chunks so
 // the reader shell stays small on first paint.
@@ -193,13 +194,13 @@ export default function App() {
   if (loading) {
     return (
       <div className="flex h-dvh items-center justify-center text-[var(--muted)]">
-        正在加载 Foxnest…
+        {t("正在加载 Foxnest…")}
       </div>
     );
   }
 
   return (
-    <Suspense fallback={<div className="flex h-dvh items-center justify-center text-[var(--muted)]">加载中…</div>}>
+    <Suspense fallback={<div className="flex h-dvh items-center justify-center text-[var(--muted)]">{t("加载中…")}</div>}>
     <div className="app-shell flex flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="flex min-h-12 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 pt-[env(safe-area-inset-top)]">
         <button onClick={() => setPage("reader")} className="flex items-center gap-2 text-[15px] font-semibold">
@@ -207,18 +208,18 @@ export default function App() {
           <span>Foxnest</span>
         </button>
         <div className="ml-4 hidden gap-1 md:flex">
-          <NavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={15} />} label="阅读" />
-          <NavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={15} />} label="收藏" />
-          <NavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={15} />} label="订阅源" />
-          <NavButton active={page === "data"} onClick={() => setPage("data")} icon={<Database size={15} />} label="数据" />
-          <NavButton active={page === "settings" || page === "login"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label="设置" />
+          <NavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={15} />} label={t("阅读")} />
+          <NavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={15} />} label={t("收藏")} />
+          <NavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={15} />} label={t("订阅源")} />
+          <NavButton active={page === "data"} onClick={() => setPage("data")} icon={<Database size={15} />} label={t("数据")} />
+          <NavButton active={page === "settings" || page === "login"} onClick={() => setPage("settings")} icon={<SettingsIcon size={15} />} label={t("设置")} />
         </div>
         <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
             onClick={() => setFiltersOpen((value) => !value)}
             className="rounded-md p-2 text-[var(--muted)] hover:bg-[var(--accent-soft)] md:hidden"
-            aria-label="筛选订阅源"
+            aria-label={t("筛选订阅源")}
           >
             <ListFilter size={18} />
           </button>
@@ -233,42 +234,42 @@ export default function App() {
                 type="button"
                 className="fixed inset-0 z-40 bg-black/30 md:hidden"
                 onClick={() => setFiltersOpen(false)}
-                aria-label="关闭筛选"
+                aria-label={t("关闭筛选")}
               />
             )}
             <aside className={cn(
               "fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-2xl md:static md:z-auto md:w-44 md:translate-x-0 md:py-3 md:shadow-none",
               filtersOpen ? "translate-x-0" : "-translate-x-full",
             )}>
-              <p className="px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">筛选</p>
+              <p className="px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">{t("筛选")}</p>
               <SideItem
                 active={activeFilter.type === "all"}
                 onClick={() => chooseFilter({ type: "all" })}
                 icon={<Rss size={13} />}
-                label="全部文章"
+                label={t("全部文章")}
               />
               <SideItem
                 active={activeFilter.type === "unread"}
                 onClick={() => chooseFilter({ type: "unread" })}
                 icon={<Inbox size={13} />}
-                label="未读文章"
+                label={t("未读文章")}
                 count={unreadCount}
               />
               <SideItem
                 active={activeFilter.type === "starred"}
                 onClick={() => chooseFilter({ type: "starred" })}
                 icon={<Star size={13} />}
-                label="已收藏"
+                label={t("已收藏")}
               />
               <SideItem
                 active={activeFilter.type === "continue"}
                 onClick={() => chooseFilter({ type: "continue" })}
                 icon={<BookOpen size={13} />}
-                label="继续阅读"
+                label={t("继续阅读")}
                 count={continueArticles.length}
               />
 
-              <p className="mt-4 px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">订阅源</p>
+              <p className="mt-4 px-3 pb-2 text-[13px] font-medium uppercase tracking-wide text-[var(--muted)]">{t("订阅源")}</p>
               {groupedFeeds.loose.map((feed) => (
                 <SideItem
                   key={feed.id}
@@ -287,7 +288,7 @@ export default function App() {
                       <button
                         onClick={() => toggleFolder(name)}
                         className="ml-1 rounded p-1 text-[var(--muted)] hover:bg-[var(--accent-soft)]/50"
-                        title={collapsed ? "展开分组" : "收起分组"}
+                        title={collapsed ? t("展开分组") : t("收起分组")}
                       >
                         {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                       </button>
@@ -351,10 +352,10 @@ export default function App() {
       </main>
 
       <nav className={cn("fixed inset-x-0 bottom-0 flex items-stretch justify-around border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] md:hidden", filtersOpen ? "z-30" : "z-40")}>
-        <MobileNavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={18} />} label="阅读" />
-        <MobileNavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={18} />} label="收藏" />
-        <MobileNavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={18} />} label="订阅源" />
-        <MobileNavButton active={page === "settings" || page === "data" || page === "login"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label="设置" />
+        <MobileNavButton active={page === "reader"} onClick={() => setPage("reader")} icon={<Rss size={18} />} label={t("阅读")} />
+        <MobileNavButton active={page === "favorites"} onClick={() => setPage("favorites")} icon={<Star size={18} />} label={t("收藏")} />
+        <MobileNavButton active={page === "feeds"} onClick={() => setPage("feeds")} icon={<Folder size={18} />} label={t("订阅源")} />
+        <MobileNavButton active={page === "settings" || page === "data" || page === "login"} onClick={() => setPage("settings")} icon={<SettingsIcon size={18} />} label={t("设置")} />
       </nav>
 
       {page === "reader" && (
@@ -397,7 +398,7 @@ export default function App() {
           <button
             type="button"
             className="shrink-0 opacity-70 hover:opacity-100"
-            aria-label="关闭提示"
+            aria-label={t("关闭提示")}
             onClick={clearToast}
           >
             <X size={13} />

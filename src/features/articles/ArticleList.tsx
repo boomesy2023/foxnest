@@ -10,13 +10,14 @@ import { episodeFromArticle } from "../podcast/types";
 import { filterScrollKey, getListScroll, setListScroll } from "./listScrollMemory";
 import { isReadingInProgress } from "./readingProgress";
 import { RecommendedFeedsPanel } from "../feeds/RecommendedFeedsPanel";
+import { t } from "../../i18n";
 
 function timeLabel(timestamp: number): string {
   const diff = Date.now() - timestamp;
   const hour = 60 * 60 * 1000;
-  if (diff < hour) return `${Math.max(1, Math.floor(diff / 60000))} 分钟前`;
-  if (diff < 24 * hour) return `${Math.floor(diff / hour)} 小时前`;
-  if (diff < 7 * 24 * hour) return `${Math.floor(diff / (24 * hour))} 天前`;
+  if (diff < hour) return t("{v0} 分钟前", { v0: Math.max(1, Math.floor(diff / 60000)) });
+  if (diff < 24 * hour) return t("{v0} 小时前", { v0: Math.floor(diff / hour) });
+  if (diff < 7 * 24 * hour) return t("{v0} 天前", { v0: Math.floor(diff / (24 * hour)) });
   return new Date(timestamp).toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
 }
 
@@ -110,7 +111,7 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
         )}
       >
         <Check size={16} />
-        {article.isRead ? "标为未读" : "标为已读"}
+        {article.isRead ? t("标为未读") : t("标为已读")}
       </div>
       <div
         className={cn(
@@ -154,7 +155,7 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
                   <span>·</span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[var(--accent)]">
                     <Headphones size={12} />
-                    {article.audioDurationSecs > 0 ? formatClock(article.audioDurationSecs) : "播客"}
+                    {article.audioDurationSecs > 0 ? formatClock(article.audioDurationSecs) : t("播客")}
                   </span>
                 </>
               )}
@@ -162,7 +163,7 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
             <div className="flex shrink-0 items-center gap-1">
               {article.audioUrl && (
                 <button
-                  title={playingId === article.id ? (paused ? "继续播放" : "暂停") : "播放这一期"}
+                  title={playingId === article.id ? (paused ? t("继续播放") : t("暂停")) : t("播放这一期")}
                   onClick={(event) => {
                     event.stopPropagation();
                     const player = usePlayerStore.getState();
@@ -175,7 +176,7 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
                 </button>
               )}
               <button
-                title={article.isRead ? "标为未读" : "标为已读"}
+                title={article.isRead ? t("标为未读") : t("标为已读")}
                 onClick={(event) => {
                   event.stopPropagation();
                   void toggleRead(article.id);
@@ -185,7 +186,7 @@ function ArticleRow({ article, active, onSelect, nested, snippet }: { article: A
                 <Check size={15} className={article.isRead ? "text-[var(--accent)]" : ""} />
               </button>
               <button
-                title={article.isStarred ? "取消收藏" : "收藏"}
+                title={article.isStarred ? t("取消收藏") : t("收藏")}
                 onClick={(event) => {
                   event.stopPropagation();
                   void toggleStarred(article.id);
@@ -260,11 +261,11 @@ function FeedCollapseRow({
             )}
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)] md:text-[13px]">
               <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
-                {members.length} 篇文章
+                {members.length} {t("篇文章")}
               </span>
               {unread > 0 && (
                 <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[var(--accent)]">
-                  {unread} 未读
+                  {unread} {t("未读")}
                 </span>
               )}
               {latest && (
@@ -279,10 +280,10 @@ function FeedCollapseRow({
         {unread > 0 && (
           <button
             className="mt-0.5 flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs text-[var(--muted)] hover:bg-[var(--accent)]/15 hover:text-[var(--accent)]"
-            title="把该订阅源当前所有未读标为已读"
+            title={t("把该订阅源当前所有未读标为已读")}
             onClick={() => onMarkRead({ type: "all" })}
           >
-            <Check size={14} /> 全部已读
+            <Check size={14} /> {t("全部已读")}
           </button>
         )}
       </div>
@@ -291,10 +292,10 @@ function FeedCollapseRow({
           {unread > KEEP_RECENT_COUNT && (
             <button
               className="flex w-full items-center justify-center gap-1.5 border-b border-[var(--border)] py-2.5 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)]/60 hover:text-[var(--text)]"
-              title={`保留最近 ${KEEP_RECENT_COUNT} 篇未读，把更早的未读标为已读`}
+              title={t("保留最近 {v0} 篇未读，把更早的未读标为已读", { v0: KEEP_RECENT_COUNT })}
               onClick={() => onMarkRead({ type: "keepRecent", keep: KEEP_RECENT_COUNT })}
             >
-              <Check size={13} /> 清除较早的未读（保留最近 {KEEP_RECENT_COUNT} 篇）
+              <Check size={13} /> {t("清除较早的未读（保留最近")} {KEEP_RECENT_COUNT} {t("篇）")}
             </button>
           )}
           {members.map((article) => (
@@ -310,7 +311,7 @@ function FeedCollapseRow({
             onClick={onToggle}
             className="flex w-full items-center justify-center gap-1.5 py-3 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)]/60 hover:text-[var(--text)]"
           >
-            <ChevronUp size={13} /> 收起此订阅源
+            <ChevronUp size={13} /> {t("收起此订阅源")}
           </button>
         </div>
       )}
@@ -418,13 +419,13 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
           !emptyText && feeds.length === 0 ? (
             <div className="mx-auto max-w-[560px] px-4 py-6">
               <p className="mb-4 text-center text-sm text-[var(--muted)]">
-                还没有订阅源，先挑几个推荐源开始阅读吧
+                {t("还没有订阅源，先挑几个推荐源开始阅读吧")}
               </p>
               <RecommendedFeedsPanel compact />
             </div>
           ) : (
             <p className="px-4 py-10 text-center text-[var(--muted)]">
-              {emptyText ?? "暂无文章，可在「订阅源」中逐个刷新"}
+              {emptyText ?? t("暂无文章，可在「订阅源」中逐个刷新")}
             </p>
           )
         ) : (

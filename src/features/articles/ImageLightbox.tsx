@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { useImageZoom } from "./useImageZoom";
+import { t } from "../../i18n";
 
 export interface ImageLightboxProps {
   images: string[];
@@ -61,11 +62,11 @@ export function ImageLightbox({ images, initialIndex, onClose, onSave }: ImageLi
       className="fixed inset-0 z-[70] flex flex-col bg-black text-white"
       role="dialog"
       aria-modal="true"
-      aria-label="图片预览"
+      aria-label={t("图片预览")}
     >
       <header className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 text-[13px]">
         <span className="tabular-nums text-white/70">
-          {images.length > 1 ? `${index + 1} / ${images.length}` : "图片预览"}
+          {images.length > 1 ? `${index + 1} / ${images.length}` : t("图片预览")}
         </span>
         <div className="flex items-center gap-2">
           <button
@@ -73,15 +74,15 @@ export function ImageLightbox({ images, initialIndex, onClose, onSave }: ImageLi
             className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-[13px] text-white/90 hover:bg-white/10 disabled:opacity-50"
             onClick={() => void handleSave()}
             disabled={saving}
-            aria-label="保存图片"
+            aria-label={t("保存图片")}
           >
-            <Download size={16} /> {saving ? "保存中…" : "保存"}
+            <Download size={16} /> {saving ? t("保存中…") : t("保存")}
           </button>
           <button
             type="button"
             className="rounded-md p-2 text-white/90 hover:bg-white/10"
             onClick={onClose}
-            aria-label="关闭图片预览"
+            aria-label={t("关闭图片预览")}
           >
             <X size={20} />
           </button>
@@ -99,7 +100,7 @@ export function ImageLightbox({ images, initialIndex, onClose, onSave }: ImageLi
       >
         <img
           src={src}
-          alt="文章图片"
+          alt={t("文章图片")}
           draggable={false}
           className="max-h-full max-w-full select-none object-contain shadow-2xl"
           style={{
@@ -112,7 +113,7 @@ export function ImageLightbox({ images, initialIndex, onClose, onSave }: ImageLi
             <button
               type="button"
               onClick={goPrev}
-              aria-label="上一张图片"
+              aria-label={t("上一张图片")}
               className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white/80 hover:bg-black/70"
             >
               <ChevronLeft size={22} />
@@ -120,7 +121,7 @@ export function ImageLightbox({ images, initialIndex, onClose, onSave }: ImageLi
             <button
               type="button"
               onClick={goNext}
-              aria-label="下一张图片"
+              aria-label={t("下一张图片")}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-2 text-white/80 hover:bg-black/70"
             >
               <ChevronRight size={22} />
@@ -130,7 +131,7 @@ export function ImageLightbox({ images, initialIndex, onClose, onSave }: ImageLi
       </div>
 
       <footer className="shrink-0 pb-[max(10px,env(safe-area-inset-bottom))] text-center text-[11px] text-white/50">
-        双击缩放 · 双指缩放 · 左右滑动切换
+        {t("双击缩放 · 双指缩放 · 左右滑动切换")}
       </footer>
     </div>
   );

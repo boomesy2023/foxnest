@@ -2,6 +2,7 @@ import { Headphones, X } from "lucide-react";
 import { displayText } from "../../lib/textDisplay";
 import { ProgressBar, RateButton, TransportButtons } from "./PlayerControls";
 import { usePlayerStore } from "./playerStore";
+import { t } from "../../i18n";
 
 /** Persistent bottom bar — rendered only while an episode is loaded. */
 export function PodcastPlayer() {
@@ -27,7 +28,7 @@ export function PodcastPlayer() {
       <RateButton />
       <button
         type="button"
-        title="关闭播放器并停止播放"
+        title={t("关闭播放器并停止播放")}
         onClick={stop}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--muted)] hover:bg-[var(--border)]"
       >

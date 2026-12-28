@@ -1,6 +1,7 @@
 import { getDb, isTauri } from "../../lib/db";
 import { saveTextFile } from "../../lib/saveTextFile";
 import { setSetting } from "./settingsRepo";
+import { t } from "../../i18n";
 
 const BACKUP_FORMAT = "foxnest-backup";
 const BACKUP_VERSION = 1;
@@ -120,15 +121,15 @@ export function parseBackup(text: string): BackupPayload {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("备份文件不是合法的 JSON");
+    throw new Error(t("备份文件不是合法的 JSON"));
   }
-  if (!data || typeof data !== "object") throw new Error("备份文件格式不正确");
+  if (!data || typeof data !== "object") throw new Error(t("备份文件格式不正确"));
   const raw = data as Record<string, unknown>;
-  if (raw.format !== BACKUP_FORMAT) throw new Error("这不是 Foxnest 备份文件");
+  if (raw.format !== BACKUP_FORMAT) throw new Error(t("这不是 Foxnest 备份文件"));
   const version = typeof raw.version === "number" ? raw.version : 0;
-  if (version < 1 || version > BACKUP_VERSION) throw new Error("备份版本不受支持");
+  if (version < 1 || version > BACKUP_VERSION) throw new Error(t("备份版本不受支持"));
   if (!Array.isArray(raw.feeds) || !Array.isArray(raw.articles)) {
-    throw new Error("备份文件缺少订阅源或文章数据");
+    throw new Error(t("备份文件缺少订阅源或文章数据"));
   }
   return {
     format: BACKUP_FORMAT,

@@ -5,6 +5,7 @@ import { findArticleByFingerprint, insertArticle, setArticleAudio, setArticleCon
 import type { Article, ArticleAudio, Feed } from "../../types";
 import { updateFeed } from "./feedRepo";
 import { lenientRssFallback, sanitizeFeedXml } from "./xmlSanitize";
+import { t } from "../../i18n";
 
 /** Canonicalize a link for dedup: drop tracking params and trailing slash. */
 export function canonicalize(link: string | null | undefined): string {
@@ -201,7 +202,7 @@ function prepareHeadlineCollectionHtml(rawContent: string, title: string): strin
   overview.className = "collection-overview";
   const heading = document.createElement("div");
   heading.className = "collection-overview-title";
-  heading.textContent = /早报/.test(title) ? "今日速览" : "内容提要";
+  heading.textContent = /早报/.test(title) ? t("今日速览") : t("内容提要");
   overview.append(heading);
 
   let list = document.createElement("ol");
@@ -307,7 +308,7 @@ async function fetchFeedTarget(url: string, timeoutSecs: number): Promise<{ stat
     // The web build has no working feed proxy. A direct browser fetch may fail
     // on CORS; surface an actionable hint instead of retrying a dead endpoint.
     if (!isTauri()) {
-      throw new Error("该订阅源在网页版无法抓取（可能不允许跨域），请用桌面或 Android 客户端添加");
+      throw new Error(t("该订阅源在网页版无法抓取（可能不允许跨域），请用桌面或 Android 客户端添加"));
     }
     throw error;
   }
@@ -357,7 +358,7 @@ function createParsedItem(input: ParsedItemInput): ParsedFeed["items"][number] {
   const plainSummary = input.summaryIsHtml ? stripHtml(input.summary) : normalizeText(input.summary);
   return {
     guid: input.guid,
-    title: input.title || "无标题",
+    title: input.title || t("无标题"),
     link: input.link,
     author: input.author,
     summary: truncate(plainSummary || plainContent, 400),
@@ -454,10 +455,10 @@ function parseJsonFeed(json: string, baseUrl: string): ParsedFeed {
   try {
     payload = JSON.parse(json);
   } catch {
-    throw new Error("JSON Feed 解析失败：内容不是合法 JSON");
+    throw new Error(t("JSON Feed 解析失败：内容不是合法 JSON"));
   }
   const feed = asRecord(payload);
-  if (!feed || !Array.isArray(feed.items)) throw new Error("不是有效的 JSON Feed（缺少 items 数组）");
+  if (!feed || !Array.isArray(feed.items)) throw new Error(t("不是有效的 JSON Feed（缺少 items 数组）"));
 
   const items = feed.items.map((value, index) => {
     const item = asRecord(value);
@@ -467,7 +468,7 @@ function parseJsonFeed(json: string, baseUrl: string): ParsedFeed {
     const contentText = recordString(item, "content_text");
     return createParsedItem({
       guid: recordString(item, "id") || link || `idx-${index}`,
-      title: recordString(item, "title") || "无标题",
+      title: recordString(item, "title") || t("无标题"),
       link,
       author: jsonAuthors(item, feed),
       summary: recordString(item, "summary"),
@@ -481,7 +482,7 @@ function parseJsonFeed(json: string, baseUrl: string): ParsedFeed {
     });
   }).filter((item): item is ParsedFeed["items"][number] => item !== null);
 
-  return { title: recordString(feed, "title") || "未命名订阅", items };
+  return { title: recordString(feed, "title") || t("未命名订阅"), items };
 }
 
 function rdfReference(el: Element): string | null {
@@ -518,7 +519,7 @@ export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed
   if (looksLikeHtml(clean)) {
     const bodyOnly = clean.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
     const hint = stripHtml(bodyOnly).replace(/\s+/g, " ").trim().slice(0, 80);
-    throw new Error(`站点返回的是网页而非 RSS（可能被安全检测拦截）：${hint || "HTML 页面"}`);
+    throw new Error(t("站点返回的是网页而非 RSS（可能被安全检测拦截）：{v0}", { v0: hint || t("HTML 页面") }));
   }
 
   let doc = new DOMParser().parseFromString(clean, "text/xml");
@@ -533,7 +534,7 @@ export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed
       }
     }
   }
-  if (parseError) throw new Error(`XML 解析失败：${parseError.textContent?.slice(0, 120)}`);
+  if (parseError) throw new Error(t("XML 解析失败：{v0}", { v0: parseError.textContent?.slice(0, 120) }));
 
   const root = doc.documentElement;
   const feed = root.localName === "feed" ? root : Array.from(root.children).find((el) => el.localName === "feed") ?? null;
@@ -558,7 +559,7 @@ export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed
       const rawContent = content.raw;
       return createParsedItem({
         guid: childText(item, "id") || link || `idx-${index}`,
-        title: atomPlainText(childElement(item, "title")) || "无标题",
+        title: atomPlainText(childElement(item, "title")) || t("无标题"),
         link,
         author: atomAuthor(item, feed),
         summary: atomPlainText(childElement(item, "summary")),
@@ -581,7 +582,7 @@ export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed
     const rawContent = childText(item, "content:encoded", "content", "description", "dc:description", "summary");
     return createParsedItem({
       guid: childText(item, "guid", "id") || link || `idx-${index}`,
-      title: normalizeText(childText(item, "title")) || "无标题",
+      title: normalizeText(childText(item, "title")) || t("无标题"),
       link,
       author: childText(item, "dc:creator", "author", "creator") || null,
       summary: childText(item, "description", "dc:description", "summary"),
@@ -598,7 +599,7 @@ export async function parseRssXml(xml: string, baseUrl = ""): Promise<ParsedFeed
     });
   });
 
-  return { title: title || "未命名订阅", items };
+  return { title: title || t("未命名订阅"), items };
 }
 
 export interface RefreshResult {
@@ -617,10 +618,10 @@ function describeHttpError(status: number, body: string): string {
     head.includes("challenges.cloudflare.com") ||
     head.includes("cf-browser-verification")
   ) {
-    return "站点启用了 Cloudflare 人机验证：请点击该订阅源右侧的盾牌按钮，在弹出窗口完成验证后会自动抓取。";
+    return t("站点启用了 Cloudflare 人机验证：请点击该订阅源右侧的盾牌按钮，在弹出窗口完成验证后会自动抓取。");
   }
   if (status === 403) {
-    return "HTTP 403：站点拒绝抓取（可能有人机验证或访问限制）";
+    return t("HTTP 403：站点拒绝抓取（可能有人机验证或访问限制）");
   }
   return `HTTP ${status}`;
 }

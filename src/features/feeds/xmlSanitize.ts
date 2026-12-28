@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 /**
  * Best-effort repair for malformed RSS/Atom XML before handing it to DOMParser.
  *
@@ -122,7 +123,7 @@ export function lenientRssFallback(xml: string): string | null {
   while ((match = itemRegex.exec(xml)) !== null) blocks.push(match[2]);
   if (blocks.length === 0) return null;
 
-  const channelTitle = extractTag(xml, ["title"]) ?? "订阅源";
+  const channelTitle = extractTag(xml, ["title"]) ?? t("订阅源");
   const items = blocks.map((block) => {
     const title = extractTag(block, ["title"]) ?? "";
     const link = extractTag(block, ["link"]) ?? "";

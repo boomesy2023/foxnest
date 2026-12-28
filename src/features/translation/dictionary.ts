@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 export interface DictionaryEntry {
   word: string;
   phonetic: string;
@@ -12,7 +13,7 @@ function loadDictionary(): Promise<DictionaryData> {
   if (!dictionaryPromise) {
     dictionaryPromise = fetch("/dictionary/en-zh.json")
       .then(async (response) => {
-        if (!response.ok) throw new Error("内置词典加载失败");
+        if (!response.ok) throw new Error(t("内置词典加载失败"));
         return response.json() as Promise<DictionaryData>;
       })
       .catch((error) => {

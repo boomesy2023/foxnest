@@ -149,6 +149,8 @@ export function isShareCardStyle(value: unknown): value is ShareCardStyle {
 
 export interface Settings extends ReadingSettings {
   theme: "light" | "dark" | "system";
+  /** Interface language; independent of translationTargetLanguage. */
+  uiLanguage: "zh" | "en";
   /** Automatic refresh interval in minutes; 0 disables startup and periodic refresh. */
   autoRefreshMinutes: number;
   translationEnabled: boolean;
@@ -168,6 +170,7 @@ export interface Settings extends ReadingSettings {
 export const DEFAULT_SETTINGS: Settings = {
   ...DEFAULT_READING_SETTINGS,
   theme: "system",
+  uiLanguage: "zh",
   autoRefreshMinutes: 30,
   translationEnabled: true,
   translationEngine: "dictionary",

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 const DATABASE_NAME = "foxnest-browser";
 const STORE_NAME = "keyval";
 const DATABASE_VERSION = 1;
@@ -14,7 +15,7 @@ function openDatabase(): Promise<IDBDatabase> {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => {
         databasePromise = null;
-        reject(request.error ?? new Error("无法打开浏览器存储"));
+        reject(request.error ?? new Error(t("无法打开浏览器存储")));
       };
     });
   }
@@ -27,7 +28,7 @@ export async function readBrowserValue<T>(key: string): Promise<T | undefined> {
     const transaction = database.transaction(STORE_NAME, "readonly");
     const request = transaction.objectStore(STORE_NAME).get(key);
     request.onsuccess = () => resolve(request.result as T | undefined);
-    request.onerror = () => reject(request.error ?? new Error("读取浏览器存储失败"));
+    request.onerror = () => reject(request.error ?? new Error(t("读取浏览器存储失败")));
   });
 }
 
@@ -37,8 +38,8 @@ export async function writeBrowserValue<T>(key: string, value: T): Promise<void>
     const transaction = database.transaction(STORE_NAME, "readwrite");
     transaction.objectStore(STORE_NAME).put(value, key);
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("写入浏览器存储失败"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("写入浏览器存储被中止"));
+    transaction.onerror = () => reject(transaction.error ?? new Error(t("写入浏览器存储失败")));
+    transaction.onabort = () => reject(transaction.error ?? new Error(t("写入浏览器存储被中止")));
   });
 }
 
@@ -48,7 +49,7 @@ export async function deleteBrowserValue(key: string): Promise<void> {
     const transaction = database.transaction(STORE_NAME, "readwrite");
     transaction.objectStore(STORE_NAME).delete(key);
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("删除浏览器存储失败"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("删除浏览器存储被中止"));
+    transaction.onerror = () => reject(transaction.error ?? new Error(t("删除浏览器存储失败")));
+    transaction.onabort = () => reject(transaction.error ?? new Error(t("删除浏览器存储被中止")));
   });
 }

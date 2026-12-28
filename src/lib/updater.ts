@@ -1,4 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { t } from "../i18n";
 
 type PluginUpdate = Awaited<ReturnType<typeof import("@tauri-apps/plugin-updater").check>>;
 
@@ -138,7 +139,7 @@ export async function installDesktopUpdate(
   onEvent: (event: DesktopUpdateEvent) => void,
 ): Promise<void> {
   const update = pendingDesktopUpdate;
-  if (!update) throw new Error("请先检查更新");
+  if (!update) throw new Error(t("请先检查更新"));
   let downloaded = 0;
   let contentLength = 0;
   try {
@@ -169,11 +170,11 @@ export async function installDesktopUpdate(
 /** Translate raw updater-plugin errors into actionable Chinese messages. */
 export function describeUpdateError(error: unknown): string {
   const raw = errorText(error);
-  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.noUpdate)) return "当前已是最新版本";
-  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.signature)) return "更新包签名校验失败，请稍后重试";
-  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.permission)) return "更新权限不足，请重启应用后重试";
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.noUpdate)) return t("当前已是最新版本");
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.signature)) return t("更新包签名校验失败，请稍后重试");
+  if (matchesAny(raw, UPDATE_ERROR_PATTERNS.permission)) return t("更新权限不足，请重启应用后重试");
   if (matchesAny(raw, UPDATE_ERROR_PATTERNS.network)) {
-    return "检查更新失败，请检查网络后重试";
+    return t("检查更新失败，请检查网络后重试");
   }
-  return raw || "更新失败，请稍后重试";
+  return raw || t("更新失败，请稍后重试");
 }

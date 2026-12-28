@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import {
   INITIAL_AUDIO_STATE,
   type AudioEngine,
@@ -63,7 +64,7 @@ export class WebAudioEngine implements AudioEngine {
       this.emit({
         paused: true,
         buffering: false,
-        error: "音频加载失败，请检查网络或稍后重试",
+        error: t("音频加载失败，请检查网络或稍后重试"),
       });
     });
 
@@ -77,7 +78,7 @@ export class WebAudioEngine implements AudioEngine {
     void el.play().catch((err: unknown) => {
       const message = err instanceof Error && err.message
         ? err.message
-        : "播放被系统拦截，请再点一次播放";
+        : t("播放被系统拦截，请再点一次播放");
       this.emit({ paused: true, buffering: false, error: message });
     });
   }

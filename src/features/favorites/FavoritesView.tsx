@@ -8,7 +8,8 @@ import { safeJsonArray } from "../../lib/utils";
 import type { Article, Clipping, ClippingKind } from "../../types";
 import { Button } from "../../shared/ui/Button";
 import { ClippingEditor, draftFromClipping } from "../clippings/ClippingEditor";
-import { emptyClippingDraft, type ClippingDraft } from "../clippings/shareCapture";
+import { emptyClippingDraft, type ClippingDraft } from "../clippings/shareCapture";import { t } from "../../i18n";
+
 import {
   ClippingPreview,
   PreviewThumb,
@@ -19,14 +20,14 @@ import {
 type Filter = "all" | "article" | ClippingKind;
 
 const FILTERS: Array<{ value: Filter; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "article", label: "文章" },
-  { value: "link", label: "链接" },
-  { value: "image", label: "图片" },
-  { value: "video", label: "视频" },
-  { value: "note", label: "文本" },
+  { value: "all", label: t("全部") },
+  { value: "article", label: t("文章") },
+  { value: "link", label: t("链接") },
+  { value: "image", label: t("图片") },
+  { value: "video", label: t("视频") },
+  { value: "note", label: t("文本") },
   { value: "pdf", label: "PDF" },
-  { value: "html", label: "正文" },
+  { value: "html", label: t("正文") },
 ];
 
 type FavoriteItem =
@@ -36,9 +37,9 @@ type FavoriteItem =
 function timeLabel(timestamp: number): string {
   const diff = Date.now() - timestamp;
   const hour = 60 * 60 * 1000;
-  if (diff < hour) return `${Math.max(1, Math.floor(diff / 60000))} 分钟前`;
-  if (diff < 24 * hour) return `${Math.floor(diff / hour)} 小时前`;
-  if (diff < 7 * 24 * hour) return `${Math.floor(diff / (24 * hour))} 天前`;
+  if (diff < hour) return t("{v0} 分钟前", { v0: Math.max(1, Math.floor(diff / 60000)) });
+  if (diff < 24 * hour) return t("{v0} 小时前", { v0: Math.floor(diff / hour) });
+  if (diff < 7 * 24 * hour) return t("{v0} 天前", { v0: Math.floor(diff / (24 * hour)) });
   return new Date(timestamp).toLocaleDateString("zh-CN", { month: "short", day: "numeric" });
 }
 
@@ -99,8 +100,8 @@ export function FavoritesView() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索收藏的文章与剪藏…"
-                aria-label="搜索收藏"
+                placeholder={t("搜索收藏的文章与剪藏…")}
+                aria-label={t("搜索收藏")}
                 className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-8 pr-7 text-xs outline-none focus:border-[var(--accent)]"
               />
               {query && (
@@ -108,14 +109,14 @@ export function FavoritesView() {
                   type="button"
                   onClick={() => setQuery("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--text)]"
-                  aria-label="清除搜索"
+                  aria-label={t("清除搜索")}
                 >
                   <X size={13} />
                 </button>
               )}
             </div>
             <Button variant="primary" size="sm" onClick={() => setDraft(emptyClippingDraft())}>
-              <Plus size={14} /> 添加
+              <Plus size={14} /> {t("添加")}
             </Button>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -140,8 +141,8 @@ export function FavoritesView() {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-8">
         {visible.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-center">
-            <p className="text-sm font-medium">还没有收藏内容</p>
-            <p className="text-xs text-[var(--muted)]">在阅读列表点星标收藏文章，或用右上角按钮添加文本、链接、图片等剪藏</p>
+            <p className="text-sm font-medium">{t("还没有收藏内容")}</p>
+            <p className="text-xs text-[var(--muted)]">{t("在阅读列表点星标收藏文章，或用右上角按钮添加文本、链接、图片等剪藏")}</p>
           </div>
         ) : (
           <div className="mx-auto max-w-[1600px] divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
@@ -196,9 +197,9 @@ function FavoriteArticleRow({
 
   return (
     <div className="flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--accent-soft)]/40">
-      <button onClick={onOpen} className="flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/50 text-[var(--accent)]" title="打开文章">
+      <button onClick={onOpen} className="flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/50 text-[var(--accent)]" title={t("打开文章")}>
         {article.audioUrl ? <Rss size={18} /> : <FileText size={18} />}
-        <span className="rounded bg-[var(--accent-soft)] px-1 text-[9px] text-[var(--accent)]">文章</span>
+        <span className="rounded bg-[var(--accent-soft)] px-1 text-[9px] text-[var(--accent)]">{t("文章")}</span>
       </button>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <p className={cn("truncate text-[13px] font-medium", article.isRead ? "text-[var(--muted)]" : "")}>
@@ -213,14 +214,14 @@ function FavoriteArticleRow({
         <button
           onClick={() => void toggleRead(article.id)}
           className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]"
-          title={article.isRead ? "标为未读" : "标为已读"}
+          title={article.isRead ? t("标为未读") : t("标为已读")}
         >
           <Check size={14} className={article.isRead ? "text-[var(--accent)]" : ""} />
         </button>
         <button
           onClick={() => void toggleStarred(article.id)}
           className="rounded-md p-1.5 text-[var(--muted)] hover:bg-amber-50 hover:text-amber-600"
-          title="取消收藏"
+          title={t("取消收藏")}
         >
           <Star size={14} className="fill-amber-400 text-amber-500" />
         </button>
@@ -266,19 +267,19 @@ function FavoriteClippingRow({
       </button>
       <div className="flex shrink-0 items-center gap-0.5">
         {clipping.articleId && (
-          <button onClick={onOpenOriginal} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="打开原文" aria-label="打开原文">
+          <button onClick={onOpenOriginal} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title={t("打开原文")} aria-label={t("打开原文")}>
             <BookOpen size={14} />
           </button>
         )}
         {clipping.url && (
-          <button onClick={() => void openExternalUrl(clipping.url)} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="查看原始链接">
+          <button onClick={() => void openExternalUrl(clipping.url)} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title={t("查看原始链接")}>
             <ExternalLink size={14} />
           </button>
         )}
-        <button onClick={onEdit} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title="编辑" aria-label="编辑剪藏">
+        <button onClick={onEdit} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-[var(--border)]" title={t("编辑")} aria-label={t("编辑剪藏")}>
           <Pencil size={14} />
         </button>
-        <button onClick={onDelete} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600" title="删除剪藏" aria-label="删除剪藏">
+        <button onClick={onDelete} className="rounded-md p-1.5 text-[var(--muted)] hover:bg-red-50 hover:text-red-600" title={t("删除剪藏")} aria-label={t("删除剪藏")}>
           <Trash2 size={14} />
         </button>
       </div>

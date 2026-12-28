@@ -1,6 +1,7 @@
 import { getDb } from "../../lib/db";
 import { DEFAULT_SETTINGS, isShareCardStyle, type ReadingTone, type Settings } from "../../types";
 import { normalizeTargetLanguage } from "../translation/languageDetect";
+import { detectDefaultUILanguage } from "../../i18n";
 
 interface SettingRow {
   key: string;
@@ -20,9 +21,11 @@ export async function loadSettings(): Promise<Settings> {
   const translationEngine = (map.get("translationEngine") ??
     DEFAULT_SETTINGS.translationEngine) as Settings["translationEngine"];
   const readingTone = (map.get("readingTone") ?? DEFAULT_SETTINGS.readingTone) as ReadingTone;
+  const uiLanguage = map.get("uiLanguage");
 
   return {
     theme: (map.get("theme") ?? DEFAULT_SETTINGS.theme) as Settings["theme"],
+    uiLanguage: uiLanguage === "zh" || uiLanguage === "en" ? uiLanguage : detectDefaultUILanguage(),
     autoRefreshMinutes: num("autoRefreshMinutes", DEFAULT_SETTINGS.autoRefreshMinutes),
     translationEnabled: map.get("translationEnabled") !== "false",
     translationEngine: ["dictionary", "openai", "ollama"].includes(translationEngine)

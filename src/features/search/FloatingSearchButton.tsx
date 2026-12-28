@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "../../lib/cn";
+import { t } from "../../i18n";
 
 type Side = "left" | "right";
 
@@ -154,8 +155,8 @@ export function FloatingSearchButton({ onClick, hasPlayer = false }: FloatingSea
   return (
     <button
       type="button"
-      aria-label="搜索本地文章（拖动可调整位置）"
-      title="点击搜索，拖动可调整位置"
+      aria-label={t("搜索本地文章（拖动可调整位置）")}
+      title={t("点击搜索，拖动可调整位置")}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishDrag(event)}

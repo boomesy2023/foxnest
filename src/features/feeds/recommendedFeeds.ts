@@ -1,6 +1,7 @@
 import bundledRecommendedFeeds from "../../data/recommendedFeeds.json";
 import { fetchUrl } from "../../lib/db";
 import { getSetting, setSetting } from "../settings/settingsRepo";
+import { t } from "../../i18n";
 
 export const FEED_CATEGORIES = ["科技", "开发", "设计", "科学", "新闻", "播客"] as const;
 export type FeedCategory = (typeof FEED_CATEGORIES)[number];
@@ -95,7 +96,7 @@ export function parseRecommendedFeeds(value: unknown): RecommendedFeed[] | null 
 /** Always valid: a malformed bundled file should fail loudly at development time. */
 export const BUNDLED_RECOMMENDED_FEEDS: RecommendedFeed[] = (() => {
   const parsed = parseRecommendedFeeds(bundledRecommendedFeeds);
-  if (!parsed) throw new Error("内置推荐订阅源清单格式无效");
+  if (!parsed) throw new Error(t("内置推荐订阅源清单格式无效"));
   return parsed;
 })();
 

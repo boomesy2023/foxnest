@@ -4,6 +4,7 @@ import { fetchUrl, isTauri } from "../../lib/db";
 import { setArticleFullContent } from "./articleRepo";
 import { classifyFullTextError, detectAntiBotPage, type FullTextErrorInfo } from "./fullTextErrors";
 import type { Article } from "../../types";
+import { t } from "../../i18n";
 
 export { classifyFullTextError, detectAntiBotPage, type FullTextErrorCode, type FullTextErrorInfo } from "./fullTextErrors";
 
@@ -57,8 +58,8 @@ async function fetchOriginalFullText(article: Article): Promise<FullTextResult> 
   if (!article.link) {
     return failure("error", {
       code: "no-link",
-      message: "该文章没有原文链接",
-      hint: "仅可阅读订阅源提供的摘要。",
+      message: t("该文章没有原文链接"),
+      hint: t("仅可阅读订阅源提供的摘要。"),
       retryable: false,
     });
   }
@@ -68,8 +69,8 @@ async function fetchOriginalFullText(article: Article): Promise<FullTextResult> 
   if (!isTauri()) {
     return failure("error", {
       code: "web-unsupported",
-      message: "网页版无法抓取全文",
-      hint: "请用桌面或 Android 客户端打开，或直接跳转原文。",
+      message: t("网页版无法抓取全文"),
+      hint: t("请用桌面或 Android 客户端打开，或直接跳转原文。"),
       retryable: false,
     });
   }
@@ -85,8 +86,8 @@ async function fetchOriginalFullText(article: Article): Promise<FullTextResult> 
     if (!response.body || response.body.length < 200) {
       return failure("empty", {
         code: "empty",
-        message: "页面内容为空",
-        hint: "源站没有返回可用正文，可稍后重试或打开原文阅读。",
+        message: t("页面内容为空"),
+        hint: t("源站没有返回可用正文，可稍后重试或打开原文阅读。"),
         retryable: true,
       });
     }
@@ -100,8 +101,8 @@ async function fetchOriginalFullText(article: Article): Promise<FullTextResult> 
     if (!parsed || !parsed.textContent || parsed.textContent.trim().length < 80) {
       return failure("empty", {
         code: "empty",
-        message: "未能提取到正文",
-        hint: "该站点可能依赖 JavaScript 渲染或需要登录，可打开原文阅读。",
+        message: t("未能提取到正文"),
+        hint: t("该站点可能依赖 JavaScript 渲染或需要登录，可打开原文阅读。"),
         retryable: true,
       });
     }
@@ -111,8 +112,8 @@ async function fetchOriginalFullText(article: Article): Promise<FullTextResult> 
     if (text.length < 40) {
       return failure("empty", {
         code: "empty",
-        message: "正文内容过短",
-        hint: "抓取到的正文不完整，可重试或直接打开原文。",
+        message: t("正文内容过短"),
+        hint: t("抓取到的正文不完整，可重试或直接打开原文。"),
         retryable: true,
       });
     }

@@ -14,6 +14,7 @@
 import { encodeQrCode } from "../../lib/qrcode";
 import { fetchUrl } from "../../lib/db";
 import { isShareCardStyle, type ShareCardStyle } from "../../types";
+import { t as tr, type MessageKey } from "../../i18n";
 
 export const APP_SITE_URL = "https://foxnest.ifox.dev/";
 const UPDATE_MANIFEST_URL = "https://foxnest.ifox.dev/updates/android-arm64.json";
@@ -118,7 +119,7 @@ export const SHARE_CARD_THEMES: Record<ShareCardStyle, ShareCardTheme> = {
 };
 
 /** Style metadata for the preview toggle UI (order matters). */
-export const SHARE_CARD_STYLE_LIST: { id: ShareCardStyle; label: string; swatch: [string, string, string] }[] = [
+export const SHARE_CARD_STYLE_LIST: { id: ShareCardStyle; label: MessageKey; swatch: [string, string, string] }[] = [
   { id: "classic", label: "经典白", swatch: ["#F7F7FB", "#FFFFFF", "#5B5BD6"] },
   { id: "night", label: "墨夜", swatch: ["#14161C", "#1E2129", "#E08A5F"] },
   { id: "paper", label: "暖米纸张", swatch: ["#EFE8D8", "#FBF6EA", "#A8623C"] },
@@ -246,10 +247,10 @@ export async function renderShareCard(data: ShareCardData, style: ShareCardStyle
   ctx.fillText("F", PAD + 22, 90);
   ctx.fillStyle = t.logoText;
   ctx.font = "500 32px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Foxnest 阅读器", PAD + 88, 90);
+  ctx.fillText(tr("Foxnest 阅读器"), PAD + 88, 90);
   ctx.fillStyle = t.muted;
   ctx.font = "400 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("本地优先 · RSS 与播客", PAD + 88, 122);
+  ctx.fillText(tr("本地优先 · RSS 与播客"), PAD + 88, 122);
 
   // Article card — the focal point of the card.
   const cardY = 160;
@@ -267,11 +268,11 @@ export async function renderShareCard(data: ShareCardData, style: ShareCardStyle
 
   ctx.fillStyle = t.accent;
   ctx.font = "500 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("正在读", PAD + 36, cardY + 48);
+  ctx.fillText(tr("正在读"), PAD + 36, cardY + 48);
 
   ctx.fillStyle = t.title;
   ctx.font = "500 40px system-ui, -apple-system, sans-serif";
-  const titleLines = wrapText(ctx, data.title || "一篇文章", CARD_W - PAD * 2 - 72, 4);
+  const titleLines = wrapText(ctx, data.title || tr("一篇文章"), CARD_W - PAD * 2 - 72, 4);
   titleLines.forEach((line, i) => ctx.fillText(line, PAD + 36, cardY + 112 + i * 56));
 
   const summaryTop = cardY + 112 + titleLines.length * 56 + 12;
@@ -304,13 +305,13 @@ export async function renderShareCard(data: ShareCardData, style: ShareCardStyle
   ctx.textAlign = "left";
   ctx.fillStyle = t.cta;
   ctx.font = "500 34px system-ui, -apple-system, sans-serif";
-  ctx.fillText("扫码下载 Foxnest", ctaX, qrY + 48);
+  ctx.fillText(tr("扫码下载 Foxnest"), ctaX, qrY + 48);
   ctx.fillStyle = t.ctaSub;
   ctx.font = "400 21px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Android · 本地优先的 RSS 与播客", ctaX, qrY + 88);
+  ctx.fillText(tr("Android · 本地优先的 RSS 与播客"), ctaX, qrY + 88);
   ctx.fillStyle = t.accent;
   ctx.font = "500 21px system-ui, -apple-system, sans-serif";
-  ctx.fillText("你的阅读，只属于你", ctaX, qrY + 122);
+  ctx.fillText(tr("你的阅读，只属于你"), ctaX, qrY + 122);
 
   return canvas.toDataURL("image/png");
 }

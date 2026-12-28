@@ -2,6 +2,7 @@ import { getTranslationApiKey, postJson } from "../../lib/db";
 import type { Settings, TranslationEngine } from "../../types";
 import { lookupDictionary } from "./dictionary";
 import { isAlreadyTargetLanguage, targetEnglishName } from "./languageDetect";
+import { t } from "../../i18n";
 
 export interface TranslationResult {
   text: string;
@@ -11,7 +12,7 @@ export interface TranslationResult {
 /** Raised when the source is already in the configured target language. */
 export class AlreadyTargetLanguageError extends Error {
   constructor() {
-    super("文章已是目标语言，无需翻译");
+    super(t("文章已是目标语言，无需翻译"));
     this.name = "AlreadyTargetLanguageError";
   }
 }
@@ -23,13 +24,13 @@ function systemPrompt(settings: Settings): string {
 
 function engineUrl(settings: Settings): string {
   const base = settings.translationBaseUrl.trim().replace(/\/+$/, "");
-  if (!base) throw new Error("请先填写翻译引擎地址");
+  if (!base) throw new Error(t("请先填写翻译引擎地址"));
   if (settings.translationEngine === "ollama") return `${base}/api/chat`;
   return `${base}/chat/completions`;
 }
 
 function responseText(payload: unknown, engine: TranslationEngine): string {
-  if (!payload || typeof payload !== "object") throw new Error("翻译引擎返回了无效数据");
+  if (!payload || typeof payload !== "object") throw new Error(t("翻译引擎返回了无效数据"));
   const data = payload as {
     choices?: Array<{ message?: { content?: unknown } }>;
     message?: { content?: unknown };
@@ -38,15 +39,15 @@ function responseText(payload: unknown, engine: TranslationEngine): string {
     ? data.message?.content
     : data.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) {
-    throw new Error("翻译引擎没有返回译文");
+    throw new Error(t("翻译引擎没有返回译文"));
   }
   return content.trim();
 }
 
 async function requestTranslation(text: string, settings: Settings): Promise<TranslationResult> {
   const engine = settings.translationEngine;
-  if (engine === "dictionary") throw new Error("全文翻译需要先配置翻译引擎");
-  if (!settings.translationModel.trim()) throw new Error("请先填写翻译模型名称");
+  if (engine === "dictionary") throw new Error(t("全文翻译需要先配置翻译引擎"));
+  if (!settings.translationModel.trim()) throw new Error(t("请先填写翻译模型名称"));
 
   const headers: Record<string, string> = {};
   if (engine === "openai") {
@@ -63,19 +64,19 @@ async function requestTranslation(text: string, settings: Settings): Promise<Tra
 
   const response = await postJson(engineUrl(settings), body, headers, 90);
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`翻译请求失败（HTTP ${response.status}）`);
+    throw new Error(t("翻译请求失败（HTTP {v0}）", { v0: response.status }));
   }
   let payload: unknown;
   try {
     payload = JSON.parse(response.body);
   } catch {
-    throw new Error("翻译引擎返回了无法解析的数据");
+    throw new Error(t("翻译引擎返回了无法解析的数据"));
   }
   return { text: responseText(payload, engine), source: engine };
 }
 
 export async function translateSelection(text: string, settings: Settings): Promise<TranslationResult> {
-  if (!settings.translationEnabled) throw new Error("翻译功能已关闭");
+  if (!settings.translationEnabled) throw new Error(t("翻译功能已关闭"));
   const dictionary = await lookupDictionary(text);
   if (dictionary) {
     const phonetic = dictionary.phonetic ? `/${dictionary.phonetic}/` : "";
@@ -122,9 +123,9 @@ export async function translateFullText(
   settings: Settings,
   onProgress?: (completed: number, total: number) => void,
 ): Promise<string> {
-  if (!settings.translationEnabled) throw new Error("翻译功能已关闭");
+  if (!settings.translationEnabled) throw new Error(t("翻译功能已关闭"));
   if (settings.translationEngine === "dictionary") {
-    throw new Error("全文翻译需要先在设置中选择 OpenAI 兼容或 Ollama 引擎");
+    throw new Error(t("全文翻译需要先在设置中选择 OpenAI 兼容或 Ollama 引擎"));
   }
   if (isAlreadyTargetLanguage(text, settings.translationTargetLanguage)) {
     throw new AlreadyTargetLanguageError();

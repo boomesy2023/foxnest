@@ -2,6 +2,7 @@ import { Loader2, Pause, Play, RotateCcw, RotateCw } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { formatClock } from "./format";
 import { usePlayerStore } from "./playerStore";
+import { t } from "../../i18n";
 
 /** -15s / play-pause / +15s. Shared by the reader card and the bottom bar. */
 export function TransportButtons({ compact = false }: { compact?: boolean }) {
@@ -15,7 +16,7 @@ export function TransportButtons({ compact = false }: { compact?: boolean }) {
     <div className="flex shrink-0 items-center gap-1.5">
       <button
         type="button"
-        title="后退 15 秒"
+        title={t("后退 15 秒")}
         onClick={() => skip(-15)}
         className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
       >
@@ -23,7 +24,7 @@ export function TransportButtons({ compact = false }: { compact?: boolean }) {
       </button>
       <button
         type="button"
-        title={isPlaying ? "暂停" : "播放"}
+        title={isPlaying ? t("暂停") : t("播放")}
         onClick={toggle}
         className={cn(
           "flex items-center justify-center rounded-full bg-[var(--accent)] text-white transition-transform hover:scale-105",
@@ -40,7 +41,7 @@ export function TransportButtons({ compact = false }: { compact?: boolean }) {
       </button>
       <button
         type="button"
-        title="快进 15 秒"
+        title={t("快进 15 秒")}
         onClick={() => skip(15)}
         className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
       >
@@ -75,7 +76,7 @@ export function ProgressBar({ className }: { className?: string }) {
         style={{
           background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${percent}%, var(--border) ${percent}%, var(--border) 100%)`,
         }}
-        aria-label="播放进度"
+        aria-label={t("播放进度")}
       />
       <span className="w-11 shrink-0 text-[11px] tabular-nums text-[var(--muted)]">
         {formatClock(duration)}
@@ -91,7 +92,7 @@ export function RateButton() {
   return (
     <button
       type="button"
-      title="切换播放速度"
+      title={t("切换播放速度")}
       onClick={cycleRate}
       className="shrink-0 rounded-md border border-[var(--border)] px-2 py-1 text-[11px] tabular-nums text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
     >

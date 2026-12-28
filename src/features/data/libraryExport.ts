@@ -2,6 +2,7 @@ import { getDb } from "../../lib/db";
 import { saveTextFile } from "../../lib/saveTextFile";
 import { stripHtml } from "../../lib/utils";
 import type { ClippingKind } from "../../types";
+import { t } from "../../i18n";
 
 const MD_FILTERS = [{ name: "Markdown", extensions: ["md"] }];
 
@@ -57,57 +58,57 @@ function escapeMd(text: string): string {
 /** Render the whole library as a single human-readable Markdown document. Pure. */
 export function libraryToMarkdown(archive: LibraryArchive, now = Date.now()): string {
   const lines: string[] = [
-    "# Foxnest 阅读归档",
+    t("# Foxnest 阅读归档"),
     "",
-    `导出时间：${new Date(now).toLocaleString("zh-CN")}`,
-    `文章 ${archive.articles.length} 篇 · 笔记 ${archive.notes.length} 条 · 剪藏 ${archive.clippings.length} 条`,
+    t("导出时间：{v0}", { v0: new Date(now).toLocaleString("zh-CN") }),
+    t("文章 {v0} 篇 · 笔记 {v1} 条 · 剪藏 {v2} 条", { v0: archive.articles.length, v1: archive.notes.length, v2: archive.clippings.length }),
     "",
-    "这份归档是纯文本格式，可用任何 Markdown 编辑器打开。媒体文件（图片/视频/播客音频）不包含在内；完整可恢复的备份请使用 JSON 备份。",
+    t("这份归档是纯文本格式，可用任何 Markdown 编辑器打开。媒体文件（图片/视频/播客音频）不包含在内；完整可恢复的备份请使用 JSON 备份。"),
     "",
     "---",
     "",
-    "## 文章",
+    t("## 文章"),
     "",
   ];
 
   for (const article of archive.articles) {
-    lines.push(`### ${escapeMd(article.title) || "无标题"}`, "");
+    lines.push(`### ${escapeMd(article.title) || t("无标题")}`, "");
     const meta: string[] = [];
-    if (article.feedTitle) meta.push(`订阅源：${article.feedTitle}`);
-    if (article.author) meta.push(`作者：${article.author}`);
-    if (article.publishedAt) meta.push(`发布：${isoDate(article.publishedAt)}`);
-    const flags = [article.isRead ? "已读" : "未读", article.isStarred ? "收藏" : ""].filter(Boolean);
+    if (article.feedTitle) meta.push(t("订阅源：{v0}", { v0: article.feedTitle }));
+    if (article.author) meta.push(t("作者：{v0}", { v0: article.author }));
+    if (article.publishedAt) meta.push(t("发布：{v0}", { v0: isoDate(article.publishedAt) }));
+    const flags = [article.isRead ? t("已读") : t("未读"), article.isStarred ? t("收藏") : ""].filter(Boolean);
     if (flags.length) meta.push(flags.join(" · "));
     if (meta.length) lines.push(meta.join(" ｜ "), "");
-    if (article.link) lines.push(`原文：${article.link}`, "");
+    if (article.link) lines.push(t("原文：{v0}", { v0: article.link }), "");
     const body = escapeMd(article.body);
     if (body) lines.push(body, "");
     lines.push("---", "");
   }
 
-  lines.push("## 笔记", "");
+  lines.push(t("## 笔记"), "");
   if (archive.notes.length === 0) {
-    lines.push("（无）", "");
+    lines.push(t("（无）"), "");
   }
   for (const note of archive.notes) {
-    lines.push(`### ${escapeMd(note.articleTitle) || "无标题"}`, "");
+    lines.push(`### ${escapeMd(note.articleTitle) || t("无标题")}`, "");
     for (const line of note.quote.split("\n")) lines.push(`> ${line}`);
     lines.push("");
-    const meta = [note.feedTitle && `订阅源：${note.feedTitle}`, note.createdAt && `记录：${isoDate(note.createdAt)}`].filter(Boolean);
+    const meta = [note.feedTitle && t("订阅源：{v0}", { v0: note.feedTitle }), note.createdAt && t("记录：{v0}", { v0: isoDate(note.createdAt) })].filter(Boolean);
     if (meta.length) lines.push(meta.join(" ｜ "), "");
     lines.push("---", "");
   }
 
-  lines.push("## 剪藏", "");
+  lines.push(t("## 剪藏"), "");
   if (archive.clippings.length === 0) {
-    lines.push("（无）", "");
+    lines.push(t("（无）"), "");
   }
   for (const clipping of archive.clippings) {
-    lines.push(`### ${escapeMd(clipping.title) || "无标题"}`, "");
-    lines.push(`类型：${clipping.kind} ｜ 来源：${clipping.source || "未知"} ｜ 时间：${isoDate(clipping.createdAt)}`, "");
-    if (clipping.url) lines.push(`链接：${clipping.url}`, "");
+    lines.push(`### ${escapeMd(clipping.title) || t("无标题")}`, "");
+    lines.push(t("类型：{v0} ｜ 来源：{v1} ｜ 时间：{v2}", { v0: clipping.kind, v1: clipping.source || t("未知"), v2: isoDate(clipping.createdAt) }), "");
+    if (clipping.url) lines.push(t("链接：{v0}", { v0: clipping.url }), "");
     if (clipping.tags) {
-      lines.push(`标签：${clipping.tags}`, "");
+      lines.push(t("标签：{v0}", { v0: clipping.tags }), "");
     }
     if (clipping.summary) lines.push(stripHtml(clipping.summary), "");
     lines.push("---", "");

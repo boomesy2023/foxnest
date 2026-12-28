@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauri } from "../../lib/db";
 import type { ClippingKind } from "../../types";
+import { t } from "../../i18n";
 
 /** Minimal handle returned to callers so they can stop the share poller. */
 export interface ShareSubscription {
@@ -39,10 +40,10 @@ function normalizeKind(value: string | undefined): ClippingKind {
 
 function defaultTitle(kind: ClippingKind): string {
   switch (kind) {
-    case "image": return "分享的图片";
-    case "video": return "分享的视频";
-    case "note": return "分享的文本";
-    default: return "分享的链接";
+    case "image": return t("分享的图片");
+    case "video": return t("分享的视频");
+    case "note": return t("分享的文本");
+    default: return t("分享的链接");
   }
 }
 

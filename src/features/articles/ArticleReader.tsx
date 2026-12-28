@@ -39,6 +39,7 @@ import {
   type TranslationResult,
 } from "../translation/translationService";
 import { isAlreadyTargetLanguage, targetLabel } from "../translation/languageDetect";
+import { t } from "../../i18n";
 
 interface TranslationPopup {
   quote: string;
@@ -328,7 +329,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       <div className="flex h-full items-center justify-center text-[var(--muted)]">
         <div className="text-center">
           <p className="text-4xl font-light text-[var(--border)]">F</p>
-          <p className="mt-3">选择一篇文章开始阅读</p>
+          <p className="mt-3">{t("选择一篇文章开始阅读")}</p>
         </div>
       </div>
     );
@@ -372,8 +373,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     if (!isTauri()) {
       setFullTextError({
         code: "web-unsupported",
-        message: "网页版无法抓取全文",
-        hint: "请用桌面或 Android 客户端打开，或直接跳转原文。",
+        message: t("网页版无法抓取全文"),
+        hint: t("请用桌面或 Android 客户端打开，或直接跳转原文。"),
         retryable: false,
       });
       return;
@@ -384,8 +385,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     if (result && result.status !== "ok") {
       setFullTextError(result.error ?? {
         code: "unknown",
-        message: result.message ?? "全文抓取失败",
-        hint: "可重试一次，或直接打开原文阅读。",
+        message: result.message ?? t("全文抓取失败"),
+        hint: t("可重试一次，或直接打开原文阅读。"),
         retryable: true,
       });
       return;
@@ -396,8 +397,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     } else {
       setFullTextError({
         code: "empty",
-        message: "未能加载全文",
-        hint: "可重试一次，或直接打开原文阅读。",
+        message: t("未能加载全文"),
+        hint: t("可重试一次，或直接打开原文阅读。"),
         retryable: true,
       });
     }
@@ -447,8 +448,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setSharing(true);
     try {
       const result = await shareArticle({ title, ...(summary ? { text: summary } : {}), url });
-      if (result === "copied") showToast("文章链接已复制，可以粘贴分享");
-      if (result === "failed") showToast("分享失败，请稍后重试");
+      if (result === "copied") showToast(t("文章链接已复制，可以粘贴分享"));
+      if (result === "failed") showToast(t("分享失败，请稍后重试"));
     } finally {
       setSharing(false);
     }
@@ -462,8 +463,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setSharing(true);
     try {
       const result = await shareArticleWithSource({ title, ...(summary ? { text: summary } : {}), url });
-      if (result === "copied") showToast("已复制带来源的分享文案，可粘贴到朋友圈");
-      if (result === "failed") showToast("分享失败，请稍后重试");
+      if (result === "copied") showToast(t("已复制带来源的分享文案，可粘贴到朋友圈"));
+      if (result === "failed") showToast(t("分享失败，请稍后重试"));
     } finally {
       setSharing(false);
     }
@@ -483,7 +484,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       const dataUrl = await renderShareCard(data, shareCardStyle);
       setShareCardPreview(dataUrl);
     } catch {
-      showToast("生成分享图片失败，请稍后重试");
+      showToast(t("生成分享图片失败，请稍后重试"));
     } finally {
       setSharing(false);
     }
@@ -499,7 +500,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       setShareCardStyle(style);
       void setShareCardStyleSetting(style);
     } catch {
-      showToast("切换风格失败，请稍后重试");
+      showToast(t("切换风格失败，请稍后重试"));
     } finally {
       setSharing(false);
     }
@@ -510,16 +511,16 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     const title = displayText(article?.title ?? "foxnest");
     const safeName = `Foxnest-${title.slice(0, 30).replace(/[\\/:*?"<>|]/g, "")}.png`;
     const result = await saveImage(shareCardPreview, safeName);
-    if (result === "saved") showToast("图片已保存，可从相册/文件发到朋友圈");
-    if (result === "cancelled") showToast("已取消保存");
-    if (result === "failed") showToast("保存失败，请稍后重试");
+    if (result === "saved") showToast(t("图片已保存，可从相册/文件发到朋友圈"));
+    if (result === "cancelled") showToast(t("已取消保存"));
+    if (result === "failed") showToast(t("保存失败，请稍后重试"));
   };
 
   const handleSaveLightboxImage = async (src: string) => {
     const result = await saveImageSource(src, imageFileName(src));
-    if (result === "saved") showToast("图片已保存");
-    if (result === "cancelled") showToast("已取消保存");
-    if (result === "failed") showToast("保存失败，请稍后重试");
+    if (result === "saved") showToast(t("图片已保存"));
+    if (result === "cancelled") showToast(t("已取消保存"));
+    if (result === "failed") showToast(t("保存失败，请稍后重试"));
   };
 
   // Links inside sanitized HTML open in the system browser, never in the
@@ -583,7 +584,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     setSelectionNote(null);
     setTranslationPopup(null);
     window.getSelection()?.removeAllRanges();
-    showToast((await copyText(quote)) ? "已复制所选内容" : "复制失败，请重试");
+    showToast((await copyText(quote)) ? t("已复制所选内容") : t("复制失败，请重试"));
   };
 
   const shareSelectionQuote = async () => {
@@ -599,8 +600,8 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         text: quote,
         url: article.link || "",
       });
-      if (result === "copied") showToast("已复制带来源的分享文案，可粘贴到朋友圈");
-      if (result === "failed") showToast("分享失败，请稍后重试");
+      if (result === "copied") showToast(t("已复制带来源的分享文案，可粘贴到朋友圈"));
+      if (result === "failed") showToast(t("分享失败，请稍后重试"));
     } finally {
       setSharing(false);
     }
@@ -625,7 +626,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         x,
         y,
         loading: false,
-        error: error instanceof Error ? error.message : "翻译失败",
+        error: error instanceof Error ? error.message : t("翻译失败"),
       });
     }
   };
@@ -668,7 +669,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         showToast(error.message);
         return;
       }
-      setTranslationError(error instanceof Error ? error.message : "全文翻译失败");
+      setTranslationError(error instanceof Error ? error.message : t("全文翻译失败"));
     } finally {
       setTranslating(false);
       setTranslationProgress("");
@@ -685,7 +686,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           displayText(article.content) ||
           displayText(article.summary);
     if (!sourceText) {
-      setSummaryError("这篇文章没有可摘要的正文");
+      setSummaryError(t("这篇文章没有可摘要的正文"));
       return;
     }
     if (source === "full") setFullSummaryOpen(true);
@@ -703,7 +704,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
       await saveArticleSummary(articleId, result, summaryStyle, modelLabel);
     } catch (error) {
       if (useAppStore.getState().selectedArticleId !== articleId) return;
-      setSummaryError(error instanceof Error ? error.message : "生成摘要失败");
+      setSummaryError(error instanceof Error ? error.message : t("生成摘要失败"));
     } finally {
       setSummarizing(false);
       setSummaryProgress("");
@@ -741,7 +742,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     }
     return (
       <p className="article-body text-[var(--muted)]">
-        {isEpisode ? "这一期没有提供文字介绍，直接播放即可。" : "该订阅源未提供正文，点击「查看全文」抓取原文阅读。"}
+        {isEpisode ? t("这一期没有提供文字介绍，直接播放即可。") : t("该订阅源未提供正文，点击「查看全文」抓取原文阅读。")}
       </p>
     );
   };
@@ -780,7 +781,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             onClick={onBack}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-[var(--muted)] hover:bg-[var(--accent-soft)] md:hidden"
           >
-            <ArrowLeft size={15} /> 返回列表
+            <ArrowLeft size={15} /> {t("返回列表")}
           </button>
         )}
         <Button
@@ -790,7 +791,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           onClick={() => void toggleStarred(article.id)}
         >
           <Star size={14} className={isFavorite ? "fill-amber-300 text-amber-300" : ""} />
-          {isFavorite ? "已收藏" : "收藏"}
+          {isFavorite ? t("已收藏") : t("收藏")}
         </Button>
         {readerExtraAvailable && !immersive && (
           <ImmersiveEntryButton onClick={() => setImmersive(true)} />
@@ -811,18 +812,18 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             type="button"
             className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 hover:bg-black/10"
             onClick={() => void copySelectionQuote()}
-            title={`复制：${selectionNote.quote}`}
+            title={t("复制：{v0}", { v0: selectionNote.quote })}
           >
-            <Copy size={14} /> 复制
+            <Copy size={14} /> {t("复制")}
           </button>
           <span className="h-4 w-px bg-white/30" />
           <button
             type="button"
             className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 hover:bg-black/10"
             onClick={() => void shareSelectionQuote()}
-            title={`分享：${selectionNote.quote}`}
+            title={t("分享：{v0}", { v0: selectionNote.quote })}
           >
-            <Share2 size={14} /> 分享
+            <Share2 size={14} /> {t("分享")}
           </button>
           <span className="h-4 w-px bg-white/30" />
           {settings.translationEnabled && (
@@ -831,9 +832,9 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 type="button"
                 className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 hover:bg-black/10"
                 onClick={() => void runSelectionTranslation()}
-                title={`翻译：${selectionNote.quote}`}
+                title={t("翻译：{v0}", { v0: selectionNote.quote })}
               >
-                <Languages size={14} /> 翻译
+                <Languages size={14} /> {t("翻译")}
               </button>
               <span className="h-4 w-px bg-white/30" />
             </>
@@ -842,9 +843,9 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             type="button"
             className="inline-flex items-center gap-1.5 rounded px-2 py-1.5 hover:bg-black/10"
             onClick={saveSelectionNote}
-            title={`保存：${selectionNote.quote}`}
+            title={t("保存：{v0}", { v0: selectionNote.quote })}
           >
-            <StickyNote size={14} /> 存为笔记
+            <StickyNote size={14} /> {t("存为笔记")}
           </button>
         </div>
       )}
@@ -862,13 +863,13 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               type="button"
               className="rounded p-1 text-[var(--muted)] hover:bg-[var(--border)]"
               onClick={closeTranslationPopup}
-              aria-label="关闭翻译"
+              aria-label={t("关闭翻译")}
             >
               <X size={14} />
             </button>
           </div>
           {translationPopup.loading ? (
-            <p className="mt-3 text-sm text-[var(--muted)]">翻译中…</p>
+            <p className="mt-3 text-sm text-[var(--muted)]">{t("翻译中…")}</p>
           ) : translationPopup.notice ? (
             <p className="mt-3 text-sm text-[var(--muted)]">{translationPopup.notice}</p>
           ) : translationPopup.error ? (
@@ -878,10 +879,10 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{translationPopup.result?.text}</p>
               <p className="mt-3 text-[11px] text-[var(--muted)]">
                 {translationPopup.result?.source === "dictionary"
-                  ? "内置离线词典"
+                  ? t("内置离线词典")
                   : translationPopup.result?.source === "ollama"
                     ? "Ollama"
-                    : "OpenAI 兼容引擎"}
+                    : t("OpenAI 兼容引擎")}
               </p>
             </>
           )}
@@ -905,7 +906,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             <span>·</span>
             <span className="inline-flex items-center gap-1 text-[var(--accent)]">
               {isEpisode ? <Headphones size={11} /> : <FileText size={11} />}
-              {isEpisode ? "播客" : isMorningBrief || (isHeadlineCollection && /早报/.test(article.title)) ? "早报" : isHeadlineCollection ? "合集" : isFeedFullContent ? "全文" : hasDigest ? "日报" : "全文"}
+              {isEpisode ? t("播客") : isMorningBrief || (isHeadlineCollection && /早报/.test(article.title)) ? t("早报") : isHeadlineCollection ? t("合集") : isFeedFullContent ? t("全文") : hasDigest ? t("日报") : t("全文")}
             </span>
           </>
         )}
@@ -930,14 +931,14 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             onClick={() => void toggleFullTranslation()}
             title={
               !translationView && alreadyInTargetLanguage
-                ? `文章已是${targetLabel(settings.translationTargetLanguage)}，无需翻译`
+                ? t("文章已是{v0}，无需翻译", { v0: targetLabel(settings.translationTargetLanguage) })
                 : !translationView && settings.translationEngine === "dictionary"
-                  ? "全文翻译需要先配置翻译引擎"
+                  ? t("全文翻译需要先配置翻译引擎")
                   : undefined
             }
           >
             <Languages size={14} />
-            {translating ? `翻译中 ${translationProgress}` : translationView ? "显示原文" : "全文翻译"}
+            {translating ? t("翻译中 {v0}", { v0: translationProgress }) : translationView ? t("显示原文") : t("全文翻译")}
           </Button>
         )}
         <Button
@@ -948,15 +949,15 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           onClick={() => setSummaryOpen((open) => !open)}
           title={
             settings.translationEngine === "dictionary" || !settings.translationModel.trim()
-              ? "AI 摘要需要先在设置中配置 AI 引擎和模型"
+              ? t("AI 摘要需要先在设置中配置 AI 引擎和模型")
               : undefined
           }
         >
           <Sparkles size={14} />
-          {summarizing ? `摘要中 ${summaryProgress}` : "AI 摘要"}
+          {summarizing ? t("摘要中 {v0}", { v0: summaryProgress }) : t("AI 摘要")}
         </Button>
         <Button size="sm" className="min-h-9 text-[13px]" variant="outline" onClick={() => void toggleRead(article.id)}>
-          {article.isRead ? "标为未读" : "标为已读"}
+          {article.isRead ? t("标为未读") : t("标为已读")}
         </Button>
         <div className="relative" ref={shareBtnRef}>
           <Button
@@ -964,16 +965,16 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             className="min-h-9 text-[13px]"
             disabled={sharing}
             onClick={toggleShareMenu}
-            title="选择分享方式"
+            title={t("选择分享方式")}
           >
             <Share2 size={14} />
-            {sharing ? "分享中…" : "分享"}
+            {sharing ? t("分享中…") : t("分享")}
           </Button>
           {shareMenuOpen && shareMenuPos && (
             <>
               <button
                 type="button"
-                aria-label="关闭分享菜单"
+                aria-label={t("关闭分享菜单")}
                 className="fixed inset-0 z-30 cursor-default"
                 onClick={() => setShareMenuOpen(false)}
               />
@@ -987,7 +988,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                   onClick={() => void handleShareCard()}
                 >
                   <span className="mt-0.5 text-[var(--accent)]">▧</span>
-                  <span><span className="block font-medium">图片卡片</span><span className="block text-[var(--muted)]">带二维码，扫码下载 App</span></span>
+                  <span><span className="block font-medium">{t("图片卡片")}</span><span className="block text-[var(--muted)]">{t("带二维码，扫码下载 App")}</span></span>
                 </button>
                 <button
                   type="button"
@@ -995,7 +996,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                   onClick={() => void handleShareWithSource()}
                 >
                   <span className="mt-0.5 text-[var(--accent)]">↗</span>
-                  <span><span className="block font-medium">文字（带来源）</span><span className="block text-[var(--muted)]">附下载链接，适合朋友圈</span></span>
+                  <span><span className="block font-medium">{t("文字（带来源）")}</span><span className="block text-[var(--muted)]">{t("附下载链接，适合朋友圈")}</span></span>
                 </button>
                 {article.link && (
                   <button
@@ -1004,7 +1005,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                     onClick={() => void handleSharePlain()}
                   >
                     <span className="mt-0.5 text-[var(--accent)]">≡</span>
-                    <span><span className="block font-medium">仅原文</span><span className="block text-[var(--muted)]">只发标题和链接</span></span>
+                    <span><span className="block font-medium">{t("仅原文")}</span><span className="block text-[var(--muted)]">{t("只发标题和链接")}</span></span>
                   </button>
                 )}
               </div>
@@ -1014,7 +1015,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         {(article.link || !isEpisode) && <span className="mx-1 hidden h-5 w-px bg-[var(--border)] sm:block" />}
         {article.link && (
           <Button size="sm" className="min-h-9 text-[13px]" onClick={() => void openExternalUrl(article.link!)}>
-            <ExternalLink size={14} /> 查看原文
+            <ExternalLink size={14} /> {t("查看原文")}
           </Button>
         )}
         {article.link && !isEpisode && (
@@ -1026,14 +1027,14 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             onClick={() => void openFullText()}
             title={
               hasFull
-                ? "在弹窗中阅读全文"
+                ? t("在弹窗中阅读全文")
                 : webNeedsFullFetch
-                  ? "网页版无法抓取全文，请用桌面或 Android 客户端打开"
-                  : "抓取原文正文并在弹窗中打开"
+                  ? t("网页版无法抓取全文，请用桌面或 Android 客户端打开")
+                  : t("抓取原文正文并在弹窗中打开")
             }
           >
             <RefreshCw size={14} className={loadingFull ? "animate-spin" : ""} />
-            {loadingFull ? "获取全文中…" : "查看全文"}
+            {loadingFull ? t("获取全文中…") : t("查看全文")}
           </Button>
         )}
       </div>
@@ -1061,7 +1062,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
         </div>
         {isExcerpt && !isEpisode && (
           <p {...surface.hide} className="mt-7 border-t border-[var(--border)] pt-5 text-[13px] leading-6 text-[var(--muted)]">
-            当前为订阅源摘要。点「查看全文」抓取原文正文阅读完整内容。
+            {t("当前为订阅源摘要。点「查看全文」抓取原文正文阅读完整内容。")}
           </p>
         )}
         {(previousArticle || nextArticle) && (
@@ -1070,19 +1071,19 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               size="sm"
               variant="ghost"
               disabled={!previousArticle}
-              title={desktopShortcuts ? "上一篇（K）" : "上一篇"}
+              title={desktopShortcuts ? t("上一篇（K）") : t("上一篇")}
               onClick={() => previousArticle && openArticle(previousArticle.id)}
             >
-              <ChevronLeft size={14} /> 上一篇
+              <ChevronLeft size={14} /> {t("上一篇")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               disabled={!nextArticle}
-              title={desktopShortcuts ? "下一篇（J）" : "下一篇"}
+              title={desktopShortcuts ? t("下一篇（J）") : t("下一篇")}
               onClick={() => nextArticle && openArticle(nextArticle.id)}
             >
-              下一篇 <ChevronRight size={14} />
+              {t("下一篇")} <ChevronRight size={14} />
             </Button>
           </div>
         )}
@@ -1093,7 +1094,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-2 md:p-6"
           role="dialog"
           aria-modal="true"
-          aria-label="查看全文"
+          aria-label={t("查看全文")}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setFullTextOpen(false);
           }}
@@ -1102,7 +1103,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4 md:px-7 md:py-5">
               <div className="min-w-0">
                 <p className="mb-1 text-[12px] font-medium text-[var(--accent)]">
-                  全文{fullTextSource === "rss" ? " · 来自订阅源" : ""}
+                  {t("全文")}{fullTextSource === "rss" ? t(" · 来自订阅源") : ""}
                 </p>
                 <h2 className="line-clamp-2 text-[17px] font-semibold leading-snug md:text-xl">
                   {displayText(article.title)}
@@ -1113,7 +1114,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 autoFocus
                 className="shrink-0 rounded-md p-2 text-[var(--muted)] hover:bg-[var(--accent-soft)]"
                 onClick={() => setFullTextOpen(false)}
-                aria-label="关闭全文"
+                aria-label={t("关闭全文")}
               >
                 <X size={18} />
               </button>
@@ -1134,12 +1135,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                         onClick={() => void openFullText()}
                       >
                         <RefreshCw size={13} className={loadingFull ? "animate-spin" : ""} />
-                        {loadingFull ? "重试中…" : "重试"}
+                        {loadingFull ? t("重试中…") : t("重试")}
                       </Button>
                     )}
                     {article.link && (
                       <Button size="sm" variant="outline" onClick={() => void openExternalUrl(article.link!)}>
-                        <ExternalLink size={13} /> 查看原文
+                        <ExternalLink size={13} /> {t("查看原文")}
                       </Button>
                     )}
                   </div>
@@ -1148,7 +1149,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             )}
             {loadingFull && (
               <p className="border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--muted)] md:px-7">
-                正在抓取原文正文；若站点要求人机验证，会弹出验证窗口，完成后自动继续…
+                {t("正在抓取原文正文；若站点要求人机验证，会弹出验证窗口，完成后自动继续…")}
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] px-5 py-2 md:px-7">
@@ -1159,12 +1160,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 onClick={() => setFullSummaryOpen((open) => !open)}
                 title={
                   settings.translationEngine === "dictionary" || !settings.translationModel.trim()
-                    ? "AI 摘要需要先在设置中配置 AI 引擎和模型"
+                    ? t("AI 摘要需要先在设置中配置 AI 引擎和模型")
                     : undefined
                 }
               >
                 <Sparkles size={14} />
-                {summarizing ? `摘要中 ${summaryProgress}` : "AI 摘要"}
+                {summarizing ? t("摘要中 {v0}", { v0: summaryProgress }) : t("AI 摘要")}
               </Button>
             </div>
             {fullSummaryOpen && (
@@ -1199,7 +1200,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
               {loadingFull && !hasFull ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-16 text-[13px] text-[var(--muted)]">
                   <RefreshCw size={18} className="animate-spin" />
-                  <span>正在抓取原文正文…</span>
+                  <span>{t("正在抓取原文正文…")}</span>
                 </div>
               ) : hasFullHtml ? (
                 <div
@@ -1236,7 +1237,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
     {shareCardPreview && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShareCardPreview(null)}>
         <div className="flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-          <img src={shareCardPreview} alt="分享卡片预览" className="max-h-[55vh] w-full shrink-0 rounded-xl object-contain shadow-2xl" />
+          <img src={shareCardPreview} alt={t("分享卡片预览")} className="max-h-[55vh] w-full shrink-0 rounded-xl object-contain shadow-2xl" />
           <div className="flex flex-wrap items-center justify-center gap-2">
             {SHARE_CARD_STYLE_LIST.map((style) => (
               <button
@@ -1244,7 +1245,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 type="button"
                 disabled={sharing}
                 onClick={() => void handleSwitchCardStyle(style.id)}
-                title={style.label}
+                title={t(style.label)}
                 className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12px] transition-colors disabled:opacity-50 ${
                   shareCardStyle === style.id
                     ? "border-white bg-white/15 text-white"
@@ -1261,12 +1262,12 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => setShareCardPreview(null)}>关闭</Button>
+            <Button variant="outline" onClick={() => setShareCardPreview(null)}>{t("关闭")}</Button>
             <Button variant="primary" disabled={sharing} onClick={() => void handleSaveCard()}>
-              {sharing ? "生成中…" : "保存图片"}
+              {sharing ? t("生成中…") : t("保存图片")}
             </Button>
           </div>
-          <p className="text-center text-[12px] text-white/70">选风格实时预览 · 保存后从相册发到朋友圈 · 朋友圈需手动发布</p>
+          <p className="text-center text-[12px] text-white/70">{t("选风格实时预览 · 保存后从相册发到朋友圈 · 朋友圈需手动发布")}</p>
         </div>
       </div>
     )}

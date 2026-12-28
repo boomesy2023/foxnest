@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { deleteBrowserValue, readBrowserValue, writeBrowserValue } from "./browserStorage";
+import { t } from "../i18n";
 
 export interface AppDatabase {
   select<T>(query: string, params?: unknown[]): Promise<T>;
@@ -315,9 +316,9 @@ async function browserFetch(
     return { body: await response.text(), status: response.status };
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new Error(`请求超时（${timeoutSecs} 秒）`);
+      throw new Error(t("请求超时（{v0} 秒）", { v0: timeoutSecs }));
     }
-    throw new Error("浏览器请求失败，目标可能不允许跨域访问（CORS）");
+    throw new Error(t("浏览器请求失败，目标可能不允许跨域访问（CORS）"));
   } finally {
     window.clearTimeout(timer);
   }
