@@ -142,6 +142,7 @@ mkdirSync(distDir, { recursive: true });
 cpSync(publicDir, distDir, { recursive: true });
 cpSync(feedsPath, join(distDir, "recommendedFeeds.json"));
 cpSync(join(siteDir, "styles.css"), join(distDir, "styles.css"));
+cpSync(join(siteDir, "appreciate.png"), join(distDir, "appreciate.png"));
 cpSync(screenshotsDir, join(distDir, "screenshots"), { recursive: true });
 
 for (const [srcName, destName, values] of pages) {
