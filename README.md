@@ -1,5 +1,7 @@
 # Foxnest
 
+中文 | [English](README.en.md)
+
 **用着顺手，开源免费。** 安静干净的 RSS / 播客阅读器（Apache 2.0）。支持播客收听、全文阅读、划词笔记、网页剪藏、全文翻译与 AI 摘要；无推荐流、无广告、无账号，数据只保存在本地。可运行在 macOS、Windows 和 Android 上。
 
 ## 界面预览
