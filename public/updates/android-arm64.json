@@ -1,10 +1,10 @@
 {
-  "version": "0.1.32",
-  "versionCode": 1032,
-  "notes": "新增英文界面与英文 README，可在设置中切换界面语言；AI 摘要与翻译提示词同步本地化。",
-  "pubDate": "2026-12-28T12:17:45.000Z",
-  "url": "https://foxnest.ifox.dev/downloads/foxnest-0.1.32-android-arm64.apk",
-  "size": 14483327,
-  "sha256": "bcfd18b954364c780c7d60d29d2a9b1185de4ac3eefac83359815ceee5256f93",
-  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko40ZoOylhPPOfgukD5UmDBscln95yoLhalVn4UX0fv2F580CLLNHrlcauzwpX7qL6cjj3bY4ShKmo/JdGt9sGyww=\ntrusted comment: timestamp:1798460265\tfile:foxnest-0.1.32-android-arm64.apk\tversion:0.1.32\nLIpAeP5wLOiFnMDTuwBwB2LTnVe6/YYinYa56QQBDXnEJppOQDHiVrT+EjpRr9xwu3JnYp0lTq9+slln585OBQ==\n"
+  "version": "0.1.33",
+  "versionCode": 1033,
+  "notes": "优化应用内更新与下载校验，推荐订阅源新增 SMZDM 每日脉络。",
+  "pubDate": "2026-12-31T07:59:04.000Z",
+  "url": "https://foxnest.ifox.dev/downloads/foxnest-0.1.33-android-arm64.apk",
+  "size": 14528383,
+  "sha256": "8981d81ce070bd6694e6996c1adba50b0705385df91f6b9f9a2ba5081be560b6",
+  "signature": "untrusted comment: signature from tauri secret key\nRUTmNywlLMko48lJskdbkWVGtzY8io0ruL/885+Wn5JHUHiC+NhHqvcjWZXQz04cB/rucRZxcFrjzV5rZpLHCRZSNSFovdhWUg0=\ntrusted comment: timestamp:1798703944\tfile:foxnest-0.1.33-android-arm64.apk\tversion:0.1.33\nTtIPxfaAvs65rqdzVA0KSub0wlqVCgD1zxtoRqeokwm2aGqIPBZNjQSGFln3MCev7QJz9AO+6yQoip7vNC0fAQ==\n"
 }
