@@ -324,13 +324,15 @@ footer a:hover { color: var(--accent); }
 .btn-disabled { opacity: 0.72; cursor: default; pointer-events: none; }
 
 .table-scroll { overflow-x: auto; margin-top: 14px; -webkit-overflow-scrolling: touch; }
-.compare-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13.5px; }
+.compare-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+.compare-table thead th:first-child { width: 18%; }
+.compare-table thead th:not(:first-child) { width: 41%; }
 .compare-table th, .compare-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 .compare-table thead th { font-size: 12.5px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .compare-table thead th small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--muted); }
 .compare-table thead th.pro-col { border-radius: 10px 10px 0 0; }
 .pro-page .compare-table thead .pro-col small { color: var(--accent); }
-.compare-table tbody th { font-weight: 600; width: 20%; }
+.compare-table tbody th { font-weight: 600; }
 .compare-table tbody td { color: var(--muted); }
 .compare-table .pro-col { background: var(--accent-soft); color: var(--text); }
 .compare-table thead .pro-col { color: var(--accent-dark); }
