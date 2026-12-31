@@ -37,6 +37,7 @@
   {"title": "中新网", "url": "https://www.chinanews.com.cn/rss/scroll-news.xml", "category": "新闻", "description": "中国新闻网滚动新闻，覆盖社会、时政与民生。"},
   {"title": "新华网时政", "url": "http://www.xinhuanet.com/politics/news_politics.xml", "category": "新闻", "description": "新华社时政要闻与政策发布。"},
   {"title": "经济观察网", "url": "https://www.eeo.com.cn/rss.xml", "category": "新闻", "description": "经济、产业与社会议题的深度报道。"},
+  {"title": "SMZDK 每日脉络", "url": "https://smzdk.top/rss/daily-brief.xml", "category": "新闻", "description": "每天早晚自动提炼全球一手信源主线，含早报、晚报与每周脉络。"},
   {"title": "故事FM", "url": "https://feeds.storyfm.cn/storyfm.xml", "category": "播客", "description": "用真实声音讲述中国人故事的纪实播客，周更。"},
   {"title": "随机波动", "url": "https://feeds.fireside.fm/stovol/rss", "category": "播客", "description": "三位女性媒体人主持的泛文化对话播客，周更。"},
   {"title": "声东击西", "url": "https://feeds.fireside.fm/shengdongjixi/rss", "category": "播客", "description": "以记者视角观察社会变迁的深度访谈播客。"},
