@@ -2,6 +2,15 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "foxnest-pro",
   "identifier": "com.ifox.foxnest.pro",
+  "bundle": {
+    "icon": [
+      "../pro/icons/32x32.png",
+      "../pro/icons/128x128.png",
+      "../pro/icons/128x128@2x.png",
+      "../pro/icons/icon.icns",
+      "../pro/icons/icon.ico"
+    ]
+  },
   "build": {
     "beforeBuildCommand": "pnpm build:pro:app"
   },
@@ -14,6 +23,10 @@
     }
   },
   "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: https: http:; media-src 'self' asset: http://asset.localhost blob: https: http:; frame-src 'self' asset: http://asset.localhost blob:; object-src 'self' asset: http://asset.localhost blob:; connect-src 'self' ipc: http://ipc.localhost https://foxnest.ifox.dev; font-src 'self' data:; base-uri 'self'; frame-ancestors 'none'",
+      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: https: http:; media-src 'self' asset: http://asset.localhost blob: https: http:; frame-src 'self' asset: http://asset.localhost blob:; object-src 'self' asset: http://asset.localhost blob:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 https://foxnest.ifox.dev http://127.0.0.1:8787; font-src 'self' data:; base-uri 'self'; frame-ancestors 'none'"
+    },
     "windows": [
       {
         "title": "Foxnest Pro",
