@@ -2,12 +2,17 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewWindow, ipc::Channel};
 
 // The official site hosts the Android update manifest and signed APK.
+// Pro builds use an isolated manifest path and signing key (Cargo feature `pro`).
 #[cfg(target_os = "android")]
 const UPDATE_HOST: &str = "foxnest.ifox.dev";
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", not(feature = "pro")))]
 const UPDATE_MANIFEST_URL: &str = "https://foxnest.ifox.dev/updates/android-arm64.json";
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", feature = "pro"))]
+const UPDATE_MANIFEST_URL: &str = "https://foxnest.ifox.dev/pro/updates/android-pro-arm64.json";
+#[cfg(all(target_os = "android", not(feature = "pro")))]
 const UPDATE_PUBLIC_KEY: &str = "RWTmNywlLMko4883EpKTiTOx69dMRAMwN04Io60I+9ff/gYv3p0oNOhP";
+#[cfg(all(target_os = "android", feature = "pro"))]
+const UPDATE_PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY4RDNDOTc4OERFNzEyQUUKUldTdUV1ZU5lTW5UK0k4MGZpck42aEM2bGlsWDRvZHczTmt5bVFoYUlSc25JNkcyN2JZV1IvdG8K";
 #[cfg(target_os = "android")]
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
 #[cfg(target_os = "android")]
@@ -203,11 +208,15 @@ fn validate_manifest(manifest: &AndroidUpdateManifest) -> Result<(), String> {
         return Err("更新包签名无效".into());
     }
     let url = Url::parse(&manifest.url).map_err(|_| "更新包地址无效".to_string())?;
+    #[cfg(not(feature = "pro"))]
+    let allowed_prefix = "/downloads/";
+    #[cfg(feature = "pro")]
+    let allowed_prefix = "/pro/downloads/";
     if url.scheme() != "https"
         || url.host_str() != Some(UPDATE_HOST)
         || !url.username().is_empty()
         || !url.password().unwrap_or_default().is_empty()
-        || !url.path().starts_with("/downloads/")
+        || !url.path().starts_with(allowed_prefix)
     {
         return Err("更新包地址不受信任".into());
     }

@@ -7,6 +7,7 @@
   },
   "plugins": {
     "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg0Qzg2NEQ0REU3NDREMjgKUldRb1RYVGUxR1RJaEdmV04xTS9BOXZwbnQ1UXVKUkI4Z0c1NFV6Q1llQ2hPQ0h6OHluS2VqVDIK",
       "endpoints": [
         "https://foxnest.ifox.dev/pro/updates/latest-pro.json"
       ]
