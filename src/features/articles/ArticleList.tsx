@@ -7,6 +7,7 @@ import type { Article } from "../../types";
 import { formatClock } from "../podcast/format";
 import { usePlayerStore } from "../podcast/playerStore";
 import { episodeFromArticle } from "../podcast/types";
+import { provider as automation } from "@foxnest/automation";
 import { filterScrollKey, getListScroll, setListScroll } from "./listScrollMemory";
 import { isReadingInProgress } from "./readingProgress";
 import { RecommendedFeedsPanel } from "../feeds/RecommendedFeedsPanel";
@@ -381,9 +382,10 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
 
   const rows = useMemo<ListRow[]>(() => {
     const shouldCollapse = collapseFeeds && activeFilter.type !== "feed" && activeFilter.type !== "continue";
+    const visible = automation.filterArticles(sorted);
     const feedArticles = new Map<string, Article[]>();
     if (shouldCollapse) {
-      for (const article of sorted) {
+      for (const article of visible) {
         if (!collapsedFeedIds.has(article.feedId)) continue;
         feedArticles.set(article.feedId, [...(feedArticles.get(article.feedId) ?? []), article]);
       }
@@ -391,7 +393,7 @@ export function ArticleList({ articles, emptyText, onSelect, collapseFeeds, snip
 
     const seen = new Set<string>();
     const result: ListRow[] = [];
-    for (const article of sorted) {
+    for (const article of visible) {
       const members = feedArticles.get(article.feedId);
       if (!members) {
         result.push({ key: article.id, article });

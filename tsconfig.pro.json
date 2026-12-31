@@ -3,7 +3,8 @@
   "compilerOptions": {
     "paths": {
       "@foxnest/immersive": ["./pro/immersive/provider.tsx"],
-      "@foxnest/account-panel": ["./pro/account/provider.tsx"]
+      "@foxnest/account-panel": ["./pro/account/provider.tsx"],
+      "@foxnest/automation": ["./pro/automation/provider.tsx"]
     }
   },
   "include": ["src", "pro"],

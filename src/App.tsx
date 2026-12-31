@@ -14,6 +14,7 @@ import { isTauri } from "./lib/db";
 import { PodcastPlayer } from "./features/podcast/PodcastPlayer";
 import { usePlayerStore } from "./features/podcast/playerStore";
 import { isErrorToast, toastDurationMs } from "./lib/toast";
+import { provider as automation } from "@foxnest/automation";
 import { t } from "./i18n";
 
 // Non-default pages and on-demand overlays are split into separate chunks so
@@ -45,6 +46,7 @@ export default function App() {
   const autoRefreshMinutes = useAppStore((s) => s.settings.autoRefreshMinutes);
   const unreadSessionReadIds = useAppStore((s) => s.unreadSessionReadIds);
   const hasPlayer = usePlayerStore((s) => Boolean(s.episode));
+  automation.useAutoArchive();
 
   const unreadCount = useMemo(
     () =>

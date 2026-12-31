@@ -27,6 +27,7 @@ import {
   type UpdatePlatformInfo,
 } from "../../lib/updater";
 import { detectFeedbackPlatform, openFeedbackIssue } from "./feedback";
+import { provider as automation } from "@foxnest/automation";
 import { version as appVersion } from "../../../package.json";
 import { AccountSettingsEntry } from "../account/accountSlot";
 import { isDesktopShortcutsEnabled } from "../reader/useReadingShortcuts";
@@ -46,6 +47,7 @@ const TRANSLATION_ENGINES: Array<{ value: TranslationEngine; label: string; hint
 ];
 
 export function SettingsPanel() {
+  const AutomationPanel = automation.AutomationPanel;
   const desktopShortcuts = isDesktopShortcutsEnabled();
   const settings = useAppStore((s) => s.settings);
   const setPage = useAppStore((s) => s.setPage);
@@ -586,6 +588,7 @@ export function SettingsPanel() {
             </div>
           </div>
         </section>
+        {AutomationPanel && <AutomationPanel />}
       </div>
     </div>
   );

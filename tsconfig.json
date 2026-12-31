@@ -24,7 +24,8 @@
        default. Paths are relative to this config file; no baseUrl needed. */
     "paths": {
       "@foxnest/immersive": ["./src/features/reader/immersiveFree.ts"],
-      "@foxnest/account-panel": ["./src/features/account/accountPanelFree.ts"]
+      "@foxnest/account-panel": ["./src/features/account/accountPanelFree.ts"],
+      "@foxnest/automation": ["./src/features/automation/automationFree.ts"]
     }
   },
   "include": ["src"],

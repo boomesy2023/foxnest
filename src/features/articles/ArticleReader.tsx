@@ -27,6 +27,7 @@ import { formatDistanceToNow } from "date-fns";
 import { zhCN } from "date-fns/locale";
 import { displayText } from "../../lib/textDisplay";
 import { formatArticleHtml, stripHtml, truncate } from "../../lib/utils";
+import { provider as automation } from "@foxnest/automation";
 import { isPodcastEpisode, type Article } from "../../types";
 import { EpisodeAudio } from "../podcast/EpisodeAudio";
 import { formatClock, parseChapterTime } from "../podcast/format";
@@ -70,6 +71,18 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
   const addNote = useAppStore((s) => s.addNote);
   const saveArticleSummary = useAppStore((s) => s.saveArticleSummary);
   const updateReadingSettings = useAppStore((s) => s.updateReadingSettings);
+  const autoFullTextArticle = articles.find((item) => item.id === selectedId);
+  useEffect(() => {
+    if (!autoFullTextArticle) return;
+    if (!automation.shouldAutoFullText(autoFullTextArticle.feedId)) return;
+    if (
+      autoFullTextArticle.fullContent ||
+      autoFullTextArticle.fullContentHtml ||
+      autoFullTextArticle.fullContentFetchedAt > 0 ||
+      fullTextLoadingId === autoFullTextArticle.id
+    ) return;
+    void loadFullText(autoFullTextArticle.id);
+  }, [autoFullTextArticle, fullTextLoadingId, loadFullText]);
   const showToast = useAppStore((s) => s.showToast);
   const bodyRef = useRef<HTMLDivElement>(null);
   const fullBodyRef = useRef<HTMLDivElement>(null);
@@ -733,7 +746,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                   : "digest-body"
           }
           onClick={handleBodyClick}
-          dangerouslySetInnerHTML={{ __html: formatArticleHtml(article.contentHtml) }}
+          dangerouslySetInnerHTML={{ __html: automation.decorateArticleHtml(formatArticleHtml(article.contentHtml)) }}
         />
       );
     }
@@ -1206,7 +1219,7 @@ export function ArticleReader({ queue, onBack }: { queue: Article[]; onBack?: ()
                 <div
                   className="article-body"
                   onClick={handleBodyClick}
-                  dangerouslySetInnerHTML={{ __html: formatArticleHtml(article.fullContentHtml) }}
+                  dangerouslySetInnerHTML={{ __html: automation.decorateArticleHtml(formatArticleHtml(article.fullContentHtml)) }}
                 />
               ) : (
                 <p className="whitespace-pre-wrap text-[16px] leading-[1.9] md:text-[17px]">

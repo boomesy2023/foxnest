@@ -22,7 +22,13 @@ const immersiveCss = isProEdition
 const accountPanelImpl = isProEdition
   ? fileUrl("./pro/account/provider.tsx")
   : fileUrl("./src/features/account/accountPanelFree.ts");
-if (isProEdition && (!existsSync(immersiveImpl) || !existsSync(accountPanelImpl))) {
+const automationImpl = isProEdition
+  ? fileUrl("./pro/automation/provider.tsx")
+  : fileUrl("./src/features/automation/automationFree.ts");
+if (
+  isProEdition &&
+  (!existsSync(immersiveImpl) || !existsSync(accountPanelImpl) || !existsSync(automationImpl))
+) {
   throw new Error(
     "FOXNEST_EDITION=pro requires a local source overlay that is not present. The default build is unaffected.",
   );
@@ -35,6 +41,7 @@ export default defineConfig(({ mode }) => ({
       { find: /^@foxnest\/immersive$/, replacement: immersiveImpl },
       { find: /^@foxnest\/immersive-css$/, replacement: immersiveCss },
       { find: /^@foxnest\/account-panel$/, replacement: accountPanelImpl },
+      { find: /^@foxnest\/automation$/, replacement: automationImpl },
     ],
   },
   plugins: [
