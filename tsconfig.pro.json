@@ -9,5 +9,12 @@
     }
   },
   "include": ["src", "pro"],
-  "exclude": ["node_modules", "pro/vitest.pro.config.ts", "pro/**/*.test.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "exclude": [
+    "node_modules",
+    "pro/server",
+    "pro/vitest.pro.config.ts",
+    "pro/**/*.test.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ]
 }
