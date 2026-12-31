@@ -25,7 +25,8 @@
     "paths": {
       "@foxnest/immersive": ["./src/features/reader/immersiveFree.ts"],
       "@foxnest/account-panel": ["./src/features/account/accountPanelFree.ts"],
-      "@foxnest/automation": ["./src/features/automation/automationFree.ts"]
+      "@foxnest/automation": ["./src/features/automation/automationFree.ts"],
+      "@foxnest/podcast": ["./src/features/podcast/offlineFree.ts"]
     }
   },
   "include": ["src"],

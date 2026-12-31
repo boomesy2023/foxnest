@@ -1,4 +1,5 @@
 import { Headphones, X } from "lucide-react";
+import { PodcastDownloadButton } from "@foxnest/podcast";
 import { displayText } from "../../lib/textDisplay";
 import { ProgressBar, RateButton, TransportButtons } from "./PlayerControls";
 import { usePlayerStore } from "./playerStore";
@@ -25,6 +26,7 @@ export function PodcastPlayer() {
       </div>
       <TransportButtons compact />
       <ProgressBar className="hidden min-w-0 flex-1 md:flex" />
+      {PodcastDownloadButton && <PodcastDownloadButton episode={episode} />}
       <RateButton />
       <button
         type="button"

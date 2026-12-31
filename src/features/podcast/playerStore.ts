@@ -6,6 +6,7 @@ import {
   savePlaybackPosition,
 } from "./progressRepo";
 import { getSetting, setSetting } from "../settings/settingsRepo";
+import { resolvePlaybackUrl } from "@foxnest/podcast";
 import type { PlayerEpisode } from "./types";
 
 /** Playback speeds cycled by the speed button. */
@@ -41,15 +42,22 @@ export const usePlayerStore = create<PlayerStore>((set, get) => ({
     // Set the episode before the engine emits, so progress snapshots are
     // attributed to the correct id.
     set({ episode, error: null });
-    audioService.begin(
-      { id: episode.id, url: episode.audioUrl, durationSecs: episode.durationSecs },
-      get().rate,
-    );
-    if (!previous || previous.id !== episode.id) {
-      void getPlaybackPosition(episode.id).then((seconds) => {
-        if (get().episode?.id === episode.id && seconds > 0) audioService.seek(seconds);
-      });
-    }
+    const shouldRestorePosition = !previous || previous.id !== episode.id;
+    const start = (url: string) => {
+      if (get().episode?.id !== episode.id) return;
+      audioService.begin(
+        { id: episode.id, url, durationSecs: episode.durationSecs },
+        get().rate,
+      );
+      if (shouldRestorePosition) {
+        void getPlaybackPosition(episode.id).then((seconds) => {
+          if (get().episode?.id === episode.id && seconds > 0) audioService.seek(seconds);
+        });
+      }
+    };
+    void resolvePlaybackUrl(episode.id)
+      .then((url) => start(url ?? episode.audioUrl))
+      .catch(() => start(episode.audioUrl));
   },
 
   toggle: () => {

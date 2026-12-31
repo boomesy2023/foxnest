@@ -7,6 +7,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 mod android_updates;
 mod clipping_files;
 mod image_fetch;
+mod podcast_downloads;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod clip_host;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -993,6 +994,12 @@ pub fn run() {
             delete_account_secret,
             share_text,
             image_fetch::fetch_image_data_url,
+            podcast_downloads::podcast_download_start,
+            podcast_downloads::podcast_download_cancel,
+            podcast_downloads::podcast_download_delete,
+            podcast_downloads::podcast_download_clear,
+            podcast_downloads::podcast_cache_status,
+            podcast_downloads::podcast_local_url,
             android_updates::get_update_platform_info,
             android_updates::check_android_update,
             android_updates::install_android_update,

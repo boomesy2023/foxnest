@@ -28,6 +28,7 @@ import {
 } from "../../lib/updater";
 import { detectFeedbackPlatform, openFeedbackIssue } from "./feedback";
 import { provider as automation } from "@foxnest/automation";
+import { provider as podcastOffline } from "@foxnest/podcast";
 import { version as appVersion } from "../../../package.json";
 import { AccountSettingsEntry } from "../account/accountSlot";
 import { isDesktopShortcutsEnabled } from "../reader/useReadingShortcuts";
@@ -48,6 +49,7 @@ const TRANSLATION_ENGINES: Array<{ value: TranslationEngine; label: string; hint
 
 export function SettingsPanel() {
   const AutomationPanel = automation.AutomationPanel;
+  const PodcastOfflinePanel = podcastOffline.PodcastOfflinePanel;
   const desktopShortcuts = isDesktopShortcutsEnabled();
   const settings = useAppStore((s) => s.settings);
   const setPage = useAppStore((s) => s.setPage);
@@ -589,6 +591,7 @@ export function SettingsPanel() {
           </div>
         </section>
         {AutomationPanel && <AutomationPanel />}
+        {PodcastOfflinePanel && <PodcastOfflinePanel />}
       </div>
     </div>
   );
