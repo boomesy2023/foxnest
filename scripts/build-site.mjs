@@ -145,6 +145,14 @@ cpSync(join(siteDir, "styles.css"), join(distDir, "styles.css"));
 cpSync(join(siteDir, "appreciate.png"), join(distDir, "appreciate.png"));
 cpSync(screenshotsDir, join(distDir, "screenshots"), { recursive: true });
 
+// Merge private Pro artifacts when the local overlay is present. `pro/` is
+// gitignored, so public builds remain unaffected when the overlay is absent.
+const proDistDir = join(root, "pro", "dist", "pro");
+if (existsSync(proDistDir)) {
+  cpSync(proDistDir, join(distDir, "pro"), { recursive: true });
+  console.log("Merged private Pro distribution into dist/pro");
+}
+
 for (const [srcName, destName, values] of pages) {
   const src = join(siteDir, srcName);
   if (!existsSync(src)) throw new Error(`Missing site template: ${src}`);
