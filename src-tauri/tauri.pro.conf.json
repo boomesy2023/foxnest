@@ -12,7 +12,8 @@
     ]
   },
   "build": {
-    "beforeBuildCommand": "pnpm build:pro:app"
+    "beforeBuildCommand": "pnpm build:pro:app",
+    "frontendDist": "../dist-pro-app"
   },
   "plugins": {
     "updater": {

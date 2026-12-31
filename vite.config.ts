@@ -2,8 +2,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { copyFileSync, existsSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+// @ts-expect-error type error without @types/node package
+import { resolve } from "node:path";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
@@ -40,8 +42,17 @@ if (
   );
 }
 
+// Pro app builds use a dedicated output directory so they never overwrite the
+// static website in dist/ (which build:site:standalone owns and Pages deploys).
+const appOutDir = isProEdition ? "dist-pro-app" : "dist";
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
+  build: { outDir: appOutDir },
+  // App builds only need a small subset of public/ at runtime. Skipping the
+  // default full copy avoids bundling 178 MB of installers into the app output
+  // and removing them afterwards (which also trips safe-delete bulk guards).
+  publicDir: mode === "app" ? false : "public",
   resolve: {
     alias: [
       { find: /^@foxnest\/immersive$/, replacement: immersiveImpl },
@@ -54,17 +65,22 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    // Tauri bundles the whole frontendDist. The APK is only served by the
-    // static distribution site (build:site), so strip it from app builds.
+    // Copy only the runtime assets the app needs; installers and update
+    // manifests are served by the static site, not bundled into the app.
     ...(mode === "app"
       ? [
           {
-            name: "exclude-downloads-from-app",
+            name: "copy-app-public-assets",
             closeBundle() {
-              rmSync(fileURLToPath(new URL("./dist/downloads", import.meta.url)), {
-                recursive: true,
-                force: true,
-              });
+              const projectRoot = fileURLToPath(new URL(".", import.meta.url));
+              const out = resolve(projectRoot, appOutDir);
+              for (const dir of ["icons", "dictionary"]) {
+                cpSync(resolve(projectRoot, "public", dir), resolve(out, dir), { recursive: true });
+              }
+              for (const file of ["logo.svg", "logo-pro.svg", "logo.png", "tauri.svg"]) {
+                const src = resolve(projectRoot, "public", file);
+                if (existsSync(src)) copyFileSync(src, resolve(out, file));
+              }
             },
           },
         ]
