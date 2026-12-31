@@ -65,8 +65,8 @@
         <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
       </div>
       <h1>Privacy notice</h1>
-      <p class="lead"><strong>Foxnest is a local-first reader. There is no account and no server; we never collect or upload your feeds, articles, reading state, clippings or notes.</strong></p>
-      <p class="note">This notice describes the actual behavior of Foxnest 0.1.28 and later. The source code is available on <a href="https://github.com/boomesy2023/foxnest">GitHub</a>.</p>
+      <p class="lead"><strong>Foxnest is a local-first reader with no user accounts; we never collect or upload your feeds, articles, reading state, clippings or notes. Only Pro activation and license checks contact the license service.</strong></p>
+      <p class="note">This notice describes the actual behavior of Foxnest 0.1.33 and later. The source code is available on <a href="https://github.com/boomesy2023/foxnest">GitHub</a>.</p>
 
       <h2>1. Data stored on your device</h2>
       <p>The following is stored only locally on your device (a SQLite database and attachment files inside the app's private directory) and never passes through any Foxnest server:</p>
@@ -79,7 +79,7 @@
       <p>Credentials (feed tokens, translation API keys) are stored in the operating system keychain on desktop and in a credentials file inside the app's private directory on Android; neither is written to SQLite.</p>
 
       <h2>2. Network requests made by the client</h2>
-      <p>Foxnest has no backend, but the following features connect directly to external addresses (all triggered by you or configured by you):</p>
+      <p>Foxnest has no user accounts, but the following features connect directly to external addresses (all triggered or configured by you, plus Pro license checks):</p>
       <table>
         <thead><tr><th>Feature</th><th>Destination</th><th>Data sent</th></tr></thead>
         <tbody>
@@ -90,6 +90,7 @@
           <tr><td>Recommended feed list</td><td>WorkBuddy distribution node, GitHub Contents API, jsDelivr CDN</td><td>GET request for a public list, no personal information</td></tr>
           <tr><td>Check for app updates</td><td>Desktop: <code>latest.json</code> on GitHub Releases; Android: site update manifest and APK</td><td>Version check request, no reading data</td></tr>
           <tr><td>Send feedback</td><td>GitHub new-issue page</td><td>App version, platform info and what you choose to write</td></tr>
+          <tr><td>Pro license verification</td><td><code>foxnest.ifox.dev</code> license service (Pro only; the free edition never contacts it)</td><td>License code, random device identifier, device name, platform and app version; used only for license verification and device binding, with no reading data; the server stores only a hash of the license code and no plaintext IP</td></tr>
         </tbody>
       </table>
       <p>No telemetry, no crash reporting, no behavioral analytics, no ad SDK and no account login.</p>

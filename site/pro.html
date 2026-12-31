@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
-    <meta name="description" content="Foxnest 专业版：一次买断的体验增强包，提供沉浸式阅读、排版预设、自动化规则与播客离线下载；无订阅、无账号、离线激活，免费版功能永久免费开源。" />
+    <meta name="description" content="Foxnest 专业版：一次买断的体验增强包，提供沉浸式阅读、排版预设、自动化规则与播客离线下载；无订阅、无需注册账号、激活时联网校验，免费版功能永久免费开源。" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -33,12 +33,12 @@
         <h1>把阅读，调成<em>顺手的样子</em></h1>
         <p class="lead">
           专业版是免费版之外的独立增强包：沉浸式阅读、排版预设、自动化规则与播客离线下载。
-          一次买断，无订阅、无账号；激活码本地离线验签，数据仍然只留在你的设备。
+          一次买断，无订阅、无需注册账号；激活时联网校验授权，阅读数据仍然只留在你的设备。
         </p>
         <div class="promises">
           <span class="pill">首批 1000 名 ¥9.9</span>
           <span class="pill">买断制 · 无订阅</span>
-          <span class="pill">离线激活 · 不联网</span>
+          <span class="pill">联网校验授权</span>
           <span class="pill">与免费版共存</span>
         </div>
         <div class="hero-actions">
@@ -163,7 +163,7 @@
               <tr>
                 <th scope="row">激活方式</th>
                 <td>无需激活</td>
-                <td class="pro-col">离线激活码，本地验签；不联网、不注册账号</td>
+                <td class="pro-col">激活时联网校验授权码，无需注册账号</td>
               </tr>
               <tr>
                 <th scope="row">更新</th>
@@ -188,7 +188,7 @@
               <tr>
                 <th scope="row">数据与隐私</th>
                 <td>本地存储，无账号、无遥测、无广告</td>
-                <td class="pro-col">同左：数据只在本机，激活验签完全离线</td>
+                <td class="pro-col">同左：阅读数据只在本机；仅激活与授权校验会连接授权服务</td>
               </tr>
             </tbody>
           </table>
@@ -203,7 +203,7 @@
           <ol class="steps">
             <li><strong>扫码支付</strong>：扫描右侧二维码支付 ¥9.9（首批 1000 名；之后 ¥29）。付款备注可以写「Pro」，方便对账。</li>
             <li><strong>发邮件</strong>：把付款截图和接收激活码的邮箱发到 <a href="mailto:gsjxsjxy@gmail.com">gsjxsjxy@gmail.com</a>。</li>
-            <li><strong>查收激活码</strong>：核对到账后人工回复激活码与激活步骤，一般在 24 小时内完成；激活码本地离线验证，不联网、不注册账号。</li>
+            <li><strong>查收激活码</strong>：核对到账后人工回复激活码与激活步骤，一般在 24 小时内完成；激活时联网校验授权，无需注册账号。</li>
           </ol>
           <p class="notes">只向付款邮件中填写的邮箱发码；若长时间未收到回复，可凭付款截图再次来信补发。</p>
         </div>
@@ -233,7 +233,7 @@
             <p>在 macOS、Windows、Android 之间同步订阅源、阅读进度、收藏与设置，换一台设备接着读。</p>
             <ul>
               <li>订阅源、阅读进度、收藏与设置跨设备保持一致</li>
-              <li>与现有离线激活并存，不强制注册账号即可继续本地使用</li>
+              <li>与现有授权校验并存，不强制注册账号即可继续本地使用</li>
             </ul>
           </article>
         </div>
@@ -252,8 +252,8 @@
           <p>不会。免费版现有功能永久保留、永久免费，继续以 Apache 2.0 开源。专业版是另一个独立安装包，只增加体验增强，不会回锁免费版任何能力。</p>
         </details>
         <details class="faq">
-          <summary>专业版需要账号或联网激活吗？</summary>
-          <p>不需要。激活码在你的设备上本地离线验签，不联网、不上传任何信息；阅读数据仍然只保存在本机。</p>
+          <summary>专业版需要注册账号吗？</summary>
+          <p>不需要注册账号。激活时客户端会把激活码与随机生成的设备标识发给授权服务做联网校验，用于绑定设备、防止激活码被分享；不上传阅读内容、订阅源、收藏或笔记，阅读数据仍然只保存在本机。</p>
         </details>
         <details class="faq">
           <summary>专业版和免费版有什么区别？</summary>
@@ -277,7 +277,7 @@
         </details>
         <details class="faq">
           <summary>专业版开源吗？</summary>
-          <p>免费版核心代码在 GitHub 以 Apache 2.0 公开；专业版基于同一代码库，增强功能不开源，但同样不收集数据、不联网校验激活码。</p>
+          <p>免费版核心代码在 GitHub 以 Apache 2.0 公开；专业版基于同一代码库，增强功能不开源，但同样不收集阅读数据；激活与授权校验需联网。</p>
         </details>
       </section>
 

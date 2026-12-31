@@ -65,8 +65,8 @@
         <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
       </div>
       <h1>隐私说明</h1>
-      <p class="lead"><strong>Foxnest 是本地优先的阅读器，没有账号，不设服务器，不收集或上传你的订阅源、文章、阅读状态、剪藏与笔记。</strong></p>
-      <p class="note">本说明对应 Foxnest 0.1.28 及后续版本，描述客户端的实际行为。仓库源码见 <a href="https://github.com/boomesy2023/foxnest">GitHub</a>。</p>
+      <p class="lead"><strong>Foxnest 是本地优先的阅读器，没有账号体系，不收集或上传你的订阅源、文章、阅读状态、剪藏与笔记；专业版仅激活与授权校验会连接授权服务。</strong></p>
+      <p class="note">本说明对应 Foxnest 0.1.33 及后续版本，描述客户端的实际行为。仓库源码见 <a href="https://github.com/boomesy2023/foxnest">GitHub</a>。</p>
 
       <h2>1. 保存在本地的数据</h2>
       <p>以下内容只保存在你的设备本地（应用私有目录下的 SQLite 数据库及附件文件），不经过任何 Foxnest 服务器：</p>
@@ -79,7 +79,7 @@
       <p>凭据（订阅源令牌、翻译服务 API Key）在桌面端存于操作系统钥匙串，在 Android 端存于应用私有目录内的凭据文件，均不写入 SQLite。</p>
 
       <h2>2. 客户端会发起的网络请求</h2>
-      <p>Foxnest 没有后端，但以下功能需要直接访问外部地址（均为用户主动触发或用户配置的来源）：</p>
+      <p>Foxnest 没有账号体系，但以下功能会直接访问外部地址（均为用户主动触发、用户配置的来源或专业版授权校验）：</p>
       <table>
         <thead><tr><th>功能</th><th>请求目标</th><th>发送内容</th></tr></thead>
         <tbody>
@@ -90,6 +90,7 @@
           <tr><td>推荐订阅源清单</td><td>WorkBuddy 分发节点、GitHub Contents API、jsDelivr CDN</td><td>公开清单的 GET 请求，不含个人信息</td></tr>
           <tr><td>检查应用更新</td><td>桌面端 GitHub Release 的 <code>latest.json</code>；Android 端站点更新清单与 APK</td><td>版本检查请求，不含阅读数据</td></tr>
           <tr><td>提交反馈</td><td>GitHub 新建 Issue 页面</td><td>应用版本、平台信息与用户主动填写的内容</td></tr>
+          <tr><td>专业版授权校验</td><td><code>foxnest.ifox.dev</code> 授权服务（仅专业版访问，免费版不会连接）</td><td>激活码、随机生成的设备标识、设备名称、平台与应用版本；仅用于授权校验与设备绑定，不含任何阅读数据；服务端只保存激活码的哈希，不记录明文 IP</td></tr>
         </tbody>
       </table>
       <p>无遥测、无崩溃上报、无行为分析、无广告 SDK、无账号登录。</p>
