@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
     <meta name="description" content="Foxnest is a calm, ad-free RSS and podcast reader with full-text reading, notes and web clipping. No account, no recommendations, no tracking; your data stays on your device. Free and open source for macOS, Windows and Android." />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg?v=20261231" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261231" />
     <title>Foxnest · Easy to use. Free &amp; open source RSS &amp; podcast reader</title>
   </head>
   <body>
     <div class="wrap">
       <header>
-        <img src="/logo.svg" alt="Foxnest" />
+        <img src="/logo.svg?v=20261231" alt="Foxnest" />
         <nav class="nav">
           <a href="#download">Download</a>
           <a href="#preview">Screenshots</a>
-          <a href="{{PRO_URL}}">Pro</a>
+          <a class="mobile-entry" href="{{PRO_URL}}">Pro <span class="pro-tag">PRO</span></a>
           <a href="#trust">Install with confidence</a>
           <a href="#support">Support</a>
           <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
@@ -43,6 +43,7 @@
           </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#download">Download Foxnest v{{VERSION}}</a>
+            <a class="btn btn-ghost mobile-only" href="{{PRO_URL}}">Explore Foxnest Pro →</a>
             <a class="btn btn-ghost" href="#preview">Explore the interface</a>
           </div>
         </div>
@@ -159,7 +160,7 @@
 
       <section id="pro" class="panel pro-teaser">
         <div>
-          <span class="badge">Foxnest Pro</span>
+          <span class="badge">Foxnest Pro <span class="pro-tag">PRO</span></span>
           <h2>Want an even smoother reading experience?</h2>
           <p>
             Pro adds immersive reading, typography presets, automation rules and offline podcast

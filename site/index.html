@@ -5,20 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
     <meta name="description" content="Foxnest，安静干净的 RSS / 播客阅读器。全文阅读、划词笔记与网页剪藏，无推荐流、无广告、无账号，数据只留在你的设备；完全免费开源，覆盖 macOS、Windows 与 Android。" />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg?v=20261231" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261231" />
     <title>Foxnest · 用着顺手，开源免费的 RSS / 播客阅读器</title>
   </head>
   <body>
     <div class="wrap">
       <header>
-        <img src="/logo.svg" alt="Foxnest" />
+        <img src="/logo.svg?v=20261231" alt="Foxnest" />
         <nav class="nav">
           <a href="#download">下载</a>
           <a href="#preview">界面预览</a>
-          <a href="{{PRO_URL}}">专业版</a>
+          <a class="mobile-entry" href="{{PRO_URL}}">专业版 <span class="pro-tag">PRO</span></a>
           <a href="#trust">放心安装</a>
           <a href="#support">赞赏支持</a>
           <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
@@ -41,6 +41,7 @@
           </div>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#download">下载 Foxnest v{{VERSION}}</a>
+            <a class="btn btn-ghost mobile-only" href="{{PRO_URL}}">了解专业版 →</a>
             <a class="btn btn-ghost" href="#preview">看看界面与特性</a>
           </div>
         </div>
@@ -158,7 +159,7 @@
 
       <section id="pro" class="panel pro-teaser">
         <div>
-          <span class="badge">Foxnest 专业版</span>
+          <span class="badge">Foxnest 专业版 <span class="pro-tag">PRO</span></span>
           <h2>想要更顺手的阅读体验？</h2>
           <p>
             专业版提供沉浸式阅读、排版预设、自动化规则与播客离线下载；一次买断、无订阅、无账号，

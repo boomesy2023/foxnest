@@ -32,7 +32,7 @@ header {
   padding: 26px 0 34px;
 }
 header img { height: 42px; width: auto; }
-.brand { display: inline-flex; align-items: center; }
+.brand { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; text-decoration: none; }
 .nav { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 13px; }
 .nav a { color: var(--muted); text-decoration: none; }
 .nav a:hover { color: var(--accent); }
@@ -55,6 +55,21 @@ header img { height: 42px; width: auto; }
   font-size: 12px;
   font-weight: 600;
 }
+.pro-tag {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  vertical-align: middle;
+  text-decoration: none;
+}
+.brand .pro-tag { font-size: 11px; padding: 2px 7px; }
 
 /* Hero */
 .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 56px; }
@@ -78,6 +93,7 @@ h1 em { font-style: normal; color: var(--accent); }
   color: var(--accent-dark);
 }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-actions .btn.mobile-only { display: none; }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -414,7 +430,25 @@ details.faq a { color: var(--accent); }
   .cards, .shots, .support { grid-template-columns: 1fr; }
   .feature-grid, .pricing, .roadmap-grid { grid-template-columns: 1fr; }
   .pro-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wrap { padding-left: 16px; padding-right: 16px; }
+  header { gap: 10px; padding: 20px 0 26px; }
+  header img { height: 28px; }
+  .brand { gap: 6px; }
+  .brand .pro-tag { font-size: 9px; padding: 1px 5px; }
+  .nav { gap: 6px; }
   .nav a:not(.lang) { display: none; }
+  .nav a.mobile-entry {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .hero-actions .btn.mobile-only { display: inline-flex; }
 }
 @media (max-width: 520px) {
   .pro-highlights { grid-template-columns: 1fr; }

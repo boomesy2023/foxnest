@@ -5,25 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#b4532a" />
     <meta name="description" content="Foxnest Pro: a one-time upgrade with immersive reading, typography presets, automation rules and offline podcast downloads. No subscription, no account required, license verification online. The free edition stays free and open source." />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/pro-icon.svg?v=20261231" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261231" />
     <title>Foxnest Pro · A one-time upgrade for a calmer reading experience</title>
   </head>
   <body class="pro-page">
     <div class="wrap">
       <header>
         <a href="#" class="brand" aria-label="Foxnest Pro">
-          <img src="/logo.svg" alt="Foxnest" />
+          <img src="/logo-pro.svg?v=20261231" alt="Foxnest Pro" />
         </a>
         <nav class="nav">
           <a href="#features">Features</a>
           <a href="#compare">Compare</a>
           <a href="#buy">How to buy</a>
+          <a href="#download">Download Pro</a>
           <a href="#roadmap">Roadmap</a>
           <a href="#faq">FAQ</a>
-          <a class="nav-back" href="{{HOME_URL}}">Free edition</a>
+          <a class="nav-back mobile-entry" href="{{HOME_URL}}">Free edition</a>
           <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
         </nav>
       </header>
@@ -44,6 +45,7 @@
         </div>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#buy">Buy now for ¥9.9</a>
+          <a class="btn btn-ghost" href="#download">Download Pro</a>
           <a class="btn btn-ghost" href="#compare">Free vs Pro</a>
         </div>
         <p class="hero-note">Every core feature of the free edition stays free and open source forever — nothing is removed or locked later.</p>
@@ -206,13 +208,74 @@
             <li><strong>Email your receipt &amp; address</strong>: send your payment screenshot and the email address that should receive the license code to <a href="mailto:gsjxsjxy@gmail.com">gsjxsjxy@gmail.com</a>.</li>
             <li><strong>Receive your license code</strong>: once payment is confirmed, we reply manually with your code and activation steps, usually within 24 hours. The license is verified online at activation; no account is required.</li>
           </ol>
-          <p class="notes">Codes are only sent to the email address given in your payment email. If you have not heard back, write again with your payment screenshot.</p>
+          <p class="notes">Codes are only sent to the email address given in your payment email. If you have not heard back, write again with your payment screenshot. Once you have your code, head to <a href="#download">Download Foxnest Pro</a> below to install and activate.</p>
         </div>
         <div class="support-qr">
           <div class="qr-price">¥9.9 <small>First 1,000 · then ¥29</small></div>
           <img src="/appreciate.png" alt="Foxnest QR code for Pro payment" />
           <span>Scan to pay · then email your screenshot</span>
         </div>
+      </section>
+
+      <section id="download" class="panel">
+        <div class="section-head">
+          <h2>Download Foxnest Pro <span class="pro-tag">PRO</span></h2>
+          <span class="version">v0.1.33 · Separate installer, installs alongside the free edition</span>
+        </div>
+        <div class="cards">
+          <section class="card">
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-2.6 17.6"/><path d="M12 3a9 9 0 0 1 2.6 17.6"/><path d="M9 21c1-1.5 1.8-3.5 3-3.5s2 2 3 3.5"/></svg>
+              </span>
+              <h3>macOS</h3>
+            </div>
+            <p class="card-desc">Universal build (Apple Silicon / Intel), with in-app updates</p>
+            <div class="files">
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">universal.dmg</span><span class="file-size">6.5 MB · v0.1.33</span></span>
+                <a class="btn btn-primary btn-sm" href="/pro/downloads/foxnest-pro_0.1.33_universal.dmg" download>Download</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+              </span>
+              <h3>Windows</h3>
+            </div>
+            <p class="card-desc">Current-user install, no admin rights required, with in-app updates</p>
+            <div class="files">
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">x64-setup.exe</span><span class="file-size">5.1 MB · Installer</span></span>
+                <a class="btn btn-primary btn-sm" href="/pro/downloads/foxnest-pro_0.1.33_x64-setup.exe" download>Download</a>
+              </div>
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">x64-portable.zip</span><span class="file-size">6.2 MB · Portable</span></span>
+                <a class="btn btn-primary btn-sm" href="/pro/downloads/foxnest-pro_0.1.33_x64-portable.zip" download>Download</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-top">
+              <span class="card-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+              </span>
+              <h3>Android</h3>
+            </div>
+            <p class="card-desc">arm64 APK (com.ifox.foxnest.pro), with in-app updates</p>
+            <div class="files">
+              <div class="file-row">
+                <span class="file-meta"><span class="file-name">android-arm64-pro.apk</span><span class="file-size">13.9 MB · v0.1.33</span></span>
+                <a class="btn btn-primary btn-sm" href="/pro/downloads/foxnest-0.1.33-android-arm64-pro.apk" download>Download</a>
+              </div>
+            </div>
+          </section>
+        </div>
+        <p class="notes">After installing, open Foxnest Pro and enter your license code on the activation screen to unlock the extra features. No code yet? See <a href="#buy">How to buy</a> above.</p>
       </section>
 
       <section id="roadmap" class="panel">
