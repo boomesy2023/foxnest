@@ -11,68 +11,70 @@
     <link rel="stylesheet" href="/styles.css" />
     <title>Foxnest Pro · A one-time upgrade for a calmer reading experience</title>
   </head>
-  <body>
+  <body class="pro-page">
     <div class="wrap">
       <header>
-        <a href="{{HOME_URL}}" class="brand"><img src="/logo.svg" alt="Foxnest" /></a>
+        <a href="#" class="brand" aria-label="Foxnest Pro">
+          <img src="/logo.svg" alt="Foxnest" />
+        </a>
         <nav class="nav">
           <a href="#features">Features</a>
           <a href="#compare">Compare</a>
-          <a href="#pricing">Pricing</a>
           <a href="#buy">How to buy</a>
+          <a href="#roadmap">Roadmap</a>
           <a href="#faq">FAQ</a>
-          <a href="{{HOME_URL}}#download">Free download</a>
+          <a class="nav-back" href="{{HOME_URL}}">Free edition</a>
           <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
         </nav>
       </header>
 
-      <section class="hero">
-        <div>
-          <span class="badge">Foxnest Pro · One-time purchase · No subscription</span>
-          <h1>Make reading feel <em>just right</em></h1>
-          <p class="lead">
-            Every core reading feature in the free edition stays free and open source forever.
-            Pro is a separate upgrade for people who want less friction: immersive reading,
-            typography presets, automation rules and offline podcast downloads — bought once,
-            with no subscription and no account. License codes verify offline on your device,
-            and your data still never leaves it.
-          </p>
-          <div class="promises">
-            <span class="pill">¥9.9 for the first 1,000</span>
-            <span class="pill">One-time purchase</span>
-            <span class="pill">Offline activation</span>
-            <span class="pill">Runs alongside Free</span>
-          </div>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#compare">Compare editions</a>
-            <a class="btn btn-ghost" href="{{HOME_URL}}#download">Download the free version</a>
-          </div>
+      <section class="hero pro-hero">
+        <span class="badge">Foxnest Pro · Professional</span>
+        <h1>Make reading feel <em>just right</em></h1>
+        <p class="lead">
+          Pro is a standalone upgrade on top of the free edition: immersive reading, typography
+          presets, automation rules and offline podcast downloads. One-time purchase, no
+          subscription, no account — license codes verify offline on your device, and your data stays there.
+        </p>
+        <div class="promises">
+          <span class="pill">¥9.9 for the first 1,000</span>
+          <span class="pill">One-time purchase</span>
+          <span class="pill">Offline activation</span>
+          <span class="pill">Runs alongside Free</span>
         </div>
-        <div class="price-card featured hero-card">
-          <span class="badge">On sale now · Manual delivery</span>
-          <div class="price">¥9.9 <small>first 1,000 buyers</small></div>
-          <p class="notes">Then ¥29 · One-time purchase · Same version line as the free edition</p>
-          <ul class="price-list">
-            <li>Everything in the free edition</li>
-            <li>Immersive reading</li>
-            <li>Typography presets with per-feed memory</li>
-            <li>Automation rules (full text / keywords / archive)</li>
-            <li>Offline podcast downloads</li>
-            <li>Offline license code, no account</li>
-          </ul>
-          <a class="btn btn-primary btn-block" href="#buy">See how to buy</a>
-          <a class="btn btn-ghost btn-block" href="{{HOME_URL}}#download">Download free v{{VERSION}}</a>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#buy">Buy now for ¥9.9</a>
+          <a class="btn btn-ghost" href="#compare">Free vs Pro</a>
         </div>
+        <p class="hero-note">Every core feature of the free edition stays free and open source forever — nothing is removed or locked later.</p>
+        <ul class="pro-highlights">
+          <li>
+            <strong>Immersive reading</strong>
+            <span>Focus the current paragraph; arrow keys / swipe between articles</span>
+          </li>
+          <li>
+            <strong>Typography presets</strong>
+            <span>5 presets, 3 font stacks, remembered per feed</span>
+          </li>
+          <li>
+            <strong>Automation rules</strong>
+            <span>Full text per feed, keyword highlight / hide, auto-archive</span>
+          </li>
+          <li>
+            <strong>Offline podcasts</strong>
+            <span>Download single episodes and manage cache size</span>
+          </li>
+        </ul>
       </section>
 
-      <section id="features">
+      <section id="features" class="pro-section">
         <div class="section-head">
           <h2>What Pro adds</h2>
           <span class="version">Experience upgrades only — no account, no telemetry, no ads</span>
         </div>
         <div class="feature-grid">
           <article class="feature-card">
-            <h3><span class="feature-icon" aria-hidden="true">◐</span>Immersive reading</h3>
+            <h3><span class="feature-num">01</span>Immersive reading</h3>
             <p>Only the paragraph in front of you. The paragraph at your reading line stays sharp while the rest gently fades, so your eyes are not pulled up and down the page.</p>
             <ul>
               <li>Arrow keys on desktop, left/right swipe on touch to turn to the previous / next article</li>
@@ -80,7 +82,7 @@
             </ul>
           </article>
           <article class="feature-card">
-            <h3><span class="feature-icon" aria-hidden="true">Aa</span>Typography presets</h3>
+            <h3><span class="feature-num">02</span>Typography presets</h3>
             <p>Set it once and remember it per feed. Finer layout control on top of the free edition's basic reading settings.</p>
             <ul>
               <li>Five presets: Comfortable / Compact / Large / Paper / Night</li>
@@ -89,7 +91,7 @@
             </ul>
           </article>
           <article class="feature-card">
-            <h3><span class="feature-icon" aria-hidden="true">⚙</span>Automation rules</h3>
+            <h3><span class="feature-num">03</span>Automation rules</h3>
             <p>Hand the routine work to rules. Articles are handled the way you prefer, non-destructively and always reversible.</p>
             <ul>
               <li>Default to full-text fetching for chosen feeds</li>
@@ -98,7 +100,7 @@
             </ul>
           </article>
           <article class="feature-card">
-            <h3><span class="feature-icon" aria-hidden="true">↓</span>Offline podcasts</h3>
+            <h3><span class="feature-num">04</span>Offline podcasts</h3>
             <p>Listen without a connection. Cache the current episode with one tap in the player; playback prefers the local file when offline.</p>
             <ul>
               <li>Streaming download with progress, cancel anytime</li>
@@ -110,15 +112,17 @@
       </section>
 
       <section id="compare" class="panel">
-        <h2>Free vs Pro</h2>
-        <p class="notes" style="margin-top:-6px">The free edition never loses features; Pro simply adds experience upgrades on top.</p>
+        <div class="section-head">
+          <h2>Free edition vs Pro</h2>
+          <span class="version">The free edition never loses features; Pro simply adds experience upgrades on top</span>
+        </div>
         <div class="table-scroll">
           <table class="compare-table">
             <thead>
               <tr>
                 <th scope="col">Feature</th>
-                <th scope="col">Free</th>
-                <th scope="col" class="pro-col">Pro</th>
+                <th scope="col">Free<small>¥0 · free forever</small></th>
+                <th scope="col" class="pro-col">Pro<small>from ¥9.9 · one-time</small></th>
               </tr>
             </thead>
             <tbody>
@@ -144,8 +148,13 @@
               </tr>
               <tr>
                 <th scope="row">Offline podcasts</th>
-                <td>Online playback and progress memory</td>
+                <td><span class="mark-no">—</span> Online playback and progress memory only</td>
                 <td class="pro-col"><span class="mark-yes">✓</span> Download episodes for offline playback, cache usage &amp; limit, remove one / clear all</td>
+              </tr>
+              <tr>
+                <th scope="row">Cloud records &amp; sync</th>
+                <td>Planned: free later, with a limited free quota</td>
+                <td class="pro-col">Same: free later, with a limited free quota</td>
               </tr>
               <tr>
                 <th scope="row">Install &amp; coexistence</th>
@@ -187,46 +196,11 @@
         </div>
       </section>
 
-      <section id="pricing">
-        <div class="section-head">
-          <h2>Pricing</h2>
-          <span class="version">One-time purchase — no subscription, no auto-renewal</span>
-        </div>
-        <div class="pricing">
-          <article class="price-card">
-            <span class="badge">Free</span>
-            <div class="price">¥0 <small>forever</small></div>
-            <p class="notes">Core reading features stay free and open source forever — nothing is removed or paywalled later.</p>
-            <ul class="price-list">
-              <li>All core reading features</li>
-              <li>Apache 2.0 open source, auditable</li>
-              <li>No account, no ads, no telemetry</li>
-              <li>In-app updates on desktop &amp; Android</li>
-            </ul>
-            <a class="btn btn-ghost btn-block" href="{{HOME_URL}}#download">Download the free version</a>
-          </article>
-          <article class="price-card featured">
-            <span class="badge">Pro · First 1,000</span>
-            <div class="price">¥9.9 <small>then ¥29</small></div>
-            <p class="notes">Pay once, use forever; updated on the same version line as the free edition.</p>
-            <ul class="price-list">
-              <li>Everything in Free</li>
-              <li>Immersive reading</li>
-              <li>Typography presets &amp; per-feed memory</li>
-              <li>Automation rules</li>
-              <li>Offline podcast downloads</li>
-              <li>Offline license code, no account</li>
-            </ul>
-            <a class="btn btn-primary btn-block" href="#buy">See how to buy</a>
-            <p class="notes">After paying, send your payment screenshot and email address to <a href="mailto:gsjxsjxy@gmail.com">gsjxsjxy@gmail.com</a>; your license code is sent manually within 24 hours.</p>
-          </article>
-        </div>
-      </section>
-
       <section id="buy" class="panel support buy">
         <div class="support-copy">
           <span class="badge">How to buy · Manual delivery</span>
-          <h2>Three steps to Foxnest Pro</h2>
+          <h2>Pay once, three steps</h2>
+          <p class="buy-sub">¥9.9 for the first 1,000, then ¥29. No subscription, no auto-renewal, same version line as the free edition.</p>
           <ol class="steps">
             <li><strong>Scan &amp; pay</strong>: scan the QR code on the right and pay ¥9.9 (first 1,000 buyers; then ¥29). Adding "Pro" in the payment note helps us match it.</li>
             <li><strong>Email your receipt &amp; address</strong>: send your payment screenshot and the email address that should receive the license code to <a href="mailto:gsjxsjxy@gmail.com">gsjxsjxy@gmail.com</a>.</li>
@@ -235,10 +209,42 @@
           <p class="notes">Codes are only sent to the email address given in your payment email. If you have not heard back, write again with your payment screenshot.</p>
         </div>
         <div class="support-qr">
+          <div class="qr-price">¥9.9 <small>First 1,000 · then ¥29</small></div>
           <img src="/appreciate.png" alt="Foxnest QR code for Pro payment" />
-          <span>Scan to pay ¥9.9 · First 1,000 buyers</span>
+          <span>Scan to pay · then email your screenshot</span>
         </div>
       </section>
+
+      <section id="roadmap" class="panel">
+        <div class="section-head">
+          <h2>Roadmap</h2>
+          <span class="version">Planned — not released yet</span>
+        </div>
+        <div class="roadmap-grid">
+          <article class="feature-card roadmap-card">
+            <h3>Cloud records <span class="roadmap-tag">Planned · free</span></h3>
+            <p>Optional cloud backup: sync your reading history, stars and notes to the cloud, and restore them on a new device or after a reinstall.</p>
+            <ul>
+              <li>Local-only by default; cloud backup is opt-in and can be turned off anytime</li>
+              <li>Free of charge, with a limited free quota (item count / storage cap) announced at launch</li>
+            </ul>
+          </article>
+          <article class="feature-card roadmap-card">
+            <h3>Cross-device sync <span class="roadmap-tag">Planned · free</span></h3>
+            <p>Sync feeds, reading progress, stars and settings across macOS, Windows and Android — pick up right where you left off on another device.</p>
+            <ul>
+              <li>Free to use, subject to the same free quota; when over quota you can wait or clean up your own data</li>
+              <li>Works alongside offline activation; no account required to keep using the app locally</li>
+            </ul>
+          </article>
+        </div>
+        <p class="roadmap-note">These are planned directions only and are not available yet. Final shape, release timing and free quotas will be announced when they ship. Existing Pro purchases will not be charged extra for them.</p>
+      </section>
+
+      <div class="pro-free-strip">
+        <span>Just want to read for free? The free edition is ¥0 — core features free and open source forever.</span>
+        <a href="{{HOME_URL}}#download">Download free edition v{{VERSION}} →</a>
+      </div>
 
       <section id="faq" class="panel">
         <h2>FAQ</h2>
@@ -267,6 +273,10 @@
           <p>Yes. Desktop and Android ship as separate packages (Android package name <code>com.ifox.foxnest.pro</code>), so both can be installed at once without interfering with each other; you can uninstall either at any time.</p>
         </details>
         <details class="faq">
+          <summary>Will there be cloud records and cross-device sync?</summary>
+          <p>Yes, it is planned. Cloud records and cross-device sync will be offered for free later on, with a limited free quota, and are not available yet. Storage stays local by default and no account is required; release timing and quotas will be announced when they ship, and existing license codes will not be charged extra.</p>
+        </details>
+        <details class="faq">
           <summary>Is Pro open source?</summary>
           <p>The free edition's core code is public on GitHub under Apache 2.0. Pro is built from the same codebase; its enhancements are not open source, but it collects no data and verifies licenses offline.</p>
         </details>
@@ -274,7 +284,7 @@
 
       <footer>
         <span>Platforms: macOS · Windows · Android</span>
-        <a href="{{HOME_URL}}">Back to home</a>
+        <a href="{{HOME_URL}}">Free edition home</a>
         <a href="{{PRIVACY_URL}}">Privacy notice</a>
         <a href="mailto:gsjxsjxy@gmail.com">Purchase enquiries</a>
         <a href="{{RELEASES_URL}}">GitHub repository &amp; changelog</a>
