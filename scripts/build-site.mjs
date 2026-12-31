@@ -57,6 +57,8 @@ const shareCode = new URL(manifest.url).searchParams.get("sharecode");
 const query = standalone ? "" : shareCode ? `?sharecode=${encodeURIComponent(shareCode)}` : "";
 const homeUrl = `/${query}`;
 const homeEnUrl = `/index.en.html${query}`;
+const proUrl = `/pro.html${query}`;
+const proEnUrl = `/pro.en.html${query}`;
 const privacyUrl = `/privacy.html${query}`;
 const privacyEnUrl = `/privacy.en.html${query}`;
 const releasesUrl = "https://github.com/boomesy2023/foxnest/releases/latest";
@@ -116,6 +118,7 @@ const zh = {
   ...common,
   PRIVACY_URL: privacyUrl,
   HOME_URL: homeUrl,
+  PRO_URL: proUrl,
   ALT_URL: homeEnUrl,
   ALT_LABEL: "English",
   ALT_LANG: "en",
@@ -125,7 +128,28 @@ const en = {
   ...common,
   PRIVACY_URL: privacyEnUrl,
   HOME_URL: homeEnUrl,
+  PRO_URL: proEnUrl,
   ALT_URL: homeUrl,
+  ALT_LABEL: "中文",
+  ALT_LANG: "zh-CN",
+};
+
+const zhPro = {
+  ...common,
+  PRIVACY_URL: privacyUrl,
+  HOME_URL: homeUrl,
+  PRO_URL: proUrl,
+  ALT_URL: proEnUrl,
+  ALT_LABEL: "English",
+  ALT_LANG: "en",
+};
+
+const enPro = {
+  ...common,
+  PRIVACY_URL: privacyEnUrl,
+  HOME_URL: homeEnUrl,
+  PRO_URL: proEnUrl,
+  ALT_URL: proUrl,
   ALT_LABEL: "中文",
   ALT_LANG: "zh-CN",
 };
@@ -133,6 +157,8 @@ const en = {
 const pages = [
   ["index.html", "index.html", zh],
   ["index.en.html", "index.en.html", en],
+  ["pro.html", "pro.html", zhPro],
+  ["pro.en.html", "pro.en.html", enPro],
   ["privacy.html", "privacy.html", zh],
   ["privacy.en.html", "privacy.en.html", en],
 ];

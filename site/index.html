@@ -18,6 +18,7 @@
         <nav class="nav">
           <a href="#download">下载</a>
           <a href="#preview">界面预览</a>
+          <a href="{{PRO_URL}}">专业版</a>
           <a href="#trust">放心安装</a>
           <a href="#support">赞赏支持</a>
           <a class="lang" href="{{ALT_URL}}" hreflang="{{ALT_LANG}}" lang="{{ALT_LANG}}">{{ALT_LABEL}}</a>
@@ -31,7 +32,7 @@
           <p class="lead">
             Foxnest 是一个干净顺手的 RSS / 播客阅读器：全文阅读、划词笔记、网页剪藏、全文翻译与 AI 摘要，
             都收进没有推荐流与弹窗打扰的版面里。没有账号，不设服务器，订阅与阅读数据只留在你的设备；
-            Apache 2.0 开源，无内购、无广告、不设会员墙。
+            Apache 2.0 开源，无内购、无广告、不设会员墙。免费版功能永久不变。
           </p>
           <div class="promises">
             <span class="pill">无推荐流 · 无广告</span>
@@ -155,16 +156,28 @@
         <p class="notes">最新版本：v{{VERSION}} — {{RELEASE_NOTES}}</p>
       </section>
 
+      <section id="pro" class="panel pro-teaser">
+        <div>
+          <span class="badge">Foxnest 专业版</span>
+          <h2>想要更顺手的阅读体验？</h2>
+          <p>
+            专业版提供沉浸式阅读、排版预设、自动化规则与播客离线下载；一次买断、无订阅、无账号，
+            数据同样只留在本机。免费版功能永久不变。
+          </p>
+        </div>
+        <a class="btn btn-ghost" href="{{PRO_URL}}">查看专业版与功能对比 →</a>
+      </section>
+
       <section id="support" class="panel support">
         <div class="support-copy">
           <span class="badge">开源免费 · 资源打赏</span>
           <h2>开源免费，资源靠打赏维持</h2>
           <p>
-            Foxnest 完全开源免费，没有会员、没有内购，也不会把功能锁在付费墙后面。
+            Foxnest 免费版完全开源免费，没有会员、没有内购，也不会把功能锁在付费墙后面。
             域名、构建分发与日常维护等资源开销目前由个人承担；如果用着顺手，
             愿意的话可以扫码打赏一点，帮这个项目继续维护下去。
           </p>
-          <p class="notes">打赏纯属自愿，不购买任何功能或权益，也不影响更新、使用与数据权限。</p>
+          <p class="notes">打赏纯属自愿，不购买任何功能或权益，也不影响更新、使用与数据权限；专业版购买请见 <a href="{{PRO_URL}}#buy">专业版页</a>。</p>
         </div>
         <div class="support-qr">
           <img src="/appreciate.png" alt="Foxnest 赞赏码" />
