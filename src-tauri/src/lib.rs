@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::net::{IpAddr, ToSocketAddrs};
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -330,7 +330,14 @@ fn is_blocked_ip(ip: IpAddr) -> bool {
     }
 }
 
-fn validate_fetch_url(url: &str) -> Result<(), String> {
+/// Resolve a feed/article URL to one verified public socket address.
+///
+/// DNS can return several addresses (dual-stack, CGNAT, VPN / private DNS).
+/// Rejecting the whole request when *any* address is private breaks every feed
+/// on networks that include reserved addresses in their answers. Instead pick
+/// one public address and pin the HTTP client to it, so the actual connection
+/// cannot be redirected to a private address or rebound by DNS.
+fn resolve_public_addr(url: &str) -> Result<SocketAddr, String> {
     let parsed = reqwest::Url::parse(url).map_err(|_| "invalid request URL".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https") {
         return Err("invalid request URL".into());
@@ -341,21 +348,25 @@ fn validate_fetch_url(url: &str) -> Result<(), String> {
     if host.eq_ignore_ascii_case("localhost") || host.to_ascii_lowercase().ends_with(".localhost") {
         return Err("local network addresses are not allowed".into());
     }
+    let port = parsed.port_or_known_default().unwrap_or(443);
     if let Ok(ip) = host.parse::<IpAddr>() {
         if is_blocked_ip(ip) {
             return Err("local or private network addresses are not allowed".into());
         }
-        return Ok(());
+        return Ok(SocketAddr::new(ip, port));
     }
-    // A public hostname resolving to a private address is still an SSRF pivot.
-    let authority = format!("{}:{}", host, parsed.port_or_known_default().unwrap_or(443));
+    let authority = format!("{}:{}", host, port);
     let resolved = authority
         .to_socket_addrs()
         .map_err(|e| format!("failed to resolve request host: {e}"))?;
-    if resolved.into_iter().any(|addr| is_blocked_ip(addr.ip())) {
-        return Err("local or private network addresses are not allowed".into());
-    }
-    Ok(())
+    resolved
+        .into_iter()
+        .find(|addr| !is_blocked_ip(addr.ip()))
+        .ok_or_else(|| "local or private network addresses are not allowed".to_string())
+}
+
+fn validate_fetch_url(url: &str) -> Result<(), String> {
+    resolve_public_addr(url).map(|_| ())
 }
 
 /// Validate a user-configured translation/AI endpoint for `post_json`.
@@ -428,7 +439,7 @@ async fn fetch_url(
     headers: Option<HashMap<String, String>>,
     timeout_secs: Option<u64>,
 ) -> Result<FetchResult, String> {
-    validate_fetch_url(url)?;
+    let public_addr = resolve_public_addr(url)?;
 
     if let Some(entry) = verified_cache(&app).lock().unwrap().get(url) {
         if now_secs().saturating_sub(entry.fetched_at) < VERIFIED_TTL_SECS {
@@ -442,9 +453,15 @@ async fn fetch_url(
         }
     }
 
-    let client = reqwest::Client::builder()
+    let mut builder = reqwest::Client::builder()
         .user_agent(user_agent(&app))
-        .timeout(std::time::Duration::from_secs(timeout_secs.unwrap_or(20)))
+        .timeout(std::time::Duration::from_secs(timeout_secs.unwrap_or(20)));
+    if let Some(host) = reqwest::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_owned)) {
+        if host.parse::<IpAddr>().is_err() {
+            builder = builder.resolve(&host, public_addr);
+        }
+    }
+    let client = builder
         .build()
         .map_err(|e| format!("failed to build http client: {e}"))?;
 

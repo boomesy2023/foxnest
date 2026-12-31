@@ -542,6 +542,9 @@ export function SettingsPanel() {
           </section>
         )}
 
+        {AutomationPanel && <AutomationPanel />}
+        {PodcastOfflinePanel && <PodcastOfflinePanel />}
+
         <section className="mt-7 pb-6">
           <h2 className="text-sm font-medium">{t("反馈与建议")}</h2>
           <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
@@ -590,8 +593,6 @@ export function SettingsPanel() {
             </div>
           </div>
         </section>
-        {AutomationPanel && <AutomationPanel />}
-        {PodcastOfflinePanel && <PodcastOfflinePanel />}
       </div>
     </div>
   );

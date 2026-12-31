@@ -11,6 +11,8 @@ export interface OfflineDownloadEntry {
   /** 0..1 while downloading; 1 when done. */
   progress: number;
   error?: string;
+  /** Source audio URL, kept so a failed entry can be retried from the panel. */
+  audioUrl?: string;
 }
 
 export interface PodcastOfflineState {
